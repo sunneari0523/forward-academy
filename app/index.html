@@ -1010,7 +1010,7 @@ function vocabView(){
   const vt=isS?DB.tasks.filter(t=>t.sid===ME.id&&t.kind==='voca'&&t.date<=TODAY&&t.status!=='ok'):[];
   const recent=DB.R.filter(r=>r.sid===ME.id&&r.voca).slice(-5).reverse();
   return `<div class="vhead"><div class="t">포워드 단어 · ${BK.map(b=>esc(b.name)).join(' · ')}</div><h2 class="jua">오늘의 단어</h2><p>학습하기로 외우고, 테스트로 확인해요.${isS?' 테스트에서 80점을 넘으면 플래너가 자동으로 체크되고 콩떡이에게 간식이 가요 🍤':''}</p></div>
-  ${vt.length?`<div class="task" style="border-color:var(--butter);background:var(--butter-soft);margin-bottom:12px"><b>✏️ 단어 숙제 ${vt.length}개가 있어요</b><div class="meta">${vt.slice(0,3).map(t=>esc(lbl(t.date)+' '+t.title)).join(' · ')}</div></div>`:''}
+  ${vt.length?`<div class="task" style="border-color:var(--butter);background:var(--butter-soft);margin-bottom:12px"><b>✏️ 단어 숙제 ${vt.length}개가 있어요</b><div class="meta">${vt.slice(0,3).map(t=>esc(lbl(t.date)+' '+t.title)).join(' · ')}</div></div>`:''}${isS?rdBanner(ME):''}
   <div class="vbig"><button onclick="vGo('learn')"><span class="i">📖</span><b>학습하기</b><small>아는 단어 · 모르는 단어 나누고<br>모르는 단어만 집중해서 외워요</small></button>
   <button onclick="vGo('test')"><span class="i">📝</span><b>테스트</b><small>4지선다 또는<br>종이에 적는 시험</small></button></div>
   ${isS?'':`<button class="vbook" style="border-color:var(--navy)" onclick="wbMgr()"><span>📚 단어장 등록 · 관리 <small class="muted">(선생님만 보여요)</small></span><b>${(DB.WB||[]).length}권</b><span class="muted">›</span></button>`}
@@ -1144,10 +1144,10 @@ function vrLine(r){return `${r.m==='paper'?'✍️ 종이':'🔘 4지선다'} ${
 function vReport(sc,n,title,pct,mode){
   if(ME.role!=='student')return;
   const paper=mode==='paper',pass=pct>=80;
-  DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+title,value:sc+'/'+n,date:TODAY,voca:1},paper?{paper:1}:{}));
+  DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+title,value:sc+'/'+n,date:TODAY,voca:1},paper?{paper:1}:{},vrCur()));
   const t=vTask(ME.id);
   if(t){
-    (t.vr=t.vr||[]).push({at:nowStr(),m:paper?'paper':'mc',sc,n,title,pass});
+    (t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:paper?'paper':'mc',sc,n,title,pass},vrCur()));
     if(paper)t.note=pass?`종이 시험 ${sc}/${n} · ${title} · 시험지 사진을 올리면 제출돼요`:`종이 시험 ${sc}/${n} · 80점 미만이라 다시 도전해요 (${title})`;
     else if(pass){t.status='ok';t.subAt=nowStr();t.note=`4지선다 ${sc}/${n} 통과 (${title})`}
     else t.note=`4지선다 ${sc}/${n} · 80점 미만이라 다시 도전해요 (${title})`;
@@ -1627,7 +1627,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261127175940';
+const APP_VER='20261130163252';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1847,7 +1847,7 @@ function sToday(s){
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><button class="btn btn-ghost btn-sm" onclick="UI.day='${addD(ws,-7)}';render()">‹ 지난주</button><b style="color:var(--ink)">${pd(ws).getMonth()+1}월 ${pd(ws).getDate()}일 주</b><button class="btn btn-ghost btn-sm" onclick="UI.day='${addD(ws,7)}';render()">다음주 ›</button></div>
   <div class="week">${strip}</div>
   ${overdue.length&&UI.day===TODAY?`<div class="task" style="border-color:var(--peach);background:var(--peach-soft)"><b style="color:var(--red)">⏰ 밀린 숙제 ${overdue.length}개</b><div class="meta" style="color:var(--red)">${overdue.slice(0,3).map(t=>esc(lbl(t.date)+' '+t.title)).join(' · ')}</div><div class="acts"><button class="btn btn-warn btn-sm" onclick="UI.day='${overdue[0].date}';render()">밀린 숙제 보러 가기</button></div></div>`:''}
-  ${sdTodayCard(s)}${sXBanner(s)}${sNoteBanner(s)}${sVideos(s)}
+  ${UI.day===TODAY?rdBanner(s):''}${sdTodayCard(s)}${sXBanner(s)}${sNoteBanner(s)}${sVideos(s)}
   ${prStudentCard(s,ws)}
   <div class="sec-t"><h3 class="jua">${UI.day===TODAY?'오늘 할 일':lbl(UI.day)+' 할 일'}</h3><span class="muted" style="font-size:13.5px;font-weight:700">${done} / ${list.length} 완료</span></div>
   ${list.length?list.map(taskCard).join(''):`<div class="empty"><div class="e">🌿</div>이 날은 숙제가 없어요</div>`}`;
@@ -1895,7 +1895,7 @@ function confirmHW(){
   setTimeout(()=>petCelebrate(r,'🐟','냠냠! 숙제 고마워냥! 🐟'),60);
   toast('제출 완료! 콩떡이에게 생선을 줬어요 🐟');
 }
-function openVoca(){UI.st='voca';VS.view='test';render();scrollTo(0,0)}
+function openVoca(){const t=ME&&ME.role==='student'&&vTask(ME.id);if(t&&t.vb&&wInit()&&BK.find(b=>b.id===t.vb)){wBook(t.vb);VS.from=t.vf;VS.to=t.vt;vSaveR()}UI.st='voca';VS.view='test';render();scrollTo(0,0)}
 function sVoca(s){return vocabView()}
 const isSubj=(e,i)=>typeof e.key[i]==='string';
 const qok=(e,a,i)=>!!a&&(isSubj(e,i)?a[i]===1:a[i]===e.key[i]);
@@ -2067,6 +2067,7 @@ function tHome(){
   ${pendingPR().map(r=>`<div class="prbanner" onclick="UI.tv='plan';UI.pmode=null;UI.ws='${r.sid}';UI.pw='${r.week}';UI.lf='all';render();scrollTo(0,0)">📝 <b>${esc((stu(r.sid)||{}).name||'')}</b> 학생이 ${lbl(r.week)} 주 플랜 수정을 요청했어요 <span>확인하기 ›</span></div>`).join('')}
   ${ttView()}
   ${careBoard()}
+  ${rdBoard()}
   <div class="mini-tiles">
     <button onclick="UI.tv='plan';UI.ws=null;UI.pmode='review';render()"><small>📸 확인할 숙제</small><b style="color:${hw.length?'#946A0A':'var(--ink)'}">${hw.length}</b></button>
     <button onclick="UI.tv='plan';UI.ws=null;UI.pmode=null;UI.hf='today';render()"><small>✏️ 오늘 단어 시험</small><b>${vdone.length}<span>/${vtoday.length} 통과</span></b></button>
@@ -2968,12 +2969,12 @@ function taskSet(id,st){
 function togStu(id){const i=UI.ps.indexOf(id);if(i>=0)UI.ps.splice(i,1);else UI.ps.push(id);render()}
 function addPlan(d){
   if(!UI.ps.length){toast('학생을 한 명 이상 골라주세요');return}
-  UI.ad={days:[d],kind:'hw',ls:[]};
+  UI.ad={days:[d],kind:'hw',ls:[],vr:{on:true,b:VS.book,f:Math.min(VS.from,VS.to),t:Math.max(VS.from,VS.to)}};
   const days=wkDays(UI.pw);
   modal(`<h3 class="jua">숙제 내주기</h3><p class="muted" style="font-size:14px">${UI.ws?esc(stu(UI.ws).name)+' 학생에게':UI.ps.length+'명에게 똑같이'}</p>
   <label class="lb">숙제 내용</label><input class="inp" id="adt" placeholder="예) 워크북 p.30~35 / 3과 단어 5번씩" autocomplete="off">
   <div class="tpl">${DB.TPL.map((t,i)=>`<button onclick="useTpl(${i})">${esc(t)}</button>`).join('')}</div>
-  <label class="lb">종류</label><div class="chips-sel" id="kindsel"><button class="on" onclick="setKind('hw')">📸 사진 제출 숙제</button><button onclick="setKind('voca')">✏️ 단어 시험 (자동 체크)</button></div>
+  <label class="lb">종류</label><div class="chips-sel" id="kindsel"><button class="on" onclick="setKind('hw')">📸 사진 제출 숙제</button><button onclick="setKind('voca')">✏️ 단어 시험 (자동 체크)</button></div><div id="advr" style="display:none"></div>
   <label class="lb">🎧 듣기 붙이기 <span class="muted" style="font-weight:400">(선택 · 여러 개 골라도 돼요 · 학생 숙제에 ▶ 재생 버튼이 생겨요)</span></label>
   <div id="adls" style="max-height:184px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:4px">${adLsOpts()}</div><button class="btn btn-ghost btn-sm" id="adls-up" style="margin-top:6px" onclick="adLsUp()">+ 새 듣기 올리기</button>
   <label class="lb">날짜 (여러 개 고를 수 있어요)</label><div class="daypick" id="dpk">${days.map(x=>`<button class="${x===d?'on':''}" onclick="togDay('${x}',this)">${WD[pd(x).getDay()]}<br>${pd(x).getDate()}</button>`).join('')}</div>
@@ -2992,12 +2993,13 @@ function adLsUp(){const f=document.createElement('input');f.type='file';f.accept
   UI.ad.ls.push(o.id);const sel=$('#adls');if(sel)sel.innerHTML=adLsOpts();b.disabled=false;b.textContent='+ 새 듣기 올리기';
   const t=$('#adt');if(t&&!t.value.trim()&&UI.ad.ls.length===1)t.value=/듣기$/.test(o.title)?o.title:o.title+' 듣기';toast('듣기를 올렸어요 🎧')};f.click()}
 function useTpl(i){const t=DB.TPL[i];$('#adt').value=t;setKind(t.indexOf('단어 시험')===0?'voca':'hw')}
-function setKind(k){UI.ad.kind=k;const b=$('#kindsel').children;b[0].classList.toggle('on',k==='hw');b[1].classList.toggle('on',k==='voca')}
+function setKind(k){UI.ad.kind=k;const b=$('#kindsel').children;b[0].classList.toggle('on',k==='hw');b[1].classList.toggle('on',k==='voca');const r=$('#advr');if(r){r.style.display=k==='voca'?'block':'none';if(k==='voca')adVrR()}}
 function togDay(d,el){const i=UI.ad.days.indexOf(d);if(i>=0)UI.ad.days.splice(i,1);else UI.ad.days.push(d);el.classList.toggle('on')}
 function savePlan(){
-  let title=$('#adt').value.trim();if(!title&&UI.ad.ls.length){const l=(DB.LS||[]).find(y=>y.id===UI.ad.ls[0]);if(l)title=(/듣기$/.test(l.title)?l.title:l.title+' 듣기')+(UI.ad.ls.length>1?` 외 ${UI.ad.ls.length-1}개`:'')}if(!title){toast('숙제 내용을 적어주세요');return}
+  let title=$('#adt').value.trim();if(!title&&UI.ad.ls.length){const l=(DB.LS||[]).find(y=>y.id===UI.ad.ls[0]);if(l)title=(/듣기$/.test(l.title)?l.title:l.title+' 듣기')+(UI.ad.ls.length>1?` 외 ${UI.ad.ls.length-1}개`:'')}const vx=adVrX();if(vx.vb&&(!title||title==='단어 시험 (다음 과)'))title=rngL({b:vx.vb,f:vx.vf,t:vx.vt})+' 단어 시험';
+  if(!title){toast('숙제 내용을 적어주세요');return}
   if(!UI.ad.days.length){toast('날짜를 골라주세요');return}
-  let n=0;UI.ad.days.forEach(d=>UI.ps.forEach(sid=>{DB.tasks.push(Object.assign({id:uid(),sid,date:d,title,kind:UI.ad.kind,status:'todo',photos:[],note:'',subAt:'',by:ME.id,made:TODAY},UI.ad.ls.length?{ls:UI.ad.ls.slice()}:{}));n++}));
+  let n=0;UI.ad.days.forEach(d=>UI.ps.forEach(sid=>{DB.tasks.push(Object.assign({id:uid(),sid,date:d,title,kind:UI.ad.kind,status:'todo',photos:[],note:'',subAt:'',by:ME.id,made:TODAY},UI.ad.ls.length?{ls:UI.ad.ls.slice()}:{},vx));n++}));
   if($('#adtpl').checked&&!DB.TPL.includes(title))DB.TPL.unshift(title);
   save();notify(UI.ps,'📚 선생님이 숙제를 등록했어요!',title+' · '+UI.ad.days.map(d=>lbl(d)).join(', '));closeModal();render();toast(`숙제 ${n}개를 내줬어요 ✅`);
 }
@@ -3167,7 +3169,7 @@ function tStuProfile(sid){
   const logs=n.logs.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at<b.at?1:-1));
   return `<button class="backlink" onclick="UI.pv=null;render();scrollTo(0,0)">← 학생 목록으로</button>
   <div class="ph"><div><h2 class="jua">${esc(s.name)} ${riskBadge(sid)}</h2><p>${esc(s.school)} ${esc(s.grade)} · ${esc(sLabel(s))} · <b style="color:${nc&&diffD(TODAY,nc)<=1?'var(--red)':'inherit'}">${classLabel(nc)}</b> · 코드 <span style="font-family:monospace">${esc(s.code)}</span></p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="UI.tv='plan';UI.ws='${sid}';UI.pmode=null;UI.pw=wkStart(TODAY);UI.lf='all';render();scrollTo(0,0)">🗓️ 숙제 보기</button><button class="btn btn-navy" onclick="UI.rm=TODAY.slice(0,7);monthReport('${sid}')">📄 월간 리포트</button>${xRows().some(x=>x.sid===sid&&x.status==='graded')?`<button class="btn btn-ghost" onclick="xReport('${sid}')">⚔️ 1:1 테스트 리포트</button>`:''}<button class="btn btn-ghost" onclick="editStu('${sid}')">기본 정보 수정</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="UI.tv='plan';UI.ws='${sid}';UI.pmode=null;UI.pw=wkStart(TODAY);UI.lf='all';render();scrollTo(0,0)">🗓️ 숙제 보기</button><button class="btn btn-navy" onclick="UI.rm=TODAY.slice(0,7);monthReport('${sid}')">📄 월간 리포트</button><button class="btn btn-ghost" onclick="vocaReport('${sid}','all')">📒 단어 리포트</button>${xRows().some(x=>x.sid===sid&&x.status==='graded')?`<button class="btn btn-ghost" onclick="xReport('${sid}')">⚔️ 1:1 테스트 리포트</button>`:''}<button class="btn btn-ghost" onclick="editStu('${sid}')">기본 정보 수정</button></div></div>
   <div class="grid2">
     <div class="card"><h3 class="sec" style="margin-top:0">👤 기본 정보</h3>
       <div class="kv"><span>등록일</span><b>${esc(s.reg||'-')}</b></div>
@@ -3220,6 +3222,122 @@ function trendChart(sid){
   const leg=ser.map(x=>{const n=x.pts.length,last=x.pts[n-1].p,prev=n>1?x.pts[n-2].p:null,dv=prev===null?'':last>prev?`<span style="color:var(--sage-d)">▲${last-prev}</span>`:last<prev?`<span style="color:var(--red)">▼${prev-last}</span>`:'<span class="muted">-</span>';return `<span class="ci"><i style="background:${x.c}"></i>${x.k} <b>${last}점</b> ${dv} <span class="muted">평균 ${avg(x.pts)}</span></span>`}).join('');
   return `<div class="chartbox"><div class="cleg">${leg}</div><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${grid}${lab}${lines}</svg><p class="muted" style="font-size:11.5px;margin:2px 0 0">100점 환산 · 점선은 80점 · 점에 손가락/커서를 대면 시험 이름이 보여요</p></div>`;
 }
+
+/* =========================================================
+   📒 단어 리포트 · 🔁 회독 알림
+   - 숙제 범위(어디서~어디까지) · 응시 횟수 · 최고점 · 통과
+   - 회독: 과(Day)마다 80점↑로 통과한 날 수 (같은 날 여러 번은 1번)
+   - 통과한 지 30일 넘은 범위는 "회독할 때"로 알려요
+   ========================================================= */
+const RD_DAYS=30;
+function bUnits(bid){const b=BK.find(x=>x.id===bid);return b?[...new Set(b.words.map(x=>x.u))].sort((a,b)=>a-b):[]}
+function vrParse(title){if(!title||!wInit())return null;
+  const s0=String(title).replace(/^단어 · /,'');
+  let bk=BK.slice().sort((a,b)=>b.name.length-a.name.length).find(b=>s0.includes(b.name));
+  const s=bk?s0.replace(bk.name,''):s0;
+  const m=s.match(/Day\s*(\d+)(?:\s*[~\-–]\s*(?:Day\s*)?(\d+))?/i)||s.match(/(\d+)\s*과?\s*[~\-–]\s*(\d+)\s*과/)||s.match(/(\d+)\s*과/);
+  if(!m)return null;if(!bk)bk=/Day/i.test(m[0])?BK.find(x=>x.unit==='Day'):BK[0];if(!bk)return null;
+  const f=+m[1],t=m[2]?+m[2]:f;return {b:bk.id,f:Math.min(f,t),t:Math.max(f,t)}}
+const vrG=o=>o&&o.vb?{b:o.vb,f:o.vf,t:o.vt}:null;
+function rRange(r){return vrG(r)||vrParse(r.title)}
+function tRange(t){const g=vrG(t)||vrParse(t.title);if(g)return g;for(const v of (t.vr||[])){const x=vrG(v)||vrParse(v.title);if(x)return x}return null}
+const bUnitL=bid=>{const b=BK.find(x=>x.id===bid);return b&&b.unit==='Day'?'Day':'과'};
+function spanL(bid,a,b){const bk=BK.find(x=>x.id===bid);if(!bk)return '';return a===b?uL(a,bid):bk.unit==='Day'?'Day '+a+'~'+b:a+'~'+b+bk.unit}
+function rngL(g){if(!g)return '';const b=BK.find(x=>x.id===g.b);return b?b.name+' '+spanL(g.b,g.f,g.t):''}
+function uRuns(us,all){const ix=new Map(all.map((u,i)=>[u,i])),out=[];us.slice().sort((a,b)=>ix.get(a)-ix.get(b)).forEach(u=>{const L=out[out.length-1];if(L&&ix.get(u)===ix.get(L[1])+1)L[1]=u;else out.push([u,u])});return out}
+const runL=(bid,rs)=>rs.map(([a,b])=>spanL(bid,a,b)).join(', ');
+const vrCur=()=>({vb:VS.book,vf:Math.min(VS.from,VS.to),vt:Math.max(VS.from,VS.to)});
+function rdMap(sid){const M={};if(!wInit())return M;
+  DB.R.filter(r=>r.sid===sid&&r.voca).forEach(r=>{const p=numScore(r.value);if(p===null||p<80)return;const g=rRange(r);if(!g)return;
+    const us=bUnits(g.b);if(!us.length)return;const m=M[g.b]=M[g.b]||{};
+    us.filter(u=>u>=g.f&&u<=g.t).forEach(u=>{const o=m[u]=m[u]||{days:new Set(),last:''};o.days.add(r.date);if(r.date>o.last)o.last=r.date})});
+  return M}
+function rdDue(sid){const M=rdMap(sid),lim=addD(TODAY,-RD_DAYS),out=[];
+  Object.keys(M).forEach(bid=>{const m=M[bid],all=bUnits(bid),st=all.filter(u=>m[u]&&m[u].last<=lim);if(!st.length)return;
+    out.push({b:bid,us:st,rs:uRuns(st,all),old:st.reduce((a,u)=>!a||m[u].last<a?m[u].last:a,''),f:st[0],t:st[st.length-1]})});
+  return out}
+const rdOpen=sid=>DB.tasks.find(t=>t.sid===sid&&t.rd&&t.status!=='ok'&&t.status!=='sub');
+
+/* ----- 쌤 홈: 회독할 때가 된 학생 ----- */
+function rdBoard(){const L=myStudents().map(s=>({s,d:rdDue(s.id),open:rdOpen(s.id)})).filter(x=>x.d.length);if(!L.length)return '';
+  return `<div class="card" style="margin-top:14px"><h3 class="sec" style="margin-top:0">🔁 회독할 때가 됐어요 <span class="muted" style="font-size:13px;font-weight:400">통과한 지 ${RD_DAYS}일 넘은 단어 범위 · 한 달에 한 번 다시 돌려요</span></h3>
+  ${L.map(x=>`<div class="list-row"><div style="flex:1;min-width:0"><b style="color:var(--ink);font-size:14px">${esc(x.s.name)}</b> <span class="muted" style="font-size:12.5px">${x.d.map(g=>esc(bkOf(g.b).name+' '+runL(g.b,g.rs))).join(' · ')}</span><div class="muted" style="font-size:12px">마지막 확인 ${esc(lbl(x.d.reduce((a,g)=>!a||g.old<a?g.old:a,'')))}${x.open?` · <b style="color:var(--sage-d)">회독 숙제 나감 (${esc(lbl(x.open.date))}까지)</b>`:''}</div></div>${x.open?'':`<button class="btn btn-soft btn-sm" onclick="rdAssign('${x.s.id}')">🔁 회독 숙제</button>`}<button class="btn btn-ghost btn-sm" onclick="vocaReport('${x.s.id}')">리포트</button></div>`).join('')}</div>`}
+function rdAssign(sid){const d=rdDue(sid);if(!d.length){toast('회독할 범위가 없어요');return}UI.rda={sid,d};
+  modal(`<h3 class="jua">🔁 회독 숙제 · ${esc(stu(sid).name)}</h3><p class="muted" style="font-size:13.5px;margin-top:4px">통과한 지 ${RD_DAYS}일 넘은 범위를 다시 시험 봐요. 4지선다 80점을 넘으면 자동 완료되고, 회독 수가 1 올라가요.</p>
+  ${d.map((g,i)=>`<label class="list-row" style="cursor:pointer"><input type="radio" name="rdb" value="${i}" ${i?'':'checked'}><div style="flex:1"><b>${esc(rngL(g))}</b><div class="muted" style="font-size:12.5px">다시 볼 범위: ${esc(runL(g.b,g.rs))} (${g.us.length}${bUnitL(g.b)==='Day'?'Day':'개 과'}) · 마지막 확인 ${esc(lbl(g.old))}</div></div></label>`).join('')}
+  <label class="lb">마감 날짜</label><input class="inp" type="date" id="rd-d" value="${addD(TODAY,2)}" min="${TODAY}">
+  <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">취소</button><button class="btn btn-navy" onclick="rdSave()">숙제 내주기</button></div>`)}
+function rdSave(){const x=UI.rda;if(!x)return;const el=document.querySelector('input[name=rdb]:checked'),g=x.d[el?+el.value:0],d=$('#rd-d').value||TODAY;
+  const title=rngL(g)+' 회독 시험';
+  DB.tasks.push({id:uid(),sid:x.sid,date:d,title,kind:'voca',status:'todo',photos:[],note:'',subAt:'',by:ME.id,made:TODAY,vb:g.b,vf:g.f,vt:g.t,rd:1});
+  save();notify([x.sid],'🔁 회독할 시간이에요!',title+' · '+lbl(d)+'까지');closeModal();render();toast('회독 숙제를 내줬어요 ✅')}
+/* ----- 학생: 회독 알림 ----- */
+function rdBanner(s){const d=rdDue(s.id);if(!d.length)return '';const g=d[0],open=rdOpen(s.id);
+  return `<div class="task" style="border-color:var(--sage);background:var(--sage-soft)"><b style="color:var(--sage-d)">🔁 한 달 지난 단어가 있어요!</b><div class="meta">${esc(bkOf(g.b).name)} ${esc(runL(g.b,g.rs))} — 마지막으로 통과한 날이 ${esc(lbl(g.old))}이에요. 회독 시험으로 다시 확인해요${open?' · 선생님이 회독 숙제를 내줬어요 ('+esc(lbl(open.date))+'까지)':''}</div><div class="acts"><button class="btn btn-navy btn-sm" onclick="rdGo('${g.b}',${g.f},${g.t})">회독 시험 보기 →</button></div></div>`}
+function rdGo(b,f,t){if(!wInit())return;wBook(b);VS.from=f;VS.to=t;vSaveR();UI.st='voca';VS.view='test';render();scrollTo(0,0)}
+
+/* ----- 숙제 내주기: 단어 시험 범위 ----- */
+function adVrHTML(){if(!wInit())return '<div class="muted" style="font-size:13px;margin-top:8px">단어 목록을 불러오는 중이에요</div>';
+  const v=UI.ad.vr,b=BK.find(x=>x.id===v.b)||BK[0],us=bUnits(b.id);if(!us.includes(v.f))v.f=us[0];if(!us.includes(v.t))v.t=v.f;v.b=b.id;
+  const o=sel=>us.map(u=>`<option value="${u}" ${u===sel?'selected':''}>${uL(u,b.id)}</option>`).join('');
+  return `<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;font-weight:700"><input type="checkbox" ${v.on?'checked':''} onchange="UI.ad.vr.on=this.checked;adVrR()"> 📖 시험 범위 정하기</label><div class="muted" style="font-size:12.5px;margin:2px 0 0 26px">학생이 누르면 이 범위로 바로 시험이 열리고, 단어 리포트에 범위가 기록돼요</div>
+  ${v.on?`<div class="vrange" style="margin-top:8px"><select onchange="UI.ad.vr.b=this.value;UI.ad.vr.f=null;adVrR()">${BK.map(x=>`<option value="${x.id}" ${x.id===b.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select><select onchange="UI.ad.vr.f=+this.value;if(UI.ad.vr.t<UI.ad.vr.f)UI.ad.vr.t=UI.ad.vr.f;adVrR()">${o(v.f)}</select><span>~</span><select onchange="UI.ad.vr.t=+this.value;adVrR()">${o(v.t)}</select></div>`:''}`}
+function adVrR(){const e=$('#advr');if(e)e.innerHTML=adVrHTML()}
+function adVrX(){const v=UI.ad&&UI.ad.vr;if(UI.ad.kind!=='voca'||!v||!v.on||!wInit()||!BK.find(x=>x.id===v.b))return {};return {vb:v.b,vf:Math.min(v.f,v.t),vt:Math.max(v.f,v.t)}}
+
+/* ----- 📒 단어 리포트 ----- */
+function vrData(sid,per){const inP=d=>per==='all'||(d&&d.slice(0,7)===per);
+  const tasks=DB.tasks.filter(t=>t.sid===sid&&t.kind==='voca'&&inP(t.date)).sort((a,b)=>a.date<b.date?1:-1);
+  const past=tasks.filter(t=>t.date<=TODAY),done=past.filter(isDone).length;
+  const res=DB.R.filter(r=>r.sid===sid&&r.voca&&inP(r.date)).sort((a,b)=>a.date<b.date?1:-1);
+  const ps=res.map(r=>numScore(r.value)).filter(x=>x!==null);
+  const M=rdMap(sid);
+  const books=Object.keys(M).map(bid=>{const all=bUnits(bid),m=M[bid],cnt=u=>m[u]?m[u].days.size:0;return {b:bid,all,m,cnt,lv:[1,2,3].map(k=>all.filter(u=>cnt(u)>=k))}});
+  const wr=((DB.W.find(w=>w.id===sid)||{}).ids||[]).map(id=>WMAP[id]).filter(Boolean);
+  return {tasks,past,done,res,n:ps.length,avg:ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length):null,pass:ps.filter(p=>p>=80).length,books,wr,due:rdDue(sid)}}
+function vrRow(t){const g=tRange(t),v=t.vr||[];const best=v.reduce((a,x)=>!a||x.sc/x.n>a.sc/a.n?x:a,null);
+  const pi=v.findIndex(x=>x.pass);
+  const st=t.status==='ok'?['통과','#5C7F64']:t.status==='sub'?['제출','#5C7F64']:t.date<TODAY?(v.length?['미달','#C96B6B']:['미응시','#C96B6B']):(v.length?['도전 중','#946A0A']:['아직','#8E7C82']);
+  return {d:t.date,rng:g?rngL(g):'',title:t.title,n:v.length,best:best?best.sc+'/'+best.n:'-',st,rd:!!t.rd,tries:t.status==='ok'&&pi>=0?pi+1:0}}
+const VR_CSS=`.vr-r{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#22303F}
+.vr-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1F3A5F;padding-bottom:8px;margin-bottom:10px}.vr-h .t{font-size:22px;font-weight:900;color:#1F3A5F}.vr-h .t span{font-size:11px;letter-spacing:3px;color:#7A9B80;margin-left:6px}.vr-h .w{text-align:right}.vr-h .w b{display:block;font-size:18px}.vr-h .w small{font-size:12px;color:#667}
+.vr-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.vr-g div{background:#EEF2F7;border-radius:12px;padding:8px 10px}.vr-g small{display:block;font-size:11.5px;color:#667}.vr-g b{font-size:20px;color:#1F3A5F}.vr-g em{display:block;font-style:normal;font-size:11.5px;color:#667}
+.vr-r h4{font-size:14px;color:#1F3A5F;margin:16px 0 6px;border-left:4px solid #7A9B80;padding-left:8px}
+.vr-t{width:100%;border-collapse:collapse;font-size:12.5px}.vr-t th,.vr-t td{border:1px solid #DDE2E8;padding:5px 6px;text-align:center}.vr-t th{background:#EEF2F7}.vr-t td.l{text-align:left}
+.vr-u{display:grid;grid-template-columns:repeat(auto-fill,minmax(27px,1fr));gap:3px;margin:6px 0}.vr-u i{font-style:normal;font-size:10.5px;text-align:center;border-radius:5px;padding:4px 0;background:#EEF0F2;color:#99A}.vr-u i.c1{background:#D4E6D7;color:#3F5F46}.vr-u i.c2{background:#8FB39A;color:#fff}.vr-u i.c3{background:#4F7A5A;color:#fff;font-weight:700}
+.vr-lg{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#667}.vr-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+.vr-p{font-size:13px;line-height:1.7;background:#FAFBF8;border:1px solid #E3E8E0;border-radius:10px;padding:8px 12px;margin:0}.vr-due{background:#FFF6E5;border-color:#F1D9A6}
+.vr-f{text-align:center;font-size:11px;color:#99A;margin-top:14px}
+@media print{@page{size:A4;margin:12mm}}`;
+function vrPerL(per){return per==='all'?'전체 기간':+per.slice(5)+'월'}
+function vrBody(sid,per){const s=stu(sid),D=vrData(sid,per),rows=D.tasks.map(vrRow);
+  const lvL=(B,k)=>B.lv[k].length?runL(B.b,uRuns(B.lv[k],B.all)):'-';
+  return `<div class="vr-r"><div class="vr-h"><div class="t">📒 단어 리포트<span>VOCA REPORT</span><div style="font-size:12px;font-weight:400;color:#667;letter-spacing:0">포워드 영어학원 · ${esc(vrPerL(per))} · ${esc(TODAY)} 기준</div></div><div class="w"><b>${esc(s.name)}</b><small>${esc([s.school,s.grade].filter(Boolean).join(' '))}</small></div></div>
+  <div class="vr-g"><div><small>단어 숙제</small><b>${D.past.length?D.done+' / '+D.past.length:'-'}</b><em>${D.past.length?Math.round(D.done/D.past.length*100)+'% 완료':'기록 없음'}</em></div><div><small>단어 시험</small><b>${D.n?D.n+'회':'-'}</b><em>${D.n?'평균 '+D.avg+'점':'기록 없음'}</em></div><div><small>통과 (80점↑)</small><b>${D.n?D.pass+'회':'-'}</b><em>${D.n?'통과율 '+Math.round(D.pass/D.n*100)+'%':''}</em></div><div><small>헷갈리는 단어</small><b>${D.wr.length}</b><em>나만의 단어장</em></div></div>
+  <h4>📋 숙제 범위 · 결과</h4>${rows.length?`<table class="vr-t"><tr><th>날짜</th><th>범위</th><th>응시</th><th>최고점</th><th>결과</th></tr>${rows.map(r=>`<tr><td style="white-space:nowrap">${esc(lbl(r.d))}</td><td class="l">${r.rd?'🔁 ':''}${esc(r.rng||r.title)}${r.rng&&!r.rd&&r.title.indexOf(r.rng)<0?`<br><small style="color:#889">${esc(r.title)}</small>`:''}</td><td>${r.n?r.n+'번':'-'}</td><td>${esc(r.best)}</td><td><b style="color:${r.st[1]}">${r.st[0]}</b>${r.tries?`<br><small style="color:#889">${r.tries}번 만에</small>`:''}</td></tr>`).join('')}</table>`:'<p class="vr-p">이 기간에 낸 단어 숙제가 없어요</p>'}
+  <h4>🔁 회독 현황 <span style="font-weight:400;font-size:12px;color:#889">(누적 · 80점 넘게 통과한 날 수)</span></h4>
+  ${D.books.length?D.books.map(B=>`<div style="margin-bottom:10px"><b style="font-size:13.5px">${esc(bkOf(B.b).name)}</b> <span style="font-size:12.5px;color:#667">1회독 ${esc(lvL(B,0))} · 2회독 ${esc(lvL(B,1))} · 3회독↑ ${esc(lvL(B,2))}</span>
+    <div class="vr-u">${B.all.map(u=>{const c=B.cnt(u);return `<i class="${c>=3?'c3':c?'c'+c:''}" title="${esc(uL(u,B.b))} · ${c}회독${B.m[u]?' · 마지막 '+B.m[u].last:''}">${u}</i>`}).join('')}</div></div>`).join('')+`<div class="vr-lg"><span><i style="background:#EEF0F2"></i>아직</span><span><i style="background:#D4E6D7"></i>1회독</span><span><i style="background:#8FB39A"></i>2회독</span><span><i style="background:#4F7A5A"></i>3회독↑</span></div>`:'<p class="vr-p">아직 통과한 단어 시험이 없어요</p>'}
+  ${D.due.length?`<p class="vr-p vr-due" style="margin-top:8px">⏰ <b>회독할 때예요</b> — ${D.due.map(g=>esc(bkOf(g.b).name+' '+runL(g.b,g.rs))+' (마지막 확인 '+esc(lbl(g.old))+')').join(' · ')}</p>`:''}
+  <h4>✏️ 시험 기록</h4>${D.res.length?`<table class="vr-t"><tr><th>날짜</th><th>시험</th><th>방식</th><th>점수</th></tr>${D.res.slice(0,40).map(r=>{const p=numScore(r.value);return `<tr><td style="white-space:nowrap">${esc(lbl(r.date))}</td><td class="l">${esc(String(r.title).replace('단어 · ',''))}</td><td>${r.paper?'종이':'4지선다'}</td><td><b style="color:${p===null?'#22303F':p>=80?'#5C7F64':'#C96B6B'}">${esc(r.value)}</b>${p!==null?` <small style="color:#889">${p}점</small>`:''}</td></tr>`}).join('')}</table>${D.res.length>40?`<p style="font-size:12px;color:#889">… 외 ${D.res.length-40}번</p>`:''}`:'<p class="vr-p">이 기간에 본 단어 시험이 없어요</p>'}
+  ${D.wr.length?`<h4>📒 아직 헷갈리는 단어 <span style="font-weight:400;font-size:12px;color:#889">${D.wr.length}개</span></h4><p class="vr-p">${D.wr.slice(0,60).map(x=>`<b>${esc(x.w)}</b> ${esc(x.m)}`).join(' · ')}${D.wr.length>60?' …':''}</p>`:''}
+  <div class="vr-f">Forward, For the World. · 포워드 영어학원 053-716-0859</div></div>`}
+function vrMsg(sid,per){const s=stu(sid),D=vrData(sid,per),rows=D.tasks.map(vrRow).filter(r=>r.d<=TODAY).slice(0,8);
+  let o=`[포워드 영어학원] ${s.name} 학생 단어 리포트 (${vrPerL(per)})\n\n`;
+  o+=`📚 단어 숙제: ${D.past.length?`${D.done}/${D.past.length}개 완료 (${Math.round(D.done/D.past.length*100)}%)`:'기록 없음'}\n`;
+  o+=`✏️ 단어 시험: ${D.n?`${D.n}회 · 평균 ${D.avg}점 · 통과 ${D.pass}회`:'기록 없음'}\n`;
+  if(D.books.length)o+=`\n🔁 회독 현황 (누적)\n${D.books.map(B=>`- ${bkOf(B.b).name}: `+[0,1,2].map(k=>B.lv[k].length?`${k===2?'3회독 이상':(k+1)+'회독'} ${runL(B.b,uRuns(B.lv[k],B.all))}`:'').filter(Boolean).join(' / ')).join('\n')}\n`;
+  if(rows.length)o+=`\n📋 숙제 범위\n${rows.map(r=>`- ${+r.d.slice(5,7)}/${+r.d.slice(8)} ${r.rd?'[회독] ':''}${r.rng||r.title} · ${r.st[0]}${r.tries?` (${r.tries}번 만에)`:''}${r.best!=='-'?` · 최고 ${r.best}`:''}`).join('\n')}\n`;
+  if(D.due.length)o+=`\n⏰ 회독 예정: ${D.due.map(g=>bkOf(g.b).name+' '+runL(g.b,g.rs)).join(', ')}\n`;
+  if(D.wr.length)o+=`\n📒 아직 헷갈리는 단어 ${D.wr.length}개: ${D.wr.slice(0,10).map(x=>x.w).join(', ')}${D.wr.length>10?' …':''}\n`;
+  const t=tch(sTid(s))||{name:''};return o+`\n${t.name?t.name+' 선생님 · ':''}포워드 영어학원 053-716-0859`}
+function vocaReport(sid,per){if(!wInit()){toast('단어 목록을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요');return}
+  per=per||UI.vrm||'all';UI.vrm=per;const ym=TODAY.slice(0,7),pm=ymAdd(ym,-1),ch=(k,l)=>`<button class="${per===k?'on':''}" onclick="vocaReport('${sid}','${k}')">${l}</button>`;
+  modal(`<style>${VR_CSS}</style><div class="chips-sel" style="margin-bottom:12px">${ch('all','전체')}${ch(ym,'이번 달')}${ch(pm,+pm.slice(5)+'월')}</div>
+  ${vrBody(sid,per)}
+  <div class="btns" style="flex-wrap:wrap">${rdDue(sid).length&&!rdOpen(sid)?`<button class="btn btn-soft" onclick="rdAssign('${sid}')">🔁 회독 숙제 내주기</button>`:''}<button class="btn btn-ghost" onclick="closeModal()">닫기</button><button class="btn btn-ghost" onclick="vrPrint('${sid}','${per}')">🖨️ 인쇄 · PDF</button><button class="btn btn-navy" onclick="copyText(vrMsg('${sid}','${per}'))">📋 카톡용 복사</button></div>`)}
+function vrPrint(sid,per){const w=window.open('','_blank');if(!w){toast('팝업이 막혀 있어요. 팝업을 허용해 주세요');return}
+  w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(stu(sid).name)} 단어 리포트</title><style>body{margin:0;padding:18px;background:#fff}.vr-r{max-width:760px;margin:0 auto}${VR_CSS}</style></head><body>${vrBody(sid,per)}<script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}
 
 /* 월간 학부모 리포트 */
 function ymAdd(ym,n){const [y,m]=ym.split('-').map(Number),d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}

@@ -1627,7 +1627,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261130171138';
+const APP_VER='20261130174132';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3736,14 +3736,15 @@ function parentView(){
   if(!UI.pk||!kids.some(k=>k.id===UI.pk))UI.pk=kids[0].id;
   const s=stu(UI.pk);UI.pt=UI.pt||'hw';
   const late=DB.tasks.filter(t=>t.sid===s.id&&hwLate(t)).length;
-  const nav=[['hw','📸','숙제',late],['voca','✏️','단어 시험',0],['log','📝','수업 일지',0],['msg','💬','선생님께',0]];
-  const body=UI.pt==='voca'?pVoca(s):UI.pt==='log'?pLog(s):UI.pt==='msg'?pMsg(s):pHW(s);
+  const hasF=(DB.FR||[]).some(r=>r.sid===s.id);if(UI.pt==='focus'&&!hasF)UI.pt='hw';
+  const nav=[['hw','📸','숙제',late],['voca','✏️','단어 시험',0]].concat(hasF?[['focus','🎯','모의고사',0]]:[],[['log','📝','수업 일지',0],['msg','💬','선생님께',0]]);
+  const body=UI.pt==='focus'?pFocus(s):UI.pt==='voca'?pVoca(s):UI.pt==='log'?pLog(s):UI.pt==='msg'?pMsg(s):pHW(s);
   $('#app').innerHTML=`${ONLINE?'<div id="sync" class="sync ok">✓ 저장됨</div>':'<div class="demo-bar"><b>시연 버전</b> · 학부모 화면</div>'}<div class="s-wrap">
     <div class="s-top"><div class="who"><img src="logo-mark.png" alt=""><div><b>${esc(p.name||'학부모님')}</b><small>포워드 영어학원 학부모</small></div></div><div style="display:flex;gap:6px">${pushBtn('btn-navy')}<button class="btn btn-ghost btn-sm" onclick="logout()">로그아웃</button></div></div>
-    ${kids.length>1?`<div class="pk">${kids.map(k=>`<button class="${k.id===s.id?'on':''}" onclick="UI.pk='${k.id}';UI.pco=null;render()">${esc(k.name)}</button>`).join('')}</div>`:''}
+    ${kids.length>1?`<div class="pk">${kids.map(k=>`<button class="${k.id===s.id?'on':''}" onclick="UI.pk='${k.id}';UI.pco=null;UI.fmv=null;UI.frv=null;render()">${esc(k.name)}</button>`).join('')}</div>`:''}
     <div class="pkid"><b class="jua" style="font-size:20px">${esc(s.name)}</b> <span class="muted">${esc(s.school||'')} ${esc(s.grade||'')}</span></div>
     ${pWarn(s)}${pSummary(s)}${body}</div>
-    <div class="bnav"><div class="in" style="--n:${nav.length}">${nav.map(([k,i,l,b])=>`<button class="${UI.pt===k?'on':''}" onclick="UI.pt='${k}';UI.pco=null;render();scrollTo(0,0)"><span class="i">${i}</span>${l}${b?`<span class="badge">${b}</span>`:''}</button>`).join('')}</div></div>`;
+    <div class="bnav"><div class="in" style="--n:${nav.length}">${nav.map(([k,i,l,b])=>`<button class="${UI.pt===k?'on':''}" onclick="UI.pt='${k}';UI.pco=null;UI.fmv=null;UI.frv=null;render();scrollTo(0,0)"><span class="i">${i}</span>${l}${b?`<span class="badge">${b}</span>`:''}</button>`).join('')}</div></div>`;
 }
 function pWarn(s){
   const late=DB.tasks.filter(t=>t.sid===s.id&&hwLate(t)).sort((a,b)=>a.date<b.date?-1:1);
@@ -3774,6 +3775,14 @@ function pHW(s){
     ${pmThread(s.id,t.id,'hw',lbl(t.date)+' '+t.title)}</div>`}).join(''):`<div class="empty"><div class="e">🌿</div>이 기간에는 숙제가 없어요</div>`}
   ${more?`<button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:8px" onclick="UI.pr+=28;render()">이전 숙제 더 보기</button>`:''}`;
 }
+/* 학부모: F:OCUS 모의고사 — 월간 리포트 + 회차별 리포트 */
+function pFocus(s){
+  if(UI.fmv){const v=sFocusMonth(s.id,UI.fmv);if(v)return v}
+  if(UI.frv){const r=(DB.FR||[]).find(y=>y.id===UI.frv&&y.sid===s.id);if(r)return `<style>${FR_CSS}.fr-top{grid-template-columns:1fr 1fr}.fr-mini{grid-column:1/-1}</style><button class="btn btn-ghost btn-sm" onclick="UI.frv=null;render()">← 모의고사로</button><div class="card" style="margin-top:12px">${frReportBody(r)}</div><button class="btn btn-soft" style="width:100%;margin-top:12px" onclick="frPrint('${r.id}')">🖨 리포트 저장·인쇄</button>`;UI.frv=null}
+  const L=(DB.FR||[]).filter(r=>r.sid===s.id).sort((a,b)=>a.date<b.date?1:-1),MS=fmMonths(s.id);
+  return `<div class="sec-t"><h3 class="jua">🎯 F:OCUS 주간 모의고사</h3><span class="muted" style="font-size:13px">총 ${L.length}회 응시</span></div>
+  <h4 style="margin:6px 0 8px;color:var(--ink)">📅 월간 리포트</h4>${MS.map(ym=>{const D=fmData(s.id,ym);return `<button class="exam" style="background:var(--navy-soft,#EEF2F7)" onclick="UI.fmv='${ym}';render();scrollTo(0,0)"><div style="flex:1"><b style="color:var(--ink)">${ym.slice(0,4)}년 ${+ym.slice(5)}월 리포트</b><div class="muted" style="font-size:12.5px">${D.L.length}회 응시${D.miss.length?' · 미응시 '+D.miss.length+'회':''} · 평균 ${D.grd}등급${D.cm?' · 💬 선생님 한마디':''} ›</div></div><div class="sc">${D.avg}<small style="font-size:14px">점</small></div></button>`}).join('')}
+  <h4 style="margin:14px 0 8px;color:var(--ink)">📋 회차별 리포트</h4>${L.map(r=>`<button class="exam" onclick="UI.frv='${r.id}';render();scrollTo(0,0)"><div style="flex:1"><b style="color:var(--ink)">${esc(r.title)}</b><div class="muted" style="font-size:12.5px">${esc(r.date)} · ${r.grd}등급${r.st&&r.st.rank?' · '+r.st.rank+'/'+r.st.n+'등':''} · 리포트 보기 ›</div></div><div class="sc">${r.score}<small style="font-size:14px">점</small></div></button>`).join('')}`}
 function pVoca(s){
   const rs=DB.R.filter(r=>r.sid===s.id&&r.voca).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   const mo=TODAY.slice(0,7),n=rs.filter(r=>(r.date||'').slice(0,7)===mo).length,lim=UI.pvn||40;

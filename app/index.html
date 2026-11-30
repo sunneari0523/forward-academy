@@ -1627,7 +1627,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261130163252';
+const APP_VER='20261130171138';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1904,6 +1904,7 @@ function examScore(e,sid){const a=e.res[sid];if(!a)return null;let c=0;e.key.for
 function sScore(s){
   if(UI.xt&&xGet(UI.xt))return sXView(xGet(UI.xt));UI.xt=null;
   if(UI.frv){const v=sFocusView(UI.frv);if(v)return v}
+  if(UI.fmv){const v=sFocusMonth(s.id,UI.fmv);if(v)return v}
   if(UI.fri){const v=sFocusInput(UI.fri);if(v)return v}
   if(UI.fcv){const v=sCheckView(UI.fcv);if(v)return v}
   const ex=DB.E.filter(e=>e.res[s.id]).sort((a,b)=>a.date<b.date?-1:1);
@@ -2407,7 +2408,7 @@ function frLink(){let n=0;(DB.FR||[]).forEach(r=>{if(r.sid||!r.name||!r.ph4)retu
 
 /* ----- 선생님: 채점·성적 안 F:OCUS 칸 ----- */
 function fxSection(){if(!isOwner()&&ME.role!=='teacher')return '';frLink();const L=fxList();
-  return `<div class="card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h3 class="jua" style="margin:0;color:var(--ink);font-size:20px">🎯 F:OCUS 주간 모의고사</h3><p class="muted" style="font-size:13px;margin-top:2px">정답·3점 문항만 넣으면 원점수·등급·유형 분석·인쇄 리포트까지 자동이에요</p></div><button class="btn btn-navy btn-sm" onclick="fxNew()">+ 회차 만들기</button></div>
+  return `<div class="card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h3 class="jua" style="margin:0;color:var(--ink);font-size:20px">🎯 F:OCUS 주간 모의고사</h3><p class="muted" style="font-size:13px;margin-top:2px">정답·3점 문항만 넣으면 원점수·등급·유형 분석·인쇄 리포트까지 자동이에요</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick="fmAll()">📅 월간 리포트</button><button class="btn btn-navy btn-sm" onclick="fxNew()">+ 회차 만들기</button></div></div>
   ${L.length?`<div class="tbwrap" style="margin-top:10px"><table class="tb"><tr><th>회차</th><th>대상</th><th>날짜</th><th>응시</th><th>평균</th></tr>${L.map(x=>{const R=frOf(x.id),avg=R.length?Math.round(R.reduce((a,r)=>a+r.score,0)/R.length):'-';return `<tr style="cursor:pointer" onclick="UI.fx='${x.id}';render();scrollTo(0,0)"><td><b style="color:var(--ink)">${esc(x.title)}</b></td><td>${esc(x.gr||'')}</td><td>${esc(x.date)}</td><td>${R.length}명</td><td>${avg}</td></tr>`}).join('')}</table></div>`:'<div class="empty" style="padding:14px">첫 회차를 만들어 보세요</div>'}</div>`}
 function fxNew(id){const old=id&&DB.FX.find(x=>x.id===id),nx=old?old.no:(Math.max(0,...(DB.FX||[]).map(x=>x.no||0))+1);
   UI.fxk={key:old?old.key.slice():Array(45).fill(''),p3:old?old.pts.map((p,i)=>p===3?i+1:0).filter(Boolean):FX_3PT.slice()};
@@ -2523,6 +2524,90 @@ function frPrintHTML(list){const w=window.open('','_blank');if(!w){toast('팝업
   w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(list.length===1?list[0].title+' '+frName(list[0]):list[0].title+' 리포트')}</title><style>body{margin:0;padding:18px;background:#fff}${FR_CSS}@media screen{.fr-r{margin-bottom:40px}}</style></head><body>${list.map(frReportBody).join('')}<script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}
 function frPrint(rid){const r=DB.FR.find(y=>y.id===rid);if(r)frPrintHTML([r])}
 function frPrintAll(fxid){const L=frOf(fxid).sort((a,b)=>frName(a)<frName(b)?-1:1);if(L.length)frPrintHTML(L)}
+/* =========================================================
+   🎯 F:OCUS 월간 리포트 — 한 달 동안 본 회차를 모아서
+   점수 추이 · 회차별 결과 · 영역별 정답률(지난 달 비교) · 자주 틀린 유형 · 다음 달 처방
+   선생님 한마디는 그 달 마지막 회차 결과(FR)에 같이 저장해요 → 학생 화면에도 보여요
+   ========================================================= */
+const fmYm=d=>String(d||'').slice(0,7);
+function fmFor(s,x){return !x.gr||x.gr==='전체'||!s.grade||String(x.gr).includes(s.grade)||fxLsGr(x.gr)===s.grade}
+function fmList(sid,ym){return (DB.FR||[]).filter(r=>r.sid===sid&&fmYm(r.date)===ym).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at<b.at?-1:1))}
+function fmMonths(sid){return [...new Set((DB.FR||[]).filter(r=>!sid||r.sid===sid).map(r=>fmYm(r.date)).filter(Boolean))].sort().reverse()}
+function fmAgg(L){const G=FX_GROUPS.map(([g,a,b])=>{let n=0,c=0;L.forEach(r=>{for(let q=a;q<=b;q++){n++;if(!r.wrong.includes(q))c++}});return {g,n,c,p:n?Math.round(c/n*100):null}});return G}
+function fmData(sid,ym){const s=stu(sid),L=fmList(sid,ym),P=fmList(sid,ymAdd(ym,-1));
+  const avg=a=>a.length?Math.round(a.reduce((x,r)=>x+r.score,0)/a.length*10)/10:null;
+  const G=fmAgg(L),GP=fmAgg(P);
+  const tc={};L.forEach(r=>r.wrong.forEach(q=>{const t=FX_TYPES[q-1];tc[t]=(tc[t]||0)+1}));
+  const top=Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const miss=(DB.FX||[]).filter(x=>fmYm(x.date)===ym&&x.date<=TODAY&&s&&fmFor(s,x)&&!L.some(r=>r.fx===x.id)).sort((a,b)=>a.date<b.date?-1:1);
+  const w3=L.reduce((a,r)=>a+r.wrong.filter(q=>(r.pts||[])[q-1]===3).length,0),lis=L.reduce((a,r)=>a+r.wrong.filter(q=>q<=17).length,0);
+  const last=L[L.length-1];
+  return {s,L,P,avg:avg(L),pavg:avg(P),best:L.length?Math.max(...L.map(r=>r.score)):null,grd:L.length?Math.round(L.reduce((a,r)=>a+r.grd,0)/L.length*10)/10:null,G,GP,top,miss,w3,lis,last,cm:last&&last.mcm||''}}
+function fmAuto(D){if(!D.L.length)return '';const m=+D.L[0].date.slice(5,7),G=D.G.filter(g=>g.p!==null);
+  const best=G.slice().sort((a,b)=>b.p-a.p||b.n-a.n)[0],weak=G.slice().sort((a,b)=>a.p-b.p||b.n-a.n);
+  let t=`${m}월에 F:OCUS ${D.L.length}회를 응시했고 평균 ${D.avg}점(평균 ${D.grd}등급)이에요.`;
+  if(D.pavg!==null)t+=D.avg>D.pavg?` 지난 달 평균(${D.pavg}점)보다 ${Math.round((D.avg-D.pavg)*10)/10}점 올랐어요 👏`:D.avg<D.pavg?` 지난 달 평균(${D.pavg}점)보다 ${Math.round((D.pavg-D.avg)*10)/10}점 내려갔어요.`:' 지난 달과 같은 평균이에요.';
+  if(D.L.length>1){const a=D.L[0].score,b=D.L[D.L.length-1].score;t+=b>a?` 달 초 ${a}점에서 달 말 ${b}점으로 올라가는 흐름이에요.`:b<a?` 달 초 ${a}점에서 달 말 ${b}점으로 내려와서 다음 달 점검이 필요해요.`:''}
+  if(best&&best.p>=80)t+=` ${best.g}(${best.p}%)는 안정적이에요.`;
+  const wk=weak.filter(g=>g.p<80).slice(0,2);if(wk.length)t+=` 다음 달은 ${wk.map(g=>`${g.g}(${g.p}%)`).join('·')}에 집중할게요.`;
+  if(D.miss.length)t+=` 응시하지 못한 회차가 ${D.miss.length}개 있어요.`;return t}
+function fmChart(L){if(!L.length)return '';const W=640,H=170,l=34,r=14,T=14,B=30,n=L.length;
+  const X=i=>n<2?l+(W-l-r)/2:l+i/(n-1)*(W-l-r),Y=p=>T+(100-p)/100*(H-T-B);
+  const grid=[0,50,80,100].map(v=>`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3E8E0" ${v===80?'stroke-dasharray="4 4"':''}/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="10.5" fill="#99A">${v}</text>`).join('');
+  const pts=L.map((x,i)=>X(i)+','+Y(x.score)).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${grid}${n>1?`<polyline fill="none" stroke="#1F3A5F" stroke-width="2.5" stroke-linejoin="round" points="${pts}"/>`:''}${L.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.score)}" r="5" fill="#fff" stroke="#1F3A5F" stroke-width="2.5"/><text x="${X(i)}" y="${Y(x.score)-10}" text-anchor="middle" font-size="12" font-weight="700" fill="#1F3A5F">${x.score}</text><text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="10.5" fill="#667">${esc(String(x.title).replace(/^F:OCUS\s*/,''))}</text>`).join('')}</svg>`}
+const FM_CSS=`.fm-tb{width:100%;border-collapse:collapse;font-size:12.5px}.fm-tb th,.fm-tb td{border:1px solid #DDE2E8;padding:5px 6px;text-align:center}.fm-tb th{background:#EEF2F7}
+.fm-d{font-size:11px;margin-left:4px}.fm-tags{display:flex;gap:6px;flex-wrap:wrap}.fm-tags span{background:#FBEFEF;color:#A64B4B;border-radius:99px;padding:3px 10px;font-size:12.5px}`;
+function fmBody(sid,ym){const D=fmData(sid,ym),s=D.s,m=+ym.slice(5);
+  const info=[s.school,s.grade].filter(Boolean).join(' ');
+  const dl=(a,b)=>a===null||b===null?'':a>b?`<span class="fm-d" style="color:#5C7F64">▲${Math.round((a-b)*10)/10}</span>`:a<b?`<span class="fm-d" style="color:#C96B6B">▼${Math.round((b-a)*10)/10}</span>`:'<span class="fm-d" style="color:#99A">-</span>';
+  if(!D.L.length)return `<div class="fr-r"><div class="fr-h"><div><div class="fr-brand">F:OCUS <span>MONTHLY REPORT</span></div><div class="fr-sub">포워드 영어학원 · ${ym.slice(0,4)}년 ${m}월</div></div><div class="fr-who"><b>${esc(s.name)}</b><span>${esc(info)}</span></div></div><p class="fr-p" style="margin-top:14px">${m}월에 응시한 F:OCUS 회차가 없어요.${D.miss.length?` (미응시 ${D.miss.length}회: ${D.miss.map(x=>esc(x.title)).join(', ')})`:''}</p></div>`;
+  const wk=D.G.filter(g=>g.p!==null&&g.p<80).sort((a,b)=>a.p-b.p).slice(0,2);
+  return `<div class="fr-r"><div class="fr-h"><div><div class="fr-brand">F:OCUS <span>MONTHLY REPORT</span></div><div class="fr-sub">포워드 영어학원 · ${ym.slice(0,4)}년 ${m}월 주간 모의고사 종합</div></div><div class="fr-who"><b>${esc(s.name)}</b><span>${esc(info)}</span></div></div>
+  <div class="fr-top"><div class="fr-big"><small>${m}월 평균</small><b>${D.avg}</b><em>점</em>${dl(D.avg,D.pavg)}</div><div class="fr-big"><small>평균 등급</small><b>${D.grd}</b><em>등급</em></div>
+  <div class="fr-mini"><div><small>응시</small><b>${D.L.length}회${D.miss.length?` <span style="font-size:12px;color:#C96B6B">미응시 ${D.miss.length}</span>`:''}</b></div><div><small>최고 점수</small><b>${D.best}점</b></div><div><small>지난 달 평균</small><b>${D.pavg!==null?D.pavg+'점':'-'}</b></div><div><small>3점 문항 · 듣기 오답</small><b>${D.w3}개 · ${D.lis}개</b></div></div></div>
+  <h4>점수 추이</h4>${fmChart(D.L)}
+  <h4>회차별 결과</h4><table class="fm-tb"><tr><th>회차</th><th>날짜</th><th>원점수</th><th>등급</th><th>석차</th><th>응시 평균</th><th>틀린 문항</th></tr>${D.L.map(r=>({d:r.date,h:(()=>{const st=r.st||{};return `<tr><td><b>${esc(r.title)}</b></td><td>${esc(r.date.slice(5).replace('-','/'))}</td><td><b>${r.score}</b></td><td>${r.grd}</td><td>${st.rank?st.rank+' / '+st.n:'-'}</td><td>${st.avg!=null?st.avg:'-'}</td><td>${r.wrong.length}개</td></tr>`})()})).concat(D.miss.map(x=>({d:x.date,h:`<tr style="color:#C96B6B"><td>${esc(x.title)}</td><td>${esc(x.date.slice(5).replace('-','/'))}</td><td colspan="5">미응시</td></tr>`}))).sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:0).map(o=>o.h).join('')}</table>
+  <h4>영역별 정답률 <span style="font-weight:400;font-size:12px;color:#889">${D.P.length?'(▲▼ 지난 달 대비)':''}</span></h4><div class="fr-bars">${D.G.map((g,i)=>{const pp=D.GP[i].p;return `<div class="fr-bar"><span>${g.g}</span><i><u style="width:${g.p}%;background:${g.p>=80?'#7A9B80':g.p>=60?'#D9A441':'#C96B6B'}"></u></i><b>${g.p}%</b><small>${D.P.length&&pp!==null?dl(g.p,pp):g.c+'/'+g.n}</small></div>`}).join('')}</div>
+  ${D.top.length?`<h4>자주 틀린 유형</h4><div class="fm-tags">${D.top.map(([t,c])=>`<span>${esc(t)} ${c}번</span>`).join('')}</div>`:''}
+  <h4>${m}월 정리</h4><p class="fr-p">${esc(fmAuto(D))}</p>
+  ${wk.length?`<h4>다음 달 학습 처방</h4><p class="fr-p">${wk.map(g=>`<b>${esc(g.g)}</b> — ${esc(FX_TIP[g.g])}`).join('<br>')}</p>`:''}
+  ${D.cm?`<h4>선생님 한마디</h4><p class="fr-p">${esc(D.cm)}</p>`:''}
+  <div class="fr-f">Forward, For the World. · 포워드 영어학원 053-716-0859</div></div>`}
+function fmMsg(sid,ym){const D=fmData(sid,ym),m=+ym.slice(5),t=tch(sTid(D.s))||{name:''};
+  let o=`[포워드 영어학원] ${D.s.name} 학생 ${m}월 F:OCUS 모의고사 리포트\n\n`;
+  if(!D.L.length)return o+`${m}월에 응시한 회차가 없어요.\n\n포워드 영어학원 053-716-0859`;
+  o+=`🎯 응시 ${D.L.length}회${D.miss.length?` (미응시 ${D.miss.length}회)`:''} · 평균 ${D.avg}점 · 평균 ${D.grd}등급 · 최고 ${D.best}점\n`;
+  if(D.pavg!==null)o+=`📈 지난 달 평균 ${D.pavg}점 → 이번 달 ${D.avg}점\n`;
+  o+=`\n📋 회차별\n${D.L.map(r=>`- ${r.title} (${+r.date.slice(5,7)}/${+r.date.slice(8)}): ${r.score}점 · ${r.grd}등급${r.st&&r.st.rank?` · ${r.st.rank}/${r.st.n}등`:''}`).join('\n')}\n`;
+  const wk=D.G.filter(g=>g.p!==null&&g.p<80).sort((a,b)=>a.p-b.p).slice(0,2);
+  o+=`\n📊 영역별 정답률\n${D.G.map(g=>`${g.g} ${g.p}%`).join(' · ')}\n`;
+  if(wk.length)o+=`\n💡 다음 달 집중\n${wk.map(g=>`- ${g.g}: ${FX_TIP[g.g]}`).join('\n')}\n`;
+  if(D.cm)o+=`\n💬 선생님 한마디\n${D.cm}\n`;
+  return o+`\n${t.name?t.name+' 선생님 · ':''}포워드 영어학원 053-716-0859`}
+/* 선생님: 학생 한 명 월간 리포트 */
+function fmOpen(sid,ym){const ms=fmMonths(sid);ym=ym||UI.fmm||ms[0]||TODAY.slice(0,7);UI.fmm=ym;const D=fmData(sid,ym);
+  const opts=[...new Set([TODAY.slice(0,7)].concat(ms))].sort().reverse();
+  modal(`<style>${FR_CSS}${FM_CSS}.fr-top{grid-template-columns:1fr 1fr}.fr-mini{grid-column:1/-1}</style><h3 class="jua">🎯 F:OCUS 월간 리포트</h3>
+  <div class="chips-sel" style="margin:8px 0 12px">${opts.slice(0,6).map(k=>`<button class="${k===ym?'on':''}" onclick="fmSaveCm('${sid}');fmOpen('${sid}','${k}')">${+k.slice(5)}월</button>`).join('')}</div>
+  ${fmBody(sid,ym)}
+  ${D.L.length?`<label class="lb">💬 선생님 한마디 <span class="muted" style="font-weight:400">(리포트·학생 화면에 같이 나가요)</span></label><textarea class="inp" id="fm-cm" rows="3" placeholder="예) 이번 달은 빈칸 정답률이 많이 올랐어요. 다음 달은 듣기를 매일 1회분씩 꼭 하자!">${esc(D.cm)}</textarea>`:''}
+  <div class="btns" style="flex-wrap:wrap"><button class="btn btn-ghost" onclick="fmSaveCm('${sid}');closeModal()">닫기</button>${D.L.length?`<button class="btn btn-ghost" onclick="fmSaveCm('${sid}');fmPrint(['${sid}'],'${ym}')">🖨️ 인쇄 · PDF</button><button class="btn btn-navy" onclick="fmSaveCm('${sid}');copyText(fmMsg('${sid}','${ym}'))">📋 카톡용 복사</button>`:''}</div>`)}
+function fmSaveCm(sid){const e=$('#fm-cm');if(!e)return;const L=fmList(sid,UI.fmm),r=L[L.length-1];if(!r)return;const v=e.value.trim();if((r.mcm||'')===v)return;if(v)r.mcm=v;else delete r.mcm;save()}
+function fmPrint(sids,ym){const w=window.open('','_blank');if(!w){toast('팝업이 막혀 있어요. 팝업을 허용해 주세요');return}
+  w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>F:OCUS ${+ym.slice(5)}월 리포트</title><style>body{margin:0;padding:18px;background:#fff}${FR_CSS}${FM_CSS}@media screen{.fr-r{margin-bottom:40px}}</style></head><body>${sids.map(id=>fmBody(id,ym)).join('')}<script>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}
+/* 선생님: F:OCUS 칸에서 그 달 응시한 학생 전체 */
+function fmAll(ym){const ms=fmMonths();ym=ym||UI.fmm||ms[0]||TODAY.slice(0,7);UI.fmm=ym;
+  const sids=[...new Set((DB.FR||[]).filter(r=>r.sid&&fmYm(r.date)===ym&&stu(r.sid)).map(r=>r.sid))].sort((a,b)=>stu(a).name<stu(b).name?-1:1);
+  const opts=[...new Set([TODAY.slice(0,7)].concat(ms))].sort().reverse().slice(0,6);
+  modal(`<h3 class="jua">📅 F:OCUS 월간 리포트</h3><p class="muted" style="font-size:13px;margin-top:4px">한 달 동안 본 회차를 모아서 학생마다 A4 한 장으로 정리해요. 이름을 누르면 선생님 한마디를 쓰고 카톡으로 보낼 수 있어요.</p>
+  <div class="chips-sel" style="margin:10px 0">${opts.map(k=>`<button class="${k===ym?'on':''}" onclick="fmAll('${k}')">${+k.slice(5)}월</button>`).join('')}</div>
+  ${sids.length?sids.map(id=>{const D=fmData(id,ym);return `<div class="list-row" style="cursor:pointer" onclick="fmOpen('${id}','${ym}')"><div style="flex:1"><b style="color:var(--ink)">${esc(D.s.name)}</b> <span class="muted" style="font-size:12.5px">${esc(D.s.grade||'')} · ${D.L.length}회 응시${D.miss.length?` · 미응시 ${D.miss.length}`:''}${D.cm?' · 💬':''}</span></div><b>${D.avg}점</b><span class="muted" style="margin-left:8px">›</span></div>`}).join(''):`<div class="empty" style="padding:16px">${+ym.slice(5)}월에 응시한 학생이 없어요</div>`}
+  <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${sids.length?`<button class="btn btn-navy" onclick="fmPrint(${JSON.stringify(sids).replace(/"/g,"'")},'${ym}')">🖨️ ${sids.length}명 한 번에 인쇄</button>`:''}</div>`)}
+/* 학생: 성적 탭 */
+function sFocusMonth(sid,ym){const D=fmData(sid,ym);if(!D.L.length){UI.fmv=null;return null}
+  return `<style>${FR_CSS}${FM_CSS}.fr-top{grid-template-columns:1fr 1fr}.fr-mini{grid-column:1/-1}</style><button class="btn btn-ghost btn-sm" onclick="UI.fmv=null;render()">← 성적으로</button><div class="card" style="margin-top:12px">${fmBody(sid,ym)}</div><button class="btn btn-soft" style="width:100%;margin-top:12px" onclick="fmPrint(['${sid}'],'${ym}')">🖨 리포트 저장·인쇄</button>`}
+
 /* ----- 학생 앱: 성적 탭 ----- */
 /* 학생이 직접 답 입력 → 서버(fw_focus_submit)가 정답으로 채점해요. 학생 앱에는 정답이 안 내려와요 */
 function frOpen(s){const done=new Set((DB.FR||[]).filter(r=>r.sid===s.id).map(r=>r.fx));
@@ -2553,7 +2638,8 @@ async function friSubmit(id){const a=UI.fra.ans,empty=a.filter(v=>!v).length,s=s
   render();scrollTo(0,0);toast(`${r.score}점 · ${r.grd}등급! 리포트를 확인해 보세요 🎯`);
   pullNow(false).then(ch=>{if(ch&&!busyTyping())render()})}
 function sFocus(s){const L=(DB.FR||[]).filter(r=>r.sid===s.id).sort((a,b)=>a.date<b.date?1:-1),O=frOpen(s);if(!L.length&&!O.length)return '';
-  return `<div class="sec-t"><h3 class="jua">🎯 F:OCUS 주간 모의고사</h3></div>${O.map(x=>`<button class="exam" style="border:2px solid var(--sage)" onclick="UI.fri='${x.id}';render();scrollTo(0,0)"><div style="flex:1"><b style="color:var(--ink)">${esc(x.title)}</b><div class="muted" style="font-size:12.5px">${esc(x.date)} · 내 답 입력하고 바로 채점 받기 ›</div></div><span class="btn btn-navy btn-sm">✏️ 답 입력</span></button>`).join('')}${L.map(r=>`<button class="exam" onclick="UI.frv='${r.id}';render();scrollTo(0,0)"><div style="flex:1"><b style="color:var(--ink)">${esc(r.title)}</b><div class="muted" style="font-size:12.5px">${esc(r.date)} · ${r.grd}등급 · 리포트 보기 ›</div></div><div class="sc">${r.score}<small style="font-size:14px">점</small></div></button>`).join('')}`}
+  const MS=fmMonths(s.id).slice(0,3);
+  return `<div class="sec-t"><h3 class="jua">🎯 F:OCUS 주간 모의고사</h3></div>${MS.map(ym=>{const D=fmData(s.id,ym);return `<button class="exam" style="background:var(--navy-soft,#EEF2F7)" onclick="UI.fmv='${ym}';render();scrollTo(0,0)"><div style="flex:1"><b style="color:var(--ink)">📅 ${+ym.slice(5)}월 월간 리포트</b><div class="muted" style="font-size:12.5px">${D.L.length}회 응시 · 평균 ${D.grd}등급 · 점수 추이·영역별 분석 보기 ›</div></div><div class="sc">${D.avg}<small style="font-size:14px">점</small></div></button>`}).join('')}${O.map(x=>`<button class="exam" style="border:2px solid var(--sage)" onclick="UI.fri='${x.id}';render();scrollTo(0,0)"><div style="flex:1"><b style="color:var(--ink)">${esc(x.title)}</b><div class="muted" style="font-size:12.5px">${esc(x.date)} · 내 답 입력하고 바로 채점 받기 ›</div></div><span class="btn btn-navy btn-sm">✏️ 답 입력</span></button>`).join('')}${L.map(r=>`<button class="exam" onclick="UI.frv='${r.id}';render();scrollTo(0,0)"><div style="flex:1"><b style="color:var(--ink)">${esc(r.title)}</b><div class="muted" style="font-size:12.5px">${esc(r.date)} · ${r.grd}등급 · 리포트 보기 ›</div></div><div class="sc">${r.score}<small style="font-size:14px">점</small></div></button>`).join('')}`}
 function sFocusView(rid){const r=(DB.FR||[]).find(y=>y.id===rid);if(!r){UI.frv=null;return null}
   return `<style>${FR_CSS}.fr-top{grid-template-columns:1fr 1fr}.fr-mini{grid-column:1/-1}</style><button class="btn btn-ghost btn-sm" onclick="UI.frv=null;render()">← 성적으로</button><div class="card" style="margin-top:12px">${frReportBody(r)}</div><button class="btn btn-soft" style="width:100%;margin-top:12px" onclick="frPrint('${r.id}')">🖨 리포트 저장·인쇄</button>`}
 /* =========================================================
@@ -3169,7 +3255,7 @@ function tStuProfile(sid){
   const logs=n.logs.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at<b.at?1:-1));
   return `<button class="backlink" onclick="UI.pv=null;render();scrollTo(0,0)">← 학생 목록으로</button>
   <div class="ph"><div><h2 class="jua">${esc(s.name)} ${riskBadge(sid)}</h2><p>${esc(s.school)} ${esc(s.grade)} · ${esc(sLabel(s))} · <b style="color:${nc&&diffD(TODAY,nc)<=1?'var(--red)':'inherit'}">${classLabel(nc)}</b> · 코드 <span style="font-family:monospace">${esc(s.code)}</span></p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="UI.tv='plan';UI.ws='${sid}';UI.pmode=null;UI.pw=wkStart(TODAY);UI.lf='all';render();scrollTo(0,0)">🗓️ 숙제 보기</button><button class="btn btn-navy" onclick="UI.rm=TODAY.slice(0,7);monthReport('${sid}')">📄 월간 리포트</button><button class="btn btn-ghost" onclick="vocaReport('${sid}','all')">📒 단어 리포트</button>${xRows().some(x=>x.sid===sid&&x.status==='graded')?`<button class="btn btn-ghost" onclick="xReport('${sid}')">⚔️ 1:1 테스트 리포트</button>`:''}<button class="btn btn-ghost" onclick="editStu('${sid}')">기본 정보 수정</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="UI.tv='plan';UI.ws='${sid}';UI.pmode=null;UI.pw=wkStart(TODAY);UI.lf='all';render();scrollTo(0,0)">🗓️ 숙제 보기</button><button class="btn btn-navy" onclick="UI.rm=TODAY.slice(0,7);monthReport('${sid}')">📄 월간 리포트</button><button class="btn btn-ghost" onclick="vocaReport('${sid}','all')">📒 단어 리포트</button>${(DB.FR||[]).some(r=>r.sid===sid)?`<button class="btn btn-ghost" onclick="UI.fmm=null;fmOpen('${sid}')">🎯 F:OCUS 월간</button>`:''}${xRows().some(x=>x.sid===sid&&x.status==='graded')?`<button class="btn btn-ghost" onclick="xReport('${sid}')">⚔️ 1:1 테스트 리포트</button>`:''}<button class="btn btn-ghost" onclick="editStu('${sid}')">기본 정보 수정</button></div></div>
   <div class="grid2">
     <div class="card"><h3 class="sec" style="margin-top:0">👤 기본 정보</h3>
       <div class="kv"><span>등록일</span><b>${esc(s.reg||'-')}</b></div>

@@ -683,17 +683,17 @@ async function rpc(fn,args){
   if(!r.ok){const m=(j&&j.message)||('서버 오류 '+r.status);const er=new Error(m==='auth'?'다시 로그인해 주세요':m);er.auth=m==='auth';throw er}
   return j;
 }
-function emptyDB(){return {v:3,T:[],C:[],S:[],tasks:[],E:[],R:[],Q:[],N:[],W:[],PR:[],L:[],PC:[],V:[],A:[],I:[],M:[],K:[],X:[],AT:[],SD:[],RS:[],FX:[],FR:[],FC:[],G:[],MT:[],PA:[],PM:[],WB:[],LS:[],P:{},TPL:['단어 시험 (다음 과)','단어 5번씩 쓰기','본문 분석 복습','문법 워크북 풀기','내신 기출 풀기','모의고사 1회 풀기','오답노트 정리','F:ORM 숙제','F:LOW 워크북'],evDone:0}}
+function emptyDB(){return {v:3,T:[],C:[],S:[],tasks:[],E:[],R:[],Q:[],N:[],W:[],PR:[],L:[],PC:[],V:[],A:[],I:[],M:[],K:[],X:[],AT:[],SD:[],RS:[],FX:[],FR:[],FC:[],G:[],MT:[],PA:[],PM:[],WB:[],LS:[],RT:[],P:{},TPL:['단어 시험 (다음 과)','단어 5번씩 쓰기','본문 분석 복습','문법 워크북 풀기','내신 기출 풀기','모의고사 1회 풀기','오답노트 정리','F:ORM 숙제','F:LOW 워크북'],evDone:0}}
 const COLS=['T','C','S','tasks','E','R','Q','N','W','PR','L','PC','V','A','I','M','K','X','AT','SD','RS','FX','FR','FC','G','MT','PA','PM'];
-function toRows(db){const m={};COLS.forEach(c=>(db[c]||[]).forEach(o=>{if(o&&o.id)m[c+SEP+o.id]=o}));Object.keys(db.P||{}).forEach(k=>m['P'+SEP+k]=db.P[k]);m['meta'+SEP+'TPL']={id:'TPL',list:db.TPL||[]};(db.WB||[]).forEach(o=>{if(o&&o.id)m['meta'+SEP+o.id]=o});(db.LS||[]).forEach(o=>{if(o&&o.id)m['meta'+SEP+o.id]=o});return m}
-function fromRows(m){const db=emptyDB();let tpl=null;for(const k in m){const [c,id]=k.split(SEP),d=m[k];if(c==='P')db.P[id]=d;else if(c==='meta'){if(id==='TPL')tpl=d.list;else if(id.startsWith('WB_'))db.WB.push(d);else if(id.startsWith('LS_'))db.LS.push(d)}else if(db[c])db[c].push(d)}if(tpl)db.TPL=tpl;return db}
+function toRows(db){const m={};COLS.forEach(c=>(db[c]||[]).forEach(o=>{if(o&&o.id)m[c+SEP+o.id]=o}));Object.keys(db.P||{}).forEach(k=>m['P'+SEP+k]=db.P[k]);m['meta'+SEP+'TPL']={id:'TPL',list:db.TPL||[]};(db.WB||[]).forEach(o=>{if(o&&o.id)m['meta'+SEP+o.id]=o});(db.LS||[]).forEach(o=>{if(o&&o.id)m['meta'+SEP+o.id]=o});(db.RT||[]).forEach(o=>{if(o&&o.id)m['meta'+SEP+o.id]=o});return m}
+function fromRows(m){const db=emptyDB();let tpl=null;for(const k in m){const [c,id]=k.split(SEP),d=m[k];if(c==='P')db.P[id]=d;else if(c==='meta'){if(id==='TPL')tpl=d.list;else if(id.startsWith('WB_'))db.WB.push(d);else if(id.startsWith('LS_'))db.LS.push(d);else if(id.startsWith('RT_'))db.RT.push(d)}else if(db[c])db[c].push(d)}if(tpl)db.TPL=tpl;return db}
 function applyRows(rows){
   if(!rows||!rows.length)return false;
   const m=toRows(DB);
   rows.forEach(r=>{const k=r.col+SEP+r.id;if(r.data==null){delete m[k];delete SNAP[k]}else{m[k]=r.data;SNAP[k]=JSON.stringify(r.data)}});
   DB=fromRows(m);
   /* 이 버전이 모르는 기록은 SNAP에서 빼서, 나중에 지우는 일이 없게 해요 */
-  for(const k in SNAP){const [c,id]=k.split(SEP);const ok=COLS.includes(c)||c==='P'||(c==='meta'&&(id==='TPL'||id.startsWith('WB_')||id.startsWith('LS_')));if(!ok)delete SNAP[k]}
+  for(const k in SNAP){const [c,id]=k.split(SEP);const ok=COLS.includes(c)||c==='P'||(c==='meta'&&(id==='TPL'||id.startsWith('WB_')||id.startsWith('LS_')||id.startsWith('RT_')));if(!ok)delete SNAP[k]}
   return true;
 }
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -829,7 +829,7 @@ function seed(){
 let DB, ME=null;
 function load(){ try{ME=JSON.parse(store.get(SKEY))}catch(e){ME=null}
   if(ONLINE){DB=emptyDB();TOKEN=ME&&ME.token||null;if(!TOKEN)ME=null;return}
-  try{DB=JSON.parse(store.get(KEY))}catch(e){DB=null} if(!DB||DB.v!==3){DB=seed();save();} DB.N=DB.N||[];DB.WB=DB.WB||[];DB.W=DB.W||[];DB.PR=DB.PR||[];DB.L=DB.L||[];DB.PC=DB.PC||[];DB.V=DB.V||[];DB.A=DB.A||[]; }
+  try{DB=JSON.parse(store.get(KEY))}catch(e){DB=null} if(!DB||DB.v!==3){DB=seed();save();} DB.N=DB.N||[];DB.WB=DB.WB||[];DB.W=DB.W||[];DB.PR=DB.PR||[];DB.L=DB.L||[];DB.PC=DB.PC||[];DB.V=DB.V||[];DB.A=DB.A||[];DB.RT=DB.RT||[]; }
 function save(){ if(ONLINE){syncDot('busy');clearTimeout(pushT);pushT=setTimeout(pushNow,500);return}
   if(!store.set(KEY,JSON.stringify(DB))) toast('사진이 많아 이 기기 저장 공간이 꽉 찼어요 (시연 버전 한계)'); }
 const act=s=>!!s&&!s.grad, liveS=()=>DB.S.filter(act);
@@ -1007,7 +1007,7 @@ function vocabView(){
   if(v==='learn')return vLearnHome();
   if(v==='test')return vTestHome();
   const nb=wbIds().length, isS=ME.role==='student';
-  const vt=isS?DB.tasks.filter(t=>t.sid===ME.id&&t.kind==='voca'&&t.date<=TODAY&&t.status!=='ok'):[];
+  const vt=isS?DB.tasks.filter(t=>t.sid===ME.id&&t.kind==='voca'&&(t.from||t.date)<=TODAY&&t.status!=='ok'):[];
   const recent=DB.R.filter(r=>r.sid===ME.id&&r.voca).slice(-5).reverse();
   return `<div class="vhead"><div class="t">포워드 단어 · ${BK.map(b=>esc(b.name)).join(' · ')}</div><h2 class="jua">오늘의 단어</h2><p>학습하기로 외우고, 테스트로 확인해요.${isS?' 테스트에서 80점을 넘으면 플래너가 자동으로 체크되고 콩떡이에게 간식이 가요 🍤':''}</p></div>
   ${vt.length?`<div class="task" style="border-color:var(--butter);background:var(--butter-soft);margin-bottom:12px"><b>✏️ 단어 숙제 ${vt.length}개가 있어요</b><div class="meta">${vt.slice(0,3).map(t=>esc(lbl(t.date)+' '+t.title)).join(' · ')}</div></div>`:''}${isS?rdBanner(ME):''}
@@ -1139,7 +1139,7 @@ function vFinish(){
   vGo('qres');
 }
 /* 단어 숙제: 아직 안 끝난 것 중 가장 이른 것 */
-function vTask(sid){return DB.tasks.filter(x=>x.sid===sid&&x.kind==='voca'&&x.date<=TODAY&&(x.status==='todo'||x.status==='redo')).sort((a,b)=>a.date<b.date?-1:1)[0]}
+function vTask(sid){return DB.tasks.filter(x=>x.sid===sid&&x.kind==='voca'&&(x.from||x.date)<=TODAY&&(x.status==='todo'||x.status==='redo')).sort((a,b)=>a.date<b.date?-1:1)[0]}
 function vrLine(r){return `${r.m==='paper'?'✍️ 종이':'🔘 4지선다'} ${r.sc}/${r.n}${r.pass?' 통과':' 미달'} · ${esc((r.at||'').slice(5))}`}
 function vReport(sc,n,title,pct,mode){
   if(ME.role!=='student')return;
@@ -1627,7 +1627,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261130174132';
+const APP_VER='20261203142447';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1820,7 +1820,7 @@ function logout(){{const b=document.getElementById('lsbar');if(b){b.querySelecto
 let UI={};
 function render(){ ttTipHide(); if(ME&&ME.role==='parent'){if(!paOf(ME.id)){ME=null;return loginView()}parentView();navTrack();return} if(!ME||(ME.role==='student'&&!stu(ME.id))||(ME.role!=='student'&&!tch(ME.id))){ME=null;return loginView()} if(ME.role==='student'&&stu(ME.id).grad)return gradView(); ME.role==='student'?studentView():staffView(); navTrack(); }
 function gradView(){const s=stu(ME.id);$('#app').innerHTML=`<div class="login"><div class="login-box" style="text-align:center"><img class="logo" src="logo.png" alt="포워드 영어학원"><div style="font-size:56px;margin:8px 0">🎓</div><h1 class="jua" style="font-size:26px">${esc(s.name)}, 졸업 축하해요!</h1><p class="sub" style="margin:12px 0 22px;line-height:1.7">그동안 포워드에서 정말 수고 많았어요.<br>앞으로의 길도 늘 응원할게요 🐾</p><button class="btn btn-navy" onclick="logout()">닫기</button></div></div>`}
-function sTasks(sid,date){return DB.tasks.filter(t=>t.sid===sid&&t.date===date)}
+function sTasks(sid,date){return DB.tasks.filter(t=>t.sid===sid&&(t.date===date||(t.from&&t.from<=date&&date<t.date)))}
 function unreadS(sid){return DB.Q.filter(q=>q.sid===sid&&q.uS).length}
 function studentView(){
   const s=stu(ME.id); UI.st=UI.st||'today';
@@ -3000,7 +3000,7 @@ function tStuPlan(sid){
   UI.pw=UI.pw||wkStart(TODAY);UI.lf=UI.lf||'all';
   const s=stu(sid), st=stuStats(sid), days=wkDays(UI.pw), nc=nextClass(sid), sd=sDays(s);
   UI.ps=[sid];UI.psFor=null;UI.pg=[];
-  const cols=days.map(d=>{const items=DB.tasks.filter(t=>t.sid===sid&&t.date===d);const isC=sd.includes(pd(d).getDay());
+  const cols=days.map(d=>{const items=DB.tasks.filter(t=>t.sid===sid&&(t.date===d||(t.from&&t.from<=d&&d<t.date)));const isC=sd.includes(pd(d).getDay());
     return `<div class="day ${isC?'cls':''} ${d<TODAY?'past':''} ${d===TODAY?'todayc':''}"><h4><span>${WD[pd(d).getDay()]} ${pd(d).getDate()}</span>${isC?'<small>수업</small>':''}</h4>
       ${items.map(t=>`<div class="pitem ${t.kind} st-${t.status}" style="cursor:pointer" onclick="openTask('${t.id}')"><b>${t.kind==='voca'?'✏️ ':''}${taskLs(t).length?'🎧'+(taskLs(t).length>1?taskLs(t).length:'')+' ':''}${esc(t.title)}</b><span class="chip ${STAT[t.status][1]}" style="margin-top:4px;font-size:11px;padding:2px 8px">${t.status==='todo'&&d<TODAY?'미제출':STAT[t.status][0]}</span></div>`).join('')}
       <button class="addbtn" onclick="addPlan('${d}')">+ 숙제</button></div>`}).join('');
@@ -3016,6 +3016,7 @@ function tStuPlan(sid){
     <div class="tile" onclick="UI.lf='sub';render()"><small>확인 대기</small><b style="color:${st.sub?'#946A0A':'var(--ink)'}">${st.sub}</b><span class="muted" style="font-size:13px">사진 제출됨</span></div>
     <div class="tile" onclick="UI.lf='miss';render()"><small>밀린 숙제</small><b style="color:${st.miss?'var(--red)':'var(--ink)'}">${st.miss}</b><span class="muted" style="font-size:13px">날짜 지났는데 미제출</span></div>
   </div>
+  ${rtSection(sid)}
   ${DB.PR.filter(r=>r.sid===sid&&r.status==='wait').map(prStaffCard).join('')}
   ${careSection(sid)}
   ${subs.length?`<h3 class="sec">📸 확인할 숙제 ${subs.length}개</h3><div class="hwgrid" style="margin-bottom:18px">${subs.map(hwCard).join('')}</div>`:''}
@@ -3105,6 +3106,95 @@ function copyWeek(){
   src.forEach(t=>{const nd=addD(t.date,7),k=t.sid+nd+t.title;if(seen.has(k)||DB.tasks.some(x=>x.sid===t.sid&&x.date===nd&&x.title===t.title))return;seen.add(k);DB.tasks.push(Object.assign({id:uid(),sid:t.sid,date:nd,title:t.title,kind:t.kind,status:'todo',photos:[],note:'',subAt:'',by:ME.id,made:TODAY},t.ls?{ls:Array.isArray(t.ls)?t.ls.slice():[t.ls]}:{}));n++});
   save();if(n)notify([...new Set(src.map(t=>t.sid))],'📚 선생님이 숙제를 등록했어요!','이번 주 숙제가 올라왔어요. 플래너를 확인해 주세요');render();toast(n?`지난주 숙제 ${n}개를 이번 주로 복사했어요`:'이미 똑같이 들어가 있어요');
 }
+
+/* ----- 🔁 자동 숙제: 학생별로 한 번 정해두면 매주 다음 범위로 알아서 들어가요 -----
+   RT_ 기록: {id,sid,b(단어장),u0(시작 과),w0(시작 주 월요일),slots:[{days:[요일],n:과 수}],test:{on,day},extra:[{title,days,n0}],skip:[쉬는 주],made:[만든 주]}
+   만든 숙제에는 rt(루틴 id)·rk(주|항목)가 붙어서, 두 번 만들어지지 않아요 */
+const RT_OFF=wd=>(wd+6)%7; // 월=0 … 일=6
+const rtList=sid=>(DB.RT||[]).filter(r=>r.sid===sid);
+const rtPer=r=>(r.slots||[]).reduce((a,x)=>a+(x.n||1),0);
+const rtDaysL=ds=>ds.slice().sort((a,b)=>RT_OFF(a)-RT_OFF(b)).map(d=>WD[d]).join('·');
+const rtUntouched=t=>t.status==='todo'&&!(t.photos||[]).length&&!(t.vr||[]).length;
+function rtWeekIdx(r,w){if(w<r.w0||(r.skip||[]).includes(w))return -1;let k=0;for(let x=r.w0;x<w;x=addD(x,7))if(!(r.skip||[]).includes(x))k++;return k}
+function rtPlan(r,w){const k=rtWeekIdx(r,w);if(k<0)return [];const out=[];
+  if((r.slots||[]).length&&wInit()){const us=bUnits(r.b),i0=us.indexOf(r.u0);
+    if(i0>=0){let i=i0+k*rtPer(r);const first=i;let maxOff=0;
+      r.slots.forEach((x,j)=>{const offs=x.days.map(RT_OFF).sort((a,b)=>a-b),n=x.n||1,seg=us.slice(i,i+n);i+=n;if(!offs.length)return;maxOff=Math.max(maxOff,offs[offs.length-1]);if(!seg.length)return;
+        const f=seg[0],t=seg[seg.length-1],from=addD(w,offs[0]),date=addD(w,offs[offs.length-1]);
+        out.push(Object.assign({j:'s'+j,date,kind:'voca',vb:r.b,vf:f,vt:t,title:rngL({b:r.b,f,t})+' 단어 시험'+(offs.length>1?' ('+rtDaysL(x.days)+')':'')},from<date?{from}:{}))});
+      const seg=us.slice(first,i);
+      if(r.test&&r.test.on&&seg.length){let o=RT_OFF(r.test.day);if(o<=maxOff)o+=7;out.push({j:'t',date:addD(w,o),kind:'voca',vb:r.b,vf:seg[0],vt:seg[seg.length-1],title:rngL({b:r.b,f:seg[0],t:seg[seg.length-1]})+' 누적 테스트'})}}}
+  (r.extra||[]).forEach((x,j)=>x.days.forEach(d=>out.push({j:'x'+j+'_'+d,date:addD(w,RT_OFF(d)),kind:'hw',title:x.title.replace(/\{n\}/g,String((+x.n0||1)+k))})));
+  return out}
+function rtGen(only){if(!ME||ME.role==='student'||ME.role==='parent'||!(DB.RT||[]).length)return 0;
+  const W=[wkStart(TODAY),addD(wkStart(TODAY),7)];let n=0;const who=new Set();
+  DB.RT.forEach(r=>{if(only&&r.id!==only)return;if(!act(stu(r.sid)))return;
+    W.forEach(w=>{if(w<r.w0||(r.made||[]).includes(w))return;
+      rtPlan(r,w).forEach(it=>{if(it.date<TODAY)return;const rk=w+'|'+it.j;if(DB.tasks.some(t=>t.rt===r.id&&t.rk===rk))return;
+        const o={id:uid(),sid:r.sid,date:it.date,title:it.title,kind:it.kind,status:'todo',photos:[],note:'',subAt:'',by:r.by||ME.id,made:TODAY,rt:r.id,rk};
+        if(it.from)o.from=it.from;if(it.vb)Object.assign(o,{vb:it.vb,vf:it.vf,vt:it.vt});DB.tasks.push(o);n++;who.add(r.sid)});
+      r.made=(r.made||[]).concat(w).slice(-40)})});
+  const d=rtDedupe();
+  if(n||d)save();if(n)notify([...who],'📚 숙제가 올라왔어요!','이번 주·다음 주 숙제를 플래너에서 확인해 주세요');
+  return n}
+/* 쌤 두 분이 동시에 열어서 똑같은 숙제가 두 번 생기면 하나만 남겨요 */
+function rtDedupe(){const seen=new Set(),drop=new Set();DB.tasks.filter(t=>t.rt).sort((a,b)=>a.id<b.id?-1:1).forEach(t=>{const k=t.rt+'|'+t.rk;if(seen.has(k)){if(rtUntouched(t))drop.add(t.id)}else seen.add(k)});if(drop.size)DB.tasks=DB.tasks.filter(t=>!drop.has(t.id));return drop.size}
+/* w 주부터 아직 손대지 않은 자동 숙제를 빼고, 그 주부터 다시 만들 수 있게 해요 */
+function rtClear(r,w){const rm=new Set(DB.tasks.filter(t=>t.rt===r.id&&t.rk&&t.rk.slice(0,10)>=w&&rtUntouched(t)).map(t=>t.id));DB.tasks=DB.tasks.filter(t=>!rm.has(t.id));r.made=(r.made||[]).filter(x=>x<w);return rm.size}
+function rtRng(r,w){if(w<r.w0)return '시작 전';if((r.skip||[]).includes(w))return '쉬어요 😴';const p=rtPlan(r,w),v=p.filter(x=>x.j[0]==='s');if(v.length)return spanL(r.b,v[0].vf,v[v.length-1].vt);return (r.slots||[]).length?'단어장 끝 🎉':(p.length?p.length+'개':'-')}
+function rtSection(sid){const L=rtList(sid);
+  return `<div class="card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 class="sec" style="margin:0">🔁 자동 숙제 <span class="muted" style="font-size:13px;font-weight:400">한 번 정해두면 매주 다음 범위로 알아서 들어가요</span></h3><button class="btn btn-soft btn-sm" onclick="rtEdit('${sid}')">+ 자동 숙제 만들기</button></div>
+  ${L.length?L.map(rtRow).join(''):'<div class="muted" style="font-size:13.5px;margin-top:8px">예) 화 1과 · 목금 1과 · 토일 1과 → 월요일 누적 테스트. 다음 주엔 4~6과로 자동으로 넘어가요.</div>'}</div>`}
+function rtRow(r){const w1=wkStart(TODAY),w2=addD(w1,7),b=bkOf(r.b),u=bUnitL(r.b)==='Day'?'Day':'과';
+  const parts=(r.slots||[]).map(x=>`${rtDaysL(x.days)} ${x.n||1}${u}`).concat(r.test&&r.test.on?[`${WD[r.test.day]} 누적 테스트`]:[]).concat((r.extra||[]).map(x=>`${rtDaysL(x.days)} ${x.title}`));
+  const sk=w=>(r.skip||[]).includes(w);
+  return `<div class="list-row" style="align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b style="color:var(--ink);font-size:14px">${(r.slots||[]).length?esc(b.name):'매주 숙제'}</b> <span class="muted" style="font-size:13px">${esc(parts.join(' / '))}</span>
+    <div style="font-size:12.5px;margin-top:3px"><span class="chip c-ok" style="font-size:11.5px;padding:2px 8px">이번 주 ${esc(rtRng(r,w1))}</span> <span class="chip c-todo" style="font-size:11.5px;padding:2px 8px">다음 주 ${esc(rtRng(r,w2))}</span></div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="rtEdit('${r.sid}','${r.id}')">수정</button><button class="btn btn-ghost btn-sm" onclick="rtSkip('${r.id}','${w2}')">${sk(w2)?'다음 주 다시 하기':'😴 다음 주 쉬기'}</button><button class="btn btn-ghost btn-sm" onclick="rtDel('${r.id}',this)">🗑</button></div></div>`}
+function rtNextU(sid,b){const us=bUnits(b);if(!us.length)return null;const mx=DB.tasks.filter(t=>t.sid===sid&&t.vb===b).reduce((a,t)=>Math.max(a,t.vt||0),0);return us.find(u=>u>mx)||us[0]}
+function rtEdit(sid,id){if(!wInit()){toast('단어 목록을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요');return}
+  const r=id&&(DB.RT||[]).find(x=>x.id===id),w1=wkStart(TODAY);
+  if(r){/* 아직 안 만든 첫 주부터 이어서 바꿔요 */let w0=w1;while((r.made||[]).includes(w0))w0=addD(w0,7);
+    const v=rtPlan(r,w0).find(x=>x.j[0]==='s');
+    UI.rt={id,sid,b:r.b,u0:v?v.vf:r.u0,w0,slots:JSON.parse(JSON.stringify(r.slots||[])),test:Object.assign({on:false,day:1},r.test),extra:JSON.parse(JSON.stringify(r.extra||[]))}}
+  else{const b=VS.book&&BK.find(x=>x.id===VS.book)?VS.book:BK[0].id;UI.rt={sid,b,u0:rtNextU(sid,b),w0:addD(w1,7),slots:[{days:[2],n:1},{days:[4,5],n:1},{days:[6,0],n:1}],test:{on:true,day:1},extra:[]}}
+  modal(`<h3 class="jua">🔁 자동 숙제 · ${esc(stu(sid).name)}</h3><p class="muted" style="font-size:13.5px;margin-top:4px">한 번 정해두면 매주 이번 주·다음 주 숙제가 자동으로 플래너에 들어가요. 단어는 다음 과로 알아서 넘어가요.</p><div id="rtbox">${rtEditHTML()}</div>
+  <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">취소</button><button class="btn btn-navy" onclick="rtSave()">저장하기</button></div>`)}
+function rtEditHTML(){const x=UI.rt,b=bkOf(x.b),us=bUnits(b.id),u=b.unit==='Day'?'Day':'과',w1=wkStart(TODAY);if(!us.includes(x.u0))x.u0=us[0];
+  const dayBtns=(ds,fn)=>[1,2,3,4,5,6,0].map(d=>`<button class="${ds.includes(d)?'on':''}" style="min-width:38px" onclick="${fn}${d})">${WD[d]}</button>`).join('');
+  const weeks=[0,1,2,3].map(i=>addD(w1,i*7));if(!weeks.includes(x.w0))weeks.push(x.w0);
+  const prev=rtPlan(Object.assign({},x,{skip:[],made:[]}),x.w0).sort((a,c)=>a.date<c.date?-1:1);
+  return `<label class="lb">단어장 · 시작 ${u}</label><div class="vrange"><select onchange="UI.rt.b=this.value;UI.rt.u0=rtNextU(UI.rt.sid,this.value);rtR()">${BK.map(y=>`<option value="${y.id}" ${y.id===b.id?'selected':''}>${esc(y.name)}</option>`).join('')}</select><select onchange="UI.rt.u0=+this.value;rtR()">${us.map(v=>`<option value="${v}" ${v===x.u0?'selected':''}>${uL(v,b.id)}부터</option>`).join('')}</select></div>
+  <label class="lb">언제부터</label><select class="inp" onchange="UI.rt.w0=this.value;rtR()">${weeks.sort().map(w=>`<option value="${w}" ${w===x.w0?'selected':''}>${lbl(w)} ~ ${lbl(addD(w,6))} 주${w===w1?' (이번 주)':w===addD(w1,7)?' (다음 주)':''}</option>`).join('')}</select>
+  <label class="lb">단어 외우는 날 <span class="muted" style="font-weight:400">(한 줄이 한 묶음 · 목금처럼 여러 날 고르면 이틀 동안 하는 숙제)</span></label>
+  ${x.slots.map((s,i)=>`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px"><div class="daypick" style="margin:0">${dayBtns(s.days,'rtDay('+i+',')}</div><select onchange="UI.rt.slots[${i}].n=+this.value;rtR()">${[1,2,3,4,5].map(n=>`<option value="${n}" ${n===(s.n||1)?'selected':''}>${n}${u}</option>`).join('')}</select><button class="btn btn-ghost btn-sm" onclick="UI.rt.slots.splice(${i},1);rtR()">✕</button></div>`).join('')}
+  <button class="btn btn-ghost btn-sm" onclick="UI.rt.slots.push({days:[],n:1});rtR()">+ 묶음 추가</button>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;font-weight:700"><input type="checkbox" ${x.test.on?'checked':''} onchange="UI.rt.test.on=this.checked;rtR()"> 📝 그 주 범위 누적 테스트</label>
+  ${x.test.on?`<div class="daypick" style="margin-top:6px">${[1,2,3,4,5,6,0].map(d=>`<button class="${x.test.day===d?'on':''}" style="min-width:38px" onclick="UI.rt.test.day=${d};rtR()">${WD[d]}</button>`).join('')}</div>`:''}
+  <label class="lb">매주 같은 숙제 <span class="muted" style="font-weight:400">(선택 · {n}을 넣으면 매주 1씩 올라가요. 예: 워크북 {n}강)</span></label>
+  ${x.extra.map((e,i)=>`<div style="border:1.5px solid var(--line);border-radius:12px;padding:8px;margin-bottom:6px"><div style="display:flex;gap:6px"><input class="inp" style="flex:1" value="${esc(e.title)}" placeholder="예) 올림포스 {n}강 본문 복습" oninput="UI.rt.extra[${i}].title=this.value" onchange="rtR()"><input class="inp" type="number" min="1" style="width:76px" value="${+e.n0||1}" title="{n} 시작 번호" oninput="UI.rt.extra[${i}].n0=+this.value||1" onchange="rtR()"><button class="btn btn-ghost btn-sm" onclick="UI.rt.extra.splice(${i},1);rtR()">✕</button></div><div class="daypick" style="margin:6px 0 0">${dayBtns(e.days,'rtXDay('+i+',')}</div></div>`).join('')}
+  <button class="btn btn-ghost btn-sm" onclick="UI.rt.extra.push({title:'',days:[],n0:1});rtR()">+ 매주 숙제 추가</button>
+  <label class="lb">${lbl(x.w0)} 주에 들어갈 숙제 미리보기</label>
+  <div style="background:var(--bg);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.7">${prev.length?prev.map(p=>`<div><b>${esc(p.from?lbl(p.from)+'~'+WD[pd(p.date).getDay()]:lbl(p.date))}</b> ${p.kind==='voca'?'✏️':'📸'} ${esc(p.title)}</div>`).join(''):'<span class="muted">날짜를 골라주세요</span>'}<div class="muted" style="font-size:12.5px;margin-top:4px">그다음 주에는 ${esc(rtRng(Object.assign({},x,{skip:[],made:[]}),addD(x.w0,7)))}로 넘어가요</div></div>`}
+function rtR(){const e=$('#rtbox');if(e)e.innerHTML=rtEditHTML()}
+function rtDay(i,d){const a=UI.rt.slots[i].days,k=a.indexOf(d);if(k>=0)a.splice(k,1);else a.push(d);rtR()}
+function rtXDay(i,d){const a=UI.rt.extra[i].days,k=a.indexOf(d);if(k>=0)a.splice(k,1);else a.push(d);rtR()}
+function rtSave(){const x=UI.rt;if(!x)return;
+  const slots=x.slots.filter(s=>s.days.length),extra=x.extra.filter(e=>e.title.trim()&&e.days.length).map(e=>({title:e.title.trim(),days:e.days.slice(),n0:+e.n0||1}));
+  if(!slots.length&&!extra.length){toast('숙제 요일을 하나 이상 골라주세요');return}
+  const test={on:!!(x.test.on&&slots.length),day:x.test.day},o={b:x.b,u0:x.u0,w0:x.w0,slots,test,extra};
+  if(rtPlan(Object.assign({},o,{skip:[],made:[]}),x.w0).some(p=>(p.from||p.date)<TODAY)){toast('그 주에 이미 지난 요일이 있어요. 다음 주부터로 골라주세요');return}
+  DB.RT=DB.RT||[];let r=x.id&&DB.RT.find(y=>y.id===x.id);
+  if(r){rtClear(r,x.w0);r.skip=(r.skip||[]).filter(w=>w<x.w0);Object.assign(r,o,{at:nowStr()})}
+  else{r=Object.assign({id:'RT_'+uid(),sid:x.sid,on:true,by:ME.id,at:nowStr(),skip:[],made:[]},o);DB.RT.push(r)}
+  save();const n=rtGen(r.id);closeModal();render();toast(n?`자동 숙제 저장! ${n}개가 플래너에 들어갔어요 ✅`:`자동 숙제 저장! ${lbl(x.w0)} 주가 되면 알아서 들어가요 ✅`)}
+function rtSkip(id,w){const r=(DB.RT||[]).find(x=>x.id===id);if(!r)return;
+  if(DB.tasks.some(t=>t.rt===r.id&&t.rk&&t.rk.slice(0,10)>=w&&!rtUntouched(t))){toast('그 주 숙제를 학생이 이미 시작했어요. 플래너에서 직접 지워주세요');return}
+  r.skip=r.skip||[];const on=r.skip.includes(w);r.skip=on?r.skip.filter(x=>x!==w):r.skip.concat(w);
+  rtClear(r,w);save();rtGen(r.id);render();toast(on?'다음 주도 자동 숙제가 들어가요':'다음 주는 쉬어요 😴 그다음 주에 이어서 들어가요')}
+function rtDel(id,btn){if(!btn.dataset.c){btn.dataset.c=1;btn.textContent='정말 삭제?';return}
+  const rm=new Set(DB.tasks.filter(t=>t.rt===id&&t.date>=TODAY&&rtUntouched(t)).map(t=>t.id));DB.tasks=DB.tasks.filter(t=>!rm.has(t.id));DB.RT=(DB.RT||[]).filter(x=>x.id!==id);
+  save();render();toast(`자동 숙제를 껐어요${rm.size?` · 아직 안 한 숙제 ${rm.size}개도 뺐어요`:''}`)}
 
 /* ----- 숙제 확인 ----- */
 function tHW(){
@@ -3869,6 +3959,7 @@ function visitCard(){
     ${UI.vopen?`<div class="vlist2">${a.sort((x,y)=>x.last<y.last?1:-1).map(x=>{const p=x.role==='student'?stu(x.sid):tch(x.sid);return p?`<span>${x.role==='student'?'👩‍🎓':'🧑‍🏫'} ${esc(p.name)} <small>${esc((x.last||'').slice(11,16))} · ${x.n||1}회</small></span>`:''}).join('')||'<span class="muted">아직 없어요</span>'}</div>`:''}</div>`;
 }
 function afterLoad(){
+  try{rtGen()}catch(e){console.error(e)}
   const got=processEvents();
   clearTimeout(window.__bootT);try{navRestoreOnLoad();render()}catch(e){console.error(e);UI={};VS.view='home';render()}setTimeout(()=>{pushResync();if(sunPop())return;if(!(got&&ME&&ME.role==='student'))pushPrompt()},1200);trackVisit();loadHits().then(()=>{if(UI.tv==='home'&&!busyTyping())render()});
   if(got&&ME&&ME.role==='student'){setTimeout(()=>petCelebrate(got.r,'🍤',`단어 시험 ${got.e.score}/${got.e.n} 통과! 간식 맛있다냥 🍤`),300);toast('단어 시험 통과! 플래너가 체크되고 콩떡이에게 간식을 줬어요 🍤')}
@@ -3876,7 +3967,7 @@ function afterLoad(){
 load();
 if(ONLINE&&TOKEN){loadingView();sha(TOKEN).then(f=>{FOLDER=f;return pullNow(true)}).then(()=>{if(TOKEN)afterLoad()}).catch(e=>bootTrouble('화면을 여는 중 문제가 생겼어요: '+(e&&e.message||e)+' — 이 화면을 캡처해서 알려주세요'))}
 else if(ONLINE){render()}
-else{const got=processEvents();
+else{try{rtGen()}catch(e){console.error(e)}const got=processEvents();
 navRestoreOnLoad();render();
 if(got&&ME&&ME.role==='student'){setTimeout(()=>petCelebrate(got.r,'🍤',`단어 시험 ${got.e.score}/${got.e.n} 통과! 간식 맛있다냥 🍤`),300);toast('단어 시험 통과! 플래너가 체크되고 콩떡이에게 간식을 줬어요 🍤')}
 }

@@ -1194,7 +1194,7 @@ function vFinish(){
   vGo('qres');
 }
 /* 단어 숙제: 아직 안 끝난 것 중 가장 이른 것 */
-function vTask(sid){return DB.tasks.filter(x=>x.sid===sid&&x.kind==='voca'&&(x.from||x.date)<=TODAY&&(x.status==='todo'||x.status==='redo')).sort((a,b)=>a.date<b.date?-1:1)[0]}
+function vTask(sid){if(UI.vRe){const r=DB.tasks.find(x=>x.id===UI.vRe&&x.sid===sid);if(r)return r}return DB.tasks.filter(x=>x.sid===sid&&x.kind==='voca'&&(x.from||x.date)<=TODAY&&(x.status==='todo'||x.status==='redo')).sort((a,b)=>a.date<b.date?-1:1)[0]}
 function vrLine(r){return `${r.m==='paper'?'✍️ 종이':'🔘 4지선다'} ${r.sc}/${r.n}${r.pass?' 통과':' 미달'} · ${esc((r.at||'').slice(5))}`}
 function vReport(sc,n,title,pct,mode){
   if(ME.role!=='student')return;
@@ -1682,7 +1682,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261210172600';
+const APP_VER='20261210173200';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1913,12 +1913,11 @@ function taskCard(t){
   let acts='';const tl=taskLs(t);
 
   const lastV=(t.vr||[]).slice(-1)[0];
-  if(t.kind==='voca'&&t.status==='sub') acts+=`<button class="btn btn-ghost btn-sm" onclick="submitHW('${t.id}')">결과 사진 다시 올리기</button>`;
-  else if(t.kind==='voca'&&t.status==='ok') acts+=`<button class="btn btn-ghost btn-sm" onclick="submitHW('${t.id}')">📸 결과 사진 추가</button>`;
+  if(t.kind==='voca'&&(t.status==='sub'||t.status==='ok')) acts+=`<button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 사진 더 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVocaFor('${t.id}')">✏️ 단어 시험 또 보기</button>`;
   else if(t.kind==='voca'&&lastV&&lastV.pass) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVoca()">다시 시험</button>`;
   else if(t.kind==='voca') acts+=`<button class="btn btn-navy" onclick="openVoca()">✏️ 단어 시험 보러 가기</button><button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button>`;
   else if(t.kind==='hw'&&(t.status==='todo'||t.status==='redo')) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 사진 찍어 제출</button>`;
-  else if(t.kind==='hw'&&t.status==='sub') acts+=`<button class="btn btn-ghost btn-sm" onclick="submitHW('${t.id}')">사진 다시 올리기</button>`;
+  else if(t.kind==='hw'&&(t.status==='sub'||t.status==='ok')) acts+=`<button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 사진 더 올리기</button>`;
   acts+=`<button class="btn btn-soft ${t.kind==='voca'&&t.status!=='ok'||t.status==='todo'||t.status==='redo'?'':''}" style="flex:0 0 auto" onclick="askAbout('${t.id}')">💬 질문</button>`;
   return `<div class="task ${t.status==='ok'?'done':''}"><div class="row1"><div class="ic" style="background:${bg}">${t.status==='ok'?'✅':ic}</div><div style="flex:1"><div class="tt">${esc(t.title)}</div><div class="meta">${esc(teacher?teacher.name:'')} 선생님${t.subAt?' · 제출 '+esc(t.subAt.slice(5)):''}${t.kind==='voca'&&t.status!=='ok'&&t.status!=='sub'?' · 시험 본 뒤 결과 사진을 올려야 제출돼요':''}</div></div><span class="chip ${sc}">${sl}</span></div>
   ${(t.vr||[]).length?`<div class="meta" style="margin-top:6px">${t.vr.slice(-3).map(vrLine).join('<br>')}${t.vr.length>3?` <span class="muted">외 ${t.vr.length-3}번</span>`:''}</div>`:''}
@@ -1944,17 +1943,19 @@ function confirmHW(){
   const t=DB.tasks.find(x=>x.id===UI.up.id), memo=$('#upmemo').value.trim();
   const lv=t.kind==='voca'&&(t.vr||[]).slice(-1)[0];
   const vn=lv?`${lv.m==='paper'?'종이 시험':'4지선다'} ${lv.sc}/${lv.n} · ${lv.title}`:'';
-  if(t.status==='ok'){ /* 이미 통과한 단어 숙제에 결과 사진만 추가 */
-    t.photos=(t.photos||[]).concat(UI.up.imgs).slice(-6);if(memo)t.note=[t.note,'나: '+memo].filter(Boolean).join(' · ');
-    t.status='sub';t.subAt=nowStr(); /* 선생님 확인 목록(플래너·숙제 숫자)에 뜨도록 */
-    save();closeModal();render();notify([sTid(stu(ME.id))],'📸 단어 시험 결과 사진',stu(ME.id).name+' · '+t.title);
-    toast('결과 사진을 올렸어요 📸');return}
+  if(t.status==='ok'||t.status==='sub'){ /* 이미 낸 숙제에 몇 번이고 추가 제출 — 사진은 쌓이고, 선생님 확인 목록에 다시 떠요 */
+    t.photos=(t.photos||[]).concat(UI.up.imgs).slice(-12);
+    t.note=[vn||t.note,memo?'나: '+memo:''].filter(Boolean).join(' · ');
+    t.status='sub';t.subAt=nowStr();t.addN=(t.addN||0)+1;
+    save();closeModal();render();notify([sTid(stu(ME.id))],'📸 추가 제출',stu(ME.id).name+' · '+t.title+(vn?' · '+vn:''));
+    toast('추가로 올렸어요 📸 선생님이 다시 확인해요');return}
   t.photos=UI.up.imgs;t.status='sub';t.subAt=nowStr();t.note=[vn,memo?'나: '+memo:''].filter(Boolean).join(' · ');
   const r=feedPet(ME.id,30); save(); closeModal(); render();notify([sTid(stu(ME.id))],t.kind==='voca'?'📸 단어 시험 결과 제출':'📸 숙제 제출',stu(ME.id).name+' · '+t.title+(vn?' · '+vn:''));
   setTimeout(()=>petCelebrate(r,'🐟','냠냠! 숙제 고마워냥! 🐟'),60);
   toast('제출 완료! 콩떡이에게 생선을 줬어요 🐟');
 }
-function openVoca(){const t=ME&&ME.role==='student'&&vTask(ME.id);if(t&&t.vb&&wInit()&&BK.find(b=>b.id===t.vb)){wBook(t.vb);VS.from=t.vf;VS.to=t.vt;vSaveR()}UI.st='voca';VS.view='test';render();scrollTo(0,0)}
+function openVocaFor(id){openVoca();UI.vRe=id;const t=DB.tasks.find(x=>x.id===id);if(t&&t.vb&&wInit()&&BK.find(b=>b.id===t.vb)){wBook(t.vb);VS.from=t.vf;VS.to=t.vt;vSaveR()}render()}
+function openVoca(){UI.vRe=null;const t=ME&&ME.role==='student'&&vTask(ME.id);if(t&&t.vb&&wInit()&&BK.find(b=>b.id===t.vb)){wBook(t.vb);VS.from=t.vf;VS.to=t.vt;vSaveR()}UI.st='voca';VS.view='test';render();scrollTo(0,0)}
 function sVoca(s){return vocabView()}
 const isSubj=(e,i)=>typeof e.key[i]==='string';
 const qok=(e,a,i)=>!!a&&(isSubj(e,i)?a[i]===1:a[i]===e.key[i]);

@@ -653,6 +653,26 @@ html.xmas #xsnow{display:block}
 @keyframes xfall{to{transform:translate(var(--dx),105vh) rotate(200deg)}}
 @media (max-width:820px){html.xmas .side .me::after{display:none}}
 @media (prefers-reduced-motion:reduce){#xsnow{display:none!important}}
+
+/* 🎄 크리스마스 꾸미기 (더 진하게) */
+html.xmas .side{background:linear-gradient(180deg,#1F4D3A,#163A2B);border-right:0}
+html.xmas .side .me{color:#CFE0D3}
+html.xmas .side .me b{color:#fff}
+html.xmas .side .me::after{color:#F2D27A}
+html.xmas .side nav button{color:#E9E2D2}
+html.xmas .side nav button.on{background:#FBF7F0;color:#3E2F2A}
+html.xmas .side .out,html.xmas .side a{color:#CFE0D3}
+html.xmas .petcard:not(.m-hungry):not(.m-weak):not(.m-rescue){background:
+  radial-gradient(1.5px 1.5px at 20% 18%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 55% 10%,#fff 60%,transparent),radial-gradient(2px 2px at 78% 26%,#FFF3B0 60%,transparent),radial-gradient(1.5px 1.5px at 90% 12%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 38% 34%,#fff 60%,transparent),
+  linear-gradient(180deg,#1E3550 0%,#3A5C80 62%,#F3F6FA 62%,#E3EAF2 100%)}
+html.xmas .petcard:not(.m-hungry):not(.m-weak):not(.m-rescue) .xp small{color:#3E4F63}
+html.xmas .petcard .photo::before{content:'';position:absolute;z-index:5;top:-34px;left:-26px;width:78px;height:62px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%2080%22%3E%3Cpath%20d%3D%22M12%2062%20C%2022%2030%2C%2048%206%2C%2078%2014%20C%2070%2024%2C%2074%2040%2C%2086%2052%20Z%22%20fill%3D%22%23C8302B%22/%3E%3Cpath%20d%3D%22M40%2020%20C%2052%2012%2C%2064%2010%2C%2078%2014%20C%2070%2020%2C%2068%2028%2C%2070%2034%20C%2062%2026%2C%2052%2022%2C%2040%2020Z%22%20fill%3D%22%23A82420%22%20opacity%3D%22.5%22/%3E%3Crect%20x%3D%224%22%20y%3D%2256%22%20width%3D%2288%22%20height%3D%2218%22%20rx%3D%229%22%20fill%3D%22%23fff%22%20stroke%3D%22%23E6E6E6%22/%3E%3Ccircle%20cx%3D%2284%22%20cy%3D%2252%22%20r%3D%2211%22%20fill%3D%22%23fff%22%20stroke%3D%22%23E6E6E6%22/%3E%3C/svg%3E") no-repeat center/contain;transform:rotate(-24deg);filter:drop-shadow(0 3px 3px rgba(0,0,0,.25));pointer-events:none}
+html.xmas .petcard .photo .fr{border-color:#fff;box-shadow:0 0 0 3px #C2453D,0 12px 24px -10px rgba(0,0,0,.45)}
+#xlights{position:fixed;top:0;left:0;right:0;height:30px;z-index:31;pointer-events:none;display:none}
+html.xmas #xlights{display:block}
+#xlights circle{animation:xtw 1.6s ease-in-out infinite alternate}
+@keyframes xtw{from{opacity:1}to{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#xlights circle{animation:none}}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#D68FA5"><meta name="apple-mobile-web-app-title" content="포워드">
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){var w=r.active||r.waiting||r.installing;if(!(w&&/push-sw\.js/.test(w.scriptURL)))r.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}</script>
@@ -1646,7 +1666,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261210164100';
+const APP_VER='20261210164400';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3997,9 +4017,10 @@ if(got&&ME&&ME.role==='student'){setTimeout(()=>petCelebrate(got.r,'🍤',`단�
 }
 window.addEventListener('pageshow',e=>{if(ONLINE&&(!TOKEN||!e.persisted))return;const g=processEvents();if(g){render();setTimeout(()=>petCelebrate(g.r,'🍤','단어 시험 통과! 간식 맛있다냥 🍤'),300)}});
 </script>
-<div id="xsnow"></div>
+<div id="xsnow"></div><div id="xlights"></div>
 <script>/* 🎄 크리스마스 테마: 12/1~12/26만 */(function(){try{var d=new Date(Date.now()+9*3600e3),m=d.getUTCMonth()+1,day=d.getUTCDate();if(!(m===12&&day<=26))return;
 document.documentElement.classList.add('xmas');document.querySelectorAll('meta[name=theme-color]').forEach(function(x){x.content='#C2453D'});
-var b=document.getElementById('xsnow'),n=innerWidth<700?14:26,h='';for(var k=0;k<n;k++){h+='<i style="left:'+(Math.random()*100)+'%;font-size:'+(8+Math.random()*10)+'px;animation-duration:'+(9+Math.random()*10)+'s;animation-delay:-'+(Math.random()*18)+'s;--dx:'+(Math.random()*80-40)+'px">❄</i>'}b.innerHTML=h}catch(e){}})();</script>
+var b=document.getElementById('xsnow'),n=innerWidth<700?24:44,h='',fl=['❄','❅','❆','•'];for(var k=0;k<n;k++){h+='<i style="left:'+(Math.random()*100)+'%;font-size:'+(9+Math.random()*13)+'px;animation-duration:'+(8+Math.random()*10)+'s;animation-delay:-'+(Math.random()*18)+'s;--dx:'+(Math.random()*80-40)+'px">'+fl[k%4]+'</i>'}b.innerHTML=h;
+var L=document.getElementById('xlights');function lights(){var W=innerWidth,st=46,c=['#E53935','#F2C14E','#43A047','#42A5F5','#EC6FB0'],p='M0 4',q='';for(var x=0;x<=W+st;x+=st){p+=' Q'+(x+st/2)+' 16 '+(x+st)+' 4'}for(var x=st/2,j=0;x<W;x+=st,j++){q+='<line x1="'+x+'" y1="10" x2="'+x+'" y2="14" stroke="#2E4A35" stroke-width="2"/><circle cx="'+x+'" cy="19" r="5" fill="'+c[j%5]+'" style="animation-delay:'+(j%3*.5)+'s;filter:drop-shadow(0 0 4px '+c[j%5]+')"/>'}L.innerHTML='<svg width="'+W+'" height="30"><path d="'+p+'" fill="none" stroke="#2E4A35" stroke-width="2"/>'+q+'</svg>'}lights();addEventListener('resize',lights)}catch(e){}})();</script>
 </body>
 </html>

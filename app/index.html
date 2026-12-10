@@ -1627,7 +1627,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261210153200';
+const APP_VER='20261210163700';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1891,6 +1891,7 @@ function confirmHW(){
   const vn=lv?`${lv.m==='paper'?'종이 시험':'4지선다'} ${lv.sc}/${lv.n} · ${lv.title}`:'';
   if(t.status==='ok'){ /* 이미 통과한 단어 숙제에 결과 사진만 추가 */
     t.photos=(t.photos||[]).concat(UI.up.imgs).slice(-6);if(memo)t.note=[t.note,'나: '+memo].filter(Boolean).join(' · ');
+    t.status='sub';t.subAt=nowStr(); /* 선생님 확인 목록(플래너·숙제 숫자)에 뜨도록 */
     save();closeModal();render();notify([sTid(stu(ME.id))],'📸 단어 시험 결과 사진',stu(ME.id).name+' · '+t.title);
     toast('결과 사진을 올렸어요 📸');return}
   t.photos=UI.up.imgs;t.status='sub';t.subAt=nowStr();t.note=[vn,memo?'나: '+memo:''].filter(Boolean).join(' · ');

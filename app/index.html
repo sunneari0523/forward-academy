@@ -1627,7 +1627,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261210152800';
+const APP_VER='20261210153200';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3060,14 +3060,15 @@ function togStu(id){const i=UI.ps.indexOf(id);if(i>=0)UI.ps.splice(i,1);else UI.
 function addPlan(d){
   if(!UI.ps.length){toast('학생을 한 명 이상 골라주세요');return}
   UI.ad={days:[d],kind:'hw',ls:[],vr:{on:true,b:VS.book,f:Math.min(VS.from,VS.to),t:Math.max(VS.from,VS.to)}};
-  const days=wkDays(UI.pw);
+  /* 날짜 칸: 월요일 시작 대신 오늘부터 다음 주 같은 요일까지 (8일) */
+  const st0=(d>=TODAY&&d<=addD(TODAY,7))?TODAY:d,days=Array.from({length:8},(_,i)=>addD(st0,i));
   modal(`<h3 class="jua">숙제 내주기</h3><p class="muted" style="font-size:14px">${UI.ws?esc(stu(UI.ws).name)+' 학생에게':UI.ps.length+'명에게 똑같이'}</p>
   <label class="lb">숙제 내용</label><input class="inp" id="adt" placeholder="예) 워크북 p.30~35 / 3과 단어 5번씩" autocomplete="off">
   <div class="tpl">${DB.TPL.map((t,i)=>`<button onclick="useTpl(${i})">${esc(t)}</button>`).join('')}</div>
   <label class="lb">종류</label><div class="chips-sel" id="kindsel"><button class="on" onclick="setKind('hw')">📸 사진 제출 숙제</button><button onclick="setKind('voca')">✏️ 단어 시험 (결과 사진 제출)</button></div><div id="advr" style="display:none"></div>
   <label class="lb">🎧 듣기 붙이기 <span class="muted" style="font-weight:400">(선택 · 여러 개 골라도 돼요 · 학생 숙제에 ▶ 재생 버튼이 생겨요)</span></label>
   <div id="adls" style="max-height:184px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:4px">${adLsOpts()}</div><button class="btn btn-ghost btn-sm" id="adls-up" style="margin-top:6px" onclick="adLsUp()">+ 새 듣기 올리기</button>
-  <label class="lb">날짜 (여러 개 고를 수 있어요)</label><div class="daypick" id="dpk">${days.map(x=>`<button class="${x===d?'on':''}" onclick="togDay('${x}',this)">${WD[pd(x).getDay()]}<br>${pd(x).getDate()}</button>`).join('')}</div>
+  <label class="lb">날짜 (여러 개 고를 수 있어요)</label><div class="daypick" id="dpk" style="grid-template-columns:repeat(8,1fr);gap:4px">${days.map(x=>`<button class="${x===d?'on':''}" onclick="togDay('${x}',this)">${x===TODAY?'오늘':WD[pd(x).getDay()]}<br>${pd(x).getMonth()+1}/${pd(x).getDate()}</button>`).join('')}</div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px"><input type="checkbox" id="adtpl"> 자주 쓰는 숙제로 저장</label>
   <div class="btns"><button class="btn btn-ghost" onclick="tryCloseModal()">취소</button><button class="btn btn-navy" onclick="savePlan()">숙제 내주기</button></div>`);
   setTimeout(()=>{const i=$('#adt');i.focus();i.onkeydown=e=>{if(e.key==='Enter')savePlan()}},50);

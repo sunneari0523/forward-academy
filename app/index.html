@@ -1627,7 +1627,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261203142447';
+const APP_VER='20261210143500';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1858,13 +1858,14 @@ function taskCard(t){
   let acts='';const tl=taskLs(t);
 
   const lastV=(t.vr||[]).slice(-1)[0];
-  if(t.kind==='voca'&&t.status==='sub') acts+=`<button class="btn btn-ghost btn-sm" onclick="submitHW('${t.id}')">시험지 사진 다시 올리기</button>`;
-  else if(t.kind==='voca'&&t.status!=='ok'&&lastV&&lastV.m==='paper'&&lastV.pass) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 시험지 사진 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVoca()">다시 시험</button>`;
-  else if(t.kind==='voca'&&t.status!=='ok') acts+=`<button class="btn btn-navy" onclick="openVoca()">✏️ 단어 시험 보러 가기</button>`;
+  if(t.kind==='voca'&&t.status==='sub') acts+=`<button class="btn btn-ghost btn-sm" onclick="submitHW('${t.id}')">결과 사진 다시 올리기</button>`;
+  else if(t.kind==='voca'&&t.status==='ok') acts+=`<button class="btn btn-ghost btn-sm" onclick="submitHW('${t.id}')">📸 결과 사진 추가</button>`;
+  else if(t.kind==='voca'&&lastV&&lastV.m==='paper'&&lastV.pass) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVoca()">다시 시험</button>`;
+  else if(t.kind==='voca') acts+=`<button class="btn btn-navy" onclick="openVoca()">✏️ 단어 시험 보러 가기</button><button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button>`;
   else if(t.kind==='hw'&&(t.status==='todo'||t.status==='redo')) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 사진 찍어 제출</button>`;
   else if(t.kind==='hw'&&t.status==='sub') acts+=`<button class="btn btn-ghost btn-sm" onclick="submitHW('${t.id}')">사진 다시 올리기</button>`;
   acts+=`<button class="btn btn-soft ${t.kind==='voca'&&t.status!=='ok'||t.status==='todo'||t.status==='redo'?'':''}" style="flex:0 0 auto" onclick="askAbout('${t.id}')">💬 질문</button>`;
-  return `<div class="task ${t.status==='ok'?'done':''}"><div class="row1"><div class="ic" style="background:${bg}">${t.status==='ok'?'✅':ic}</div><div style="flex:1"><div class="tt">${esc(t.title)}</div><div class="meta">${esc(teacher?teacher.name:'')} 선생님${t.subAt?' · 제출 '+esc(t.subAt.slice(5)):''}${t.kind==='voca'&&t.status!=='ok'&&t.status!=='sub'?' · 4지선다 80점↑ 자동 완료 · 종이 시험은 사진 제출':''}</div></div><span class="chip ${sc}">${sl}</span></div>
+  return `<div class="task ${t.status==='ok'?'done':''}"><div class="row1"><div class="ic" style="background:${bg}">${t.status==='ok'?'✅':ic}</div><div style="flex:1"><div class="tt">${esc(t.title)}</div><div class="meta">${esc(teacher?teacher.name:'')} 선생님${t.subAt?' · 제출 '+esc(t.subAt.slice(5)):''}${t.kind==='voca'&&t.status!=='ok'&&t.status!=='sub'?' · 4지선다 80점↑ 자동 완료 · 종이·다른 곳에서 본 시험은 결과 사진 제출':''}</div></div><span class="chip ${sc}">${sl}</span></div>
   ${(t.vr||[]).length?`<div class="meta" style="margin-top:6px">${t.vr.slice(-3).map(vrLine).join('<br>')}${t.vr.length>3?` <span class="muted">외 ${t.vr.length-3}번</span>`:''}</div>`:''}
   ${tl.map((l,i)=>`<div class="note" style="cursor:pointer;display:flex;align-items:center;gap:8px" onclick="lsPlay('${l.id}')"><span class="btn ${LSP.id===l.id?'btn-navy':'btn-soft'} btn-sm" style="flex:0 0 auto">${LSP.id===l.id?'🔊':'▶'}</span><span style="flex:1;min-width:0">🎧 ${tl.length>1?(i+1)+'. ':''}${esc(l.title)}</span>${lsDone(l.id)?'<span class="chip c-ok">들었어요</span>':''}</div>`).join('')}
   ${t.photos.length?`<div class="thumbs">${t.photos.map(p=>`<img data-v src="${p}" alt="">`).join('')}</div>`:''}
@@ -1872,17 +1873,15 @@ function taskCard(t){
   <div class="acts">${acts}</div></div>`;
 }
 function submitHW(id){
-  {const t=DB.tasks.find(x=>x.id===id),lv=t&&t.kind==='voca'&&(t.vr||[]).slice(-1)[0];
-   if(t&&t.kind==='voca'&&!(lv&&lv.m==='paper'&&lv.pass)){toast('종이 시험에서 80점을 넘어야 시험지를 올릴 수 있어요');return}}
   pickFiles(imgs=>{
     if(!imgs.length)return;
     UI.up={id,imgs};
     const t=DB.tasks.find(x=>x.id===id);
     const lv=t.kind==='voca'&&(t.vr||[]).slice(-1)[0];
-    modal(`<h3 class="jua">${t.kind==='voca'?'시험지 사진 제출':'숙제 제출하기'}</h3><p class="muted" style="font-size:14px">${esc(t.title)}${lv?' · '+vrLine(lv):''}</p>
+    modal(`<h3 class="jua">${t.kind==='voca'?'단어 시험 결과 사진 제출':'숙제 제출하기'}</h3><p class="muted" style="font-size:14px">${esc(t.title)}${lv?' · '+vrLine(lv):''}</p>
       <div class="uppv" id="uppv">${imgs.map(i=>`<img src="${i}">`).join('')}</div>
       <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="pickFiles(m=>{UI.up.imgs=UI.up.imgs.concat(m).slice(0,6);$('#uppv').innerHTML=UI.up.imgs.map(i=>'<img src=&quot;'+i+'&quot;>').join('')})">+ 사진 더 추가</button>
-      <label class="lb">선생님께 한마디 (선택)</label><input class="inp" id="upmemo" placeholder="예) 5번은 잘 모르겠어요">
+      <label class="lb">선생님께 한마디 (선택)</label><input class="inp" id="upmemo" placeholder="${t.kind==='voca'?'예) 50개 중 46개 맞았어요':'예) 5번은 잘 모르겠어요'}">
       <div class="btns"><button class="btn btn-ghost" onclick="tryCloseModal()">취소</button><button class="btn btn-navy" onclick="confirmHW()">제출하기 🐟</button></div>`);
   });
 }
@@ -1890,8 +1889,12 @@ function confirmHW(){
   const t=DB.tasks.find(x=>x.id===UI.up.id), memo=$('#upmemo').value.trim();
   const lv=t.kind==='voca'&&(t.vr||[]).slice(-1)[0];
   const vn=lv?`${lv.m==='paper'?'종이 시험':'4지선다'} ${lv.sc}/${lv.n} · ${lv.title}`:'';
+  if(t.status==='ok'){ /* 이미 통과한 단어 숙제에 결과 사진만 추가 */
+    t.photos=(t.photos||[]).concat(UI.up.imgs).slice(-6);if(memo)t.note=[t.note,'나: '+memo].filter(Boolean).join(' · ');
+    save();closeModal();render();notify([sTid(stu(ME.id))],'📸 단어 시험 결과 사진',stu(ME.id).name+' · '+t.title);
+    toast('결과 사진을 올렸어요 📸');return}
   t.photos=UI.up.imgs;t.status='sub';t.subAt=nowStr();t.note=[vn,memo?'나: '+memo:''].filter(Boolean).join(' · ');
-  const r=feedPet(ME.id,30); save(); closeModal(); render();notify([sTid(stu(ME.id))],t.kind==='voca'?'📸 단어 시험지 제출':'📸 숙제 제출',stu(ME.id).name+' · '+t.title+(vn?' · '+vn:''));
+  const r=feedPet(ME.id,30); save(); closeModal(); render();notify([sTid(stu(ME.id))],t.kind==='voca'?'📸 단어 시험 결과 제출':'📸 숙제 제출',stu(ME.id).name+' · '+t.title+(vn?' · '+vn:''));
   setTimeout(()=>petCelebrate(r,'🐟','냠냠! 숙제 고마워냥! 🐟'),60);
   toast('제출 완료! 콩떡이에게 생선을 줬어요 🐟');
 }

@@ -1682,7 +1682,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261210172500';
+const APP_VER='20261210172600';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -4040,16 +4040,15 @@ var b=document.getElementById('xsnow'),n=innerWidth<700?24:44,h='',fl=['❄','�
 var L=document.getElementById('xlights');function lights(){var W=innerWidth,st=46,c=['#E53935','#F2C14E','#43A047','#42A5F5','#EC6FB0'],p='M0 4',q='';for(var x=0;x<=W+st;x+=st){p+=' Q'+(x+st/2)+' 16 '+(x+st)+' 4'}for(var x=st/2,j=0;x<W;x+=st,j++){q+='<line x1="'+x+'" y1="10" x2="'+x+'" y2="14" stroke="#2E4A35" stroke-width="2"/><circle cx="'+x+'" cy="19" r="5" fill="'+c[j%5]+'" style="animation-delay:'+(j%3*.5)+'s;filter:drop-shadow(0 0 4px '+c[j%5]+')"/>'}L.innerHTML='<svg width="'+W+'" height="30"><path d="'+p+'" fill="none" stroke="#2E4A35" stroke-width="2"/>'+q+'</svg>'}lights();addEventListener('resize',lights)}catch(e){}})();</script>
 <script>/* 🎅 산타를 누르면 오늘의 포춘쿠키 (하루 한 번 같은 운세, 학생은 콩떡이 경험치 +5 한 번) */
 (function(){
-var F=['오늘 외운 단어가 시험에 그대로 나올 운이다냥! 🍀','미뤄둔 숙제를 하면 엄청 뿌듯해질 하루다냥','오늘은 집중력 최고! 타이머 30분만 켜보라냥 ⏱️','틀린 문제 하나가 큰 깨달음을 줄 거다냥','선생님한테 칭찬 들을 기운이 느껴진다냥 ✨','오늘 질문 하나 하면 실력이 쑥 오른다냥','단어 50개도 거뜬한 날이다냥 💪','친구한테 설명해 주면 내가 더 잘 알게 되는 날이다냥','작은 노력이 크게 돌아오는 날이다냥 🎁','오늘 푼 문제는 오래오래 기억에 남는다냥','어려운 지문도 술술 읽히는 날이다냥 📖','쉬는 시간 10분이 행운을 부른다냥. 잠깐 스트레칭!','오늘은 실수를 줄이는 날! 한 번 더 확인하라냥','생각보다 시험을 잘 볼 운이다냥 💯','오늘 쓴 영작은 선생님이 감동할 거다냥','따뜻한 물 한 잔이 집중력을 올려준다냥 🍵','어제의 나보다 1% 성장하는 날이다냥','오답노트가 보물지도가 되는 날이다냥 🗺️','포기하고 싶을 때 5분만 더! 그게 행운이다냥','오늘 밤 꿀잠 자면 내일 단어가 다 기억난다냥 😴','콩떡이가 오늘 하루 응원 부적 붙여줬다냥 🧧','연속 공부 기록을 이어가면 좋은 일이 생긴다냥 🔥','숙제 제출 버튼을 누르는 순간 운이 열린다냥','오늘 만나는 문장 하나가 수능에 나올지도 모른다냥!','눈 오는 날처럼 마음이 차분해지는 하루다냥 ❄️','선물 같은 점수가 기다리고 있다냥 🎄','모르는 단어를 만나면 그게 오늘의 럭키 단어다냥','오늘은 문법이 머리에 쏙쏙 들어오는 날이다냥','천천히 해도 괜찮다냥. 꾸준함이 최고의 운이다냥','산타가 너의 노력을 다 보고 있다냥 🎅'],
-W=[['lucky','운이 좋은'],['shine','빛나다'],['brave','용감한'],['focus','집중하다'],['achieve','이루다'],['gift','선물'],['hope','희망'],['improve','향상시키다'],['confident','자신감 있는'],['wonder','경이로움'],['effort','노력'],['bright','밝은'],['cheer','응원하다'],['grow','성장하다'],['merry','즐거운']],
-C=['빨강','초록','금색','하늘색','하양'],I=['지우개','형광펜','따뜻한 핫초코','포스트잇','손난로','귤','목도리','단어장'];
+var F=['생각지도 못한 좋은 소식이 들려올 거다냥 💌','오늘 처음 보는 사람이 귀인이다냥 ✨','맛있는 걸 얻어먹을 운이 강하다냥 🍰','작은 친절을 베풀면 두 배로 돌아온다냥','오늘은 뭘 해도 타이밍이 딱딱 맞는 날이다냥 ⏰','잃어버렸던 물건을 찾게 될지도 모른다냥 🔍','웃을 일이 세 번 생긴다냥 😆','오랜만에 연락 오는 친구가 있을 거다냥 📱','오늘 고르는 메뉴는 다 성공이다냥 🍜','길 가다 기분 좋아지는 걸 발견하는 날이다냥','친구랑 사이가 더 가까워지는 날이다냥 🤝','하고 싶은 말이 있으면 오늘 하라냥. 잘 통한다냥','지갑이 따뜻해지는 기운이 있다냥 💰','오늘은 조금 쉬어가도 괜찮은 날이다냥 ☕','누군가 몰래 너를 칭찬하고 있다냥 👀','기다리던 택배나 선물이 올 것 같다냥 🎁','새로운 걸 시작하기 딱 좋은 날이다냥 🌱','오늘 찍은 사진이 인생샷이 된다냥 📸','좋아하는 노래가 우연히 들려올 거다냥 🎵','걱정하던 일이 생각보다 쉽게 풀린다냥','오늘은 운이 따라주니 자신 있게 가라냥 🍀','따뜻한 걸 마시면 행운이 더 커진다냥 🍵','달달한 간식이 행운의 열쇠다냥 🍫','오늘 하루 콩떡이가 행운 부적 붙여줬다냥 🧧','눈처럼 포근한 일이 생기는 날이다냥 ❄️','가족한테 좋은 일이 생길 기운이 있다냥 🏠','오늘 밤 좋은 꿈을 꿀 거다냥 🌙','평소보다 반짝반짝 빛나 보이는 날이다냥 ⭐','예상 못 한 깜짝 선물이 기다린다냥 🎄','산타가 너를 착한 아이 명단에 올렸다냥 🎅'],
+C=['빨강','초록','금색','하늘색','하양','핑크','보라'],I=['귤','핫초코','손난로','목도리','털장갑','붕어빵','양말','머리끈','군고구마','캔디케인'];
 function h(x){var n=2166136261;for(var i=0;i<x.length;i++){n^=x.charCodeAt(i);n=Math.imul(n,16777619)}return n>>>0}
 window.xFortune=function(){try{
   if(typeof ME==='undefined'||!ME){return}
-  var day=(typeof TODAY!=='undefined'?TODAY:new Date().toISOString().slice(0,10)),k=h(ME.id+'|'+day),w=W[(k>>>5)%W.length],st=3+((k>>>9)%3);
+  var day=(typeof TODAY!=='undefined'?TODAY:new Date().toISOString().slice(0,10)),k=h(ME.id+'|'+day),st=3+((k>>>9)%3);
   var bonus='';
   if(ME.role==='student'&&typeof pet==='function'){var p=pet(ME.id);if(p.santa!==day){p.santa=day;if(p.lv<3)p.xp=Math.min(99,p.xp+5);save();bonus='<p style="color:var(--sage-d);font-weight:700;font-size:14px;margin-top:4px">🎁 산타 선물! 콩떡이 경험치 +5</p>';setTimeout(function(){try{render()}catch(e){}},50)}}
-  modal('<div class="fortune"><div class="ck">🥠</div><h3 class="jua" style="margin-top:4px">오늘의 포춘쿠키</h3><div class="stars">'+'★'.repeat(st)+'☆'.repeat(5-st)+'</div><div class="paper">'+F[k%F.length]+'</div><div class="meta"><span>🍀 행운의 단어 <b>'+w[0]+'</b> · '+w[1]+'</span><span>🎨 '+C[(k>>>13)%C.length]+'</span><span>🎒 '+I[(k>>>17)%I.length]+'</span></div>'+bonus+'<p class="muted" style="font-size:12px;margin-top:8px">운세는 하루에 하나! 내일 산타를 또 잡아보라냥 🎅</p><div class="btns"><button class="btn btn-navy" onclick="closeModal()">고마워요 산타! 🎄</button></div></div>');
+  modal('<div class="fortune"><div class="ck">🥠</div><h3 class="jua" style="margin-top:4px">오늘의 포춘쿠키</h3><div class="muted" style="font-size:13px;font-weight:700">🌟 오늘의 운세</div><div class="stars">'+'★'.repeat(st)+'☆'.repeat(5-st)+'</div><div class="paper">'+F[k%F.length]+'</div><div class="meta"><span>🔢 행운의 숫자 '+(1+(k>>>5)%9)+'</span><span>🎨 '+C[(k>>>13)%C.length]+'</span><span>🎒 '+I[(k>>>17)%I.length]+'</span></div>'+bonus+'<p class="muted" style="font-size:12px;margin-top:8px">운세는 하루에 하나! 내일 산타를 또 잡아보라냥 🎅</p><div class="btns"><button class="btn btn-navy" onclick="closeModal()">고마워요 산타! 🎄</button></div></div>');
 }catch(e){}};
 var sEl=document.getElementById('xsanta');if(sEl){sEl.title='산타를 눌러보세요!';sEl.addEventListener('click',function(){window.xFortune()})}
 })();</script>

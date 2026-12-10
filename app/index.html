@@ -678,7 +678,8 @@ html.xmas #xlights{display:block}
 html.xmas #xsanta{display:block;animation:xsanta 42s linear infinite}
 @keyframes xsanta{0%{transform:translate(-280px,20px) rotate(-4deg)}8%{transform:translate(calc(18vw - 140px),-6px) rotate(-7deg)}16%{transform:translate(calc(40vw - 140px),14px) rotate(-3deg)}24%{transform:translate(calc(62vw - 140px),-10px) rotate(-8deg)}34%{transform:translate(calc(100vw + 40px),-30px) rotate(-10deg)}100%{transform:translate(calc(100vw + 40px),-30px)}}
 @media (max-width:700px){#xsanta{width:160px;height:54px;top:70px}}
-@media (prefers-reduced-motion:reduce){html.xmas #xsanta{display:none}}
+/* 컴퓨터에서 '애니메이션 효과'를 꺼둔 경우: 산타가 날아가지 않고 오른쪽 아래에 앉아 있어요 (눌러서 운세 보기) */
+@media (prefers-reduced-motion:reduce){html.xmas #xsanta{display:block;animation:none;transform:none;top:auto;left:auto;right:14px;bottom:96px;width:150px;height:50px}}
 
 html.xmas #xsanta{pointer-events:auto;cursor:pointer}
 html.xmas #xsanta:hover{animation-play-state:paused}
@@ -1682,7 +1683,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261210173200';
+const APP_VER='20261210181000';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}

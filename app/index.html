@@ -1009,7 +1009,7 @@ function vocabView(){
   const nb=wbIds().length, isS=ME.role==='student';
   const vt=isS?DB.tasks.filter(t=>t.sid===ME.id&&t.kind==='voca'&&(t.from||t.date)<=TODAY&&t.status!=='ok'):[];
   const recent=DB.R.filter(r=>r.sid===ME.id&&r.voca).slice(-5).reverse();
-  return `<div class="vhead"><div class="t">포워드 단어 · ${BK.map(b=>esc(b.name)).join(' · ')}</div><h2 class="jua">오늘의 단어</h2><p>학습하기로 외우고, 테스트로 확인해요.${isS?' 테스트에서 80점을 넘으면 플래너가 자동으로 체크되고 콩떡이에게 간식이 가요 🍤':''}</p></div>
+  return `<div class="vhead"><div class="t">포워드 단어 · ${BK.map(b=>esc(b.name)).join(' · ')}</div><h2 class="jua">오늘의 단어</h2><p>학습하기로 외우고, 테스트로 확인해요.${isS?' 테스트에서 80점을 넘고 결과 사진을 올리면 숙제가 제출되고, 콩떡이에게 간식이 가요 🍤':''}</p></div>
   ${vt.length?`<div class="task" style="border-color:var(--butter);background:var(--butter-soft);margin-bottom:12px"><b>✏️ 단어 숙제 ${vt.length}개가 있어요</b><div class="meta">${vt.slice(0,3).map(t=>esc(lbl(t.date)+' '+t.title)).join(' · ')}</div></div>`:''}${isS?rdBanner(ME):''}
   <div class="vbig"><button onclick="vGo('learn')"><span class="i">📖</span><b>학습하기</b><small>아는 단어 · 모르는 단어 나누고<br>모르는 단어만 집중해서 외워요</small></button>
   <button onclick="vGo('test')"><span class="i">📝</span><b>테스트</b><small>4지선다 또는<br>종이에 적는 시험</small></button></div>
@@ -1149,7 +1149,7 @@ function vReport(sc,n,title,pct,mode){
   if(t){
     (t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:paper?'paper':'mc',sc,n,title,pass},vrCur()));
     if(paper)t.note=pass?`종이 시험 ${sc}/${n} · ${title} · 시험지 사진을 올리면 제출돼요`:`종이 시험 ${sc}/${n} · 80점 미만이라 다시 도전해요 (${title})`;
-    else if(pass){t.status='ok';t.subAt=nowStr();t.note=`4지선다 ${sc}/${n} 통과 (${title})`}
+    else if(pass){t.note=`4지선다 ${sc}/${n} 통과 · ${title} · 결과 화면을 찍어 올리면 제출돼요`}
     else t.note=`4지선다 ${sc}/${n} · 80점 미만이라 다시 도전해요 (${title})`;
   }
   VS.q.tid=t?t.id:null;VS.q.mode=paper?'paper':'mc';
@@ -1168,7 +1168,7 @@ function vQRes(){
   else head=`<h2 class="jua vh">${pct>=80?'통과! 🎉':'조금만 더! 💪'}</h2><div class="vres"><div><b style="color:${pct>=80?'var(--sage-d)':'var(--red)'}">${pct}점</b><small>${sc} / ${n}</small></div></div>
     ${q.kind==='test'&&ME.role==='student'?(q.mode==='paper'
       ?(q.tid&&pct<80?`<p style="text-align:center;color:var(--red);font-weight:700;margin:8px 0">80점을 넘어야 시험지를 올릴 수 있어요. 다시 도전해요! 💪</p>`:q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">점수를 단어 숙제에 저장했어요. 시험 본 종이를 찍어서 올리면 제출돼요 📸</p><button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="vPaperPhoto('${q.tid}')">📸 시험지 사진 찍어 올리기</button>`:'<p class="muted" style="text-align:center;margin:8px 0">지금 남은 단어 숙제가 없어서 점수만 기록했어요.</p>')
-      :(q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">${pct>=80?'결과가 단어 숙제에 저장되고 숙제가 완료됐어요':'결과를 단어 숙제에 저장했어요. 80점 넘을 때까지 다시 도전!'}${pct>=80?' · 콩떡이가 간식을 받았어요 🍤':''}</p>`:(pct>=80?'<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">콩떡이가 간식을 받았어요 🍤</p>':''))):''}
+      :(q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">${pct>=80?'통과! 이 결과 화면을 캡처하거나 찍어서 올리면 제출돼요 📸 · 콩떡이가 간식을 받았어요 🍤':'결과를 단어 숙제에 저장했어요. 80점 넘을 때까지 다시 도전!'}</p>${pct>=80?`<button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="vPaperPhoto('${q.tid}')">📸 결과 사진 올리기</button>`:''}`:(pct>=80?'<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">콩떡이가 간식을 받았어요 🍤</p>':''))):''}
     ${q.wrong.length?`<p class="muted" style="text-align:center;margin:6px 0 12px">틀린 단어 ${q.wrong.length}개는 나만의 단어장에 저장했어요.</p>`:''}
     ${q.kind==='unk'&&q.right.length?`<button class="btn btn-soft" style="width:100%;margin-bottom:8px" onclick="wbDel(VS.q.right);VS.unk=(VS.unk||[]).filter(i=>!VS.q.right.includes(i));toast('맞힌 ${q.right.length}단어를 단어장에서 뺐어요');this.disabled=true">✓ 맞힌 단어 ${q.right.length}개 단어장에서 빼기</button>`:''}
     ${q.wrong.length?`<button class="btn btn-navy" style="width:100%" onclick="vStartQuiz(VS.q.wrong.slice(),'${q.kind==='test'?'unk':q.kind}','틀린 단어 다시 풀기')">틀린 단어만 다시 풀기</button>`:''}`;
@@ -1245,7 +1245,7 @@ function processEvents(){
     if(e.t==='voca'&&e.sid&&stu(e.sid)){
       const t=vTask(e.sid);
       if(t){(t.vr=t.vr||[]).push({at:nowStr(),m:'mc',sc:e.score,n:e.n,title:e.title,pass:e.pct>=80});
-        if(e.pct>=80){t.status='ok';t.subAt=nowStr();t.note=`4지선다 ${e.score}/${e.n} 통과 (${e.title})`}
+        if(e.pct>=80){t.note=`4지선다 ${e.score}/${e.n} 통과 · ${e.title} · 결과 화면을 찍어 올리면 제출돼요`}
         else t.note=`4지선다 ${e.score}/${e.n} · 80점 미만이라 다시 도전해요 (${e.title})`}
       if(e.pct>=80){const r=feedPet(e.sid,20);if(ME&&ME.id===e.sid)got={r,e}}
       DB.R.push({id:uid(),sid:e.sid,title:'단어 · '+e.title,value:e.score+'/'+e.n,date:TODAY,voca:1});
@@ -1627,7 +1627,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261210143500';
+const APP_VER='20261210152800';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1860,12 +1860,12 @@ function taskCard(t){
   const lastV=(t.vr||[]).slice(-1)[0];
   if(t.kind==='voca'&&t.status==='sub') acts+=`<button class="btn btn-ghost btn-sm" onclick="submitHW('${t.id}')">결과 사진 다시 올리기</button>`;
   else if(t.kind==='voca'&&t.status==='ok') acts+=`<button class="btn btn-ghost btn-sm" onclick="submitHW('${t.id}')">📸 결과 사진 추가</button>`;
-  else if(t.kind==='voca'&&lastV&&lastV.m==='paper'&&lastV.pass) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVoca()">다시 시험</button>`;
+  else if(t.kind==='voca'&&lastV&&lastV.pass) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVoca()">다시 시험</button>`;
   else if(t.kind==='voca') acts+=`<button class="btn btn-navy" onclick="openVoca()">✏️ 단어 시험 보러 가기</button><button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button>`;
   else if(t.kind==='hw'&&(t.status==='todo'||t.status==='redo')) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 사진 찍어 제출</button>`;
   else if(t.kind==='hw'&&t.status==='sub') acts+=`<button class="btn btn-ghost btn-sm" onclick="submitHW('${t.id}')">사진 다시 올리기</button>`;
   acts+=`<button class="btn btn-soft ${t.kind==='voca'&&t.status!=='ok'||t.status==='todo'||t.status==='redo'?'':''}" style="flex:0 0 auto" onclick="askAbout('${t.id}')">💬 질문</button>`;
-  return `<div class="task ${t.status==='ok'?'done':''}"><div class="row1"><div class="ic" style="background:${bg}">${t.status==='ok'?'✅':ic}</div><div style="flex:1"><div class="tt">${esc(t.title)}</div><div class="meta">${esc(teacher?teacher.name:'')} 선생님${t.subAt?' · 제출 '+esc(t.subAt.slice(5)):''}${t.kind==='voca'&&t.status!=='ok'&&t.status!=='sub'?' · 4지선다 80점↑ 자동 완료 · 종이·다른 곳에서 본 시험은 결과 사진 제출':''}</div></div><span class="chip ${sc}">${sl}</span></div>
+  return `<div class="task ${t.status==='ok'?'done':''}"><div class="row1"><div class="ic" style="background:${bg}">${t.status==='ok'?'✅':ic}</div><div style="flex:1"><div class="tt">${esc(t.title)}</div><div class="meta">${esc(teacher?teacher.name:'')} 선생님${t.subAt?' · 제출 '+esc(t.subAt.slice(5)):''}${t.kind==='voca'&&t.status!=='ok'&&t.status!=='sub'?' · 시험 본 뒤 결과 사진을 올려야 제출돼요':''}</div></div><span class="chip ${sc}">${sl}</span></div>
   ${(t.vr||[]).length?`<div class="meta" style="margin-top:6px">${t.vr.slice(-3).map(vrLine).join('<br>')}${t.vr.length>3?` <span class="muted">외 ${t.vr.length-3}번</span>`:''}</div>`:''}
   ${tl.map((l,i)=>`<div class="note" style="cursor:pointer;display:flex;align-items:center;gap:8px" onclick="lsPlay('${l.id}')"><span class="btn ${LSP.id===l.id?'btn-navy':'btn-soft'} btn-sm" style="flex:0 0 auto">${LSP.id===l.id?'🔊':'▶'}</span><span style="flex:1;min-width:0">🎧 ${tl.length>1?(i+1)+'. ':''}${esc(l.title)}</span>${lsDone(l.id)?'<span class="chip c-ok">들었어요</span>':''}</div>`).join('')}
   ${t.photos.length?`<div class="thumbs">${t.photos.map(p=>`<img data-v src="${p}" alt="">`).join('')}</div>`:''}
@@ -3064,7 +3064,7 @@ function addPlan(d){
   modal(`<h3 class="jua">숙제 내주기</h3><p class="muted" style="font-size:14px">${UI.ws?esc(stu(UI.ws).name)+' 학생에게':UI.ps.length+'명에게 똑같이'}</p>
   <label class="lb">숙제 내용</label><input class="inp" id="adt" placeholder="예) 워크북 p.30~35 / 3과 단어 5번씩" autocomplete="off">
   <div class="tpl">${DB.TPL.map((t,i)=>`<button onclick="useTpl(${i})">${esc(t)}</button>`).join('')}</div>
-  <label class="lb">종류</label><div class="chips-sel" id="kindsel"><button class="on" onclick="setKind('hw')">📸 사진 제출 숙제</button><button onclick="setKind('voca')">✏️ 단어 시험 (자동 체크)</button></div><div id="advr" style="display:none"></div>
+  <label class="lb">종류</label><div class="chips-sel" id="kindsel"><button class="on" onclick="setKind('hw')">📸 사진 제출 숙제</button><button onclick="setKind('voca')">✏️ 단어 시험 (결과 사진 제출)</button></div><div id="advr" style="display:none"></div>
   <label class="lb">🎧 듣기 붙이기 <span class="muted" style="font-weight:400">(선택 · 여러 개 골라도 돼요 · 학생 숙제에 ▶ 재생 버튼이 생겨요)</span></label>
   <div id="adls" style="max-height:184px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:4px">${adLsOpts()}</div><button class="btn btn-ghost btn-sm" id="adls-up" style="margin-top:6px" onclick="adLsUp()">+ 새 듣기 올리기</button>
   <label class="lb">날짜 (여러 개 고를 수 있어요)</label><div class="daypick" id="dpk">${days.map(x=>`<button class="${x===d?'on':''}" onclick="togDay('${x}',this)">${WD[pd(x).getDay()]}<br>${pd(x).getDate()}</button>`).join('')}</div>
@@ -3442,7 +3442,7 @@ function rdBoard(){const L=myStudents().map(s=>({s,d:rdDue(s.id),open:rdOpen(s.i
   return `<div class="card" style="margin-top:14px"><h3 class="sec" style="margin-top:0">🔁 회독할 때가 됐어요 <span class="muted" style="font-size:13px;font-weight:400">통과한 지 ${RD_DAYS}일 넘은 단어 범위 · 한 달에 한 번 다시 돌려요</span></h3>
   ${L.map(x=>`<div class="list-row"><div style="flex:1;min-width:0"><b style="color:var(--ink);font-size:14px">${esc(x.s.name)}</b> <span class="muted" style="font-size:12.5px">${x.d.map(g=>esc(bkOf(g.b).name+' '+runL(g.b,g.rs))).join(' · ')}</span><div class="muted" style="font-size:12px">마지막 확인 ${esc(lbl(x.d.reduce((a,g)=>!a||g.old<a?g.old:a,'')))}${x.open?` · <b style="color:var(--sage-d)">회독 숙제 나감 (${esc(lbl(x.open.date))}까지)</b>`:''}</div></div>${x.open?'':`<button class="btn btn-soft btn-sm" onclick="rdAssign('${x.s.id}')">🔁 회독 숙제</button>`}<button class="btn btn-ghost btn-sm" onclick="vocaReport('${x.s.id}')">리포트</button></div>`).join('')}</div>`}
 function rdAssign(sid){const d=rdDue(sid);if(!d.length){toast('회독할 범위가 없어요');return}UI.rda={sid,d};
-  modal(`<h3 class="jua">🔁 회독 숙제 · ${esc(stu(sid).name)}</h3><p class="muted" style="font-size:13.5px;margin-top:4px">통과한 지 ${RD_DAYS}일 넘은 범위를 다시 시험 봐요. 4지선다 80점을 넘으면 자동 완료되고, 회독 수가 1 올라가요.</p>
+  modal(`<h3 class="jua">🔁 회독 숙제 · ${esc(stu(sid).name)}</h3><p class="muted" style="font-size:13.5px;margin-top:4px">통과한 지 ${RD_DAYS}일 넘은 범위를 다시 시험 봐요. 시험 결과 사진을 올리고 선생님이 확인하면 회독 수가 1 올라가요.</p>
   ${d.map((g,i)=>`<label class="list-row" style="cursor:pointer"><input type="radio" name="rdb" value="${i}" ${i?'':'checked'}><div style="flex:1"><b>${esc(rngL(g))}</b><div class="muted" style="font-size:12.5px">다시 볼 범위: ${esc(runL(g.b,g.rs))} (${g.us.length}${bUnitL(g.b)==='Day'?'Day':'개 과'}) · 마지막 확인 ${esc(lbl(g.old))}</div></div></label>`).join('')}
   <label class="lb">마감 날짜</label><input class="inp" type="date" id="rd-d" value="${addD(TODAY,2)}" min="${TODAY}">
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">취소</button><button class="btn btn-navy" onclick="rdSave()">숙제 내주기</button></div>`)}

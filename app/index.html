@@ -1683,7 +1683,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261210181000';
+const APP_VER='20261213160000';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2372,7 +2372,8 @@ function fxLsSync(){if(!ME||ME.role==='student'||ME.role==='parent')return [];DB
   (DB.FX||[]).forEach(x=>{const u=x.files&&x.files.mp3;if(!u||seen.has(u))return;seen.add(u);const o={id:'LS_'+uid(),title:(x.title||'F:OCUS')+' 듣기',gr:fxLsGr(x.gr)||'전체',url:u,at:nowStr(),by:ME.id,fx:x.id};DB.LS.push(o);add.push(o)});
   if(add.length){add.forEach(o=>notify(liveS().filter(s=>lsFor(s).some(y=>y.id===o.id)).map(s=>s.id),'🎧 새 듣기가 올라왔어요',o.title));save()}
   return add}
-const lsFor=s=>lsAll().filter(x=>!x.gr||x.gr==='전체'||String(s.grade||'').includes(x.gr)).sort((a,b)=>(a.at||'')<(b.at||'')?1:-1);
+/* 듣기는 학년 상관없이 모든 학생에게 보여요 */
+const lsFor=s=>lsAll().sort((a,b)=>(a.at||'')<(b.at||'')?1:-1);
 function lsDone(id){try{return localStorage.getItem('fw_ls_'+(ME&&ME.id)+'_'+id)==='1'}catch(e){return false}}
 function lsRows(list,staff){return list.map(x=>`<div class="clog" style="display:flex;align-items:center;gap:10px"><button class="btn ${LSP.id===x.id?'btn-navy':'btn-ghost'} btn-sm" onclick="lsPlay('${x.id}')">${LSP.id===x.id?'🔊':'▶'}</button><div style="flex:1;min-width:0"><b style="color:var(--ink)">${esc(x.title)}</b>${!staff&&lsDone(x.id)?' <span class="chip c-ok">들었어요</span>':''}<div class="muted" style="font-size:12.5px">${esc(x.gr||'전체')} · ${esc((x.at||'').slice(0,10))}${staff?' · '+esc((tch(x.by)||{}).name||''):''}</div></div>${staff?`<button class="x" style="margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer" onclick="if(this.dataset.c){lsDel('${x.id}')}else{this.dataset.c=1;this.textContent='정말 삭제?'}">삭제</button>`:''}</div>`).join('')}
 function sListen(s){const L=lsFor(s);
@@ -2671,8 +2672,9 @@ function sFocusMonth(sid,ym){const D=fmData(sid,ym);if(!D.L.length){UI.fmv=null;
 
 /* ----- 학생 앱: 성적 탭 ----- */
 /* 학생이 직접 답 입력 → 서버(fw_focus_submit)가 정답으로 채점해요. 학생 앱에는 정답이 안 내려와요 */
+/* 모든 F:OCUS 회차가 학년 상관없이 모든 학생에게 '답 입력'으로 떠요 */
 function frOpen(s){const done=new Set((DB.FR||[]).filter(r=>r.sid===s.id).map(r=>r.fx));
-  return (DB.FX||[]).filter(x=>!done.has(x.id)&&(!x.gr||x.gr==='전체'||!s.grade||x.gr.includes(s.grade)||fxLsGr(x.gr)===s.grade)).sort((a,b)=>(b.no||0)-(a.no||0))}
+  return (DB.FX||[]).filter(x=>!done.has(x.id)).sort((a,b)=>(b.no||0)-(a.no||0))}
 function friKey(id){return 'fw_fri_'+(ME&&ME.id)+'_'+id}
 function sFocusInput(id){const x=(DB.FX||[]).find(y=>y.id===id);if(!x){UI.fri=null;return null}
   if(!UI.fra||UI.fra.id!==id){let a=null;try{a=JSON.parse(store.get(friKey(id)))}catch(e){}UI.fra={id,ans:Array.isArray(a)&&a.length===45?a:Array(45).fill('')}}

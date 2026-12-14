@@ -1694,7 +1694,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214180417';
+const APP_VER='20261214180701';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3422,8 +3422,8 @@ function tStuProfile(sid){
   return `<button class="backlink" onclick="UI.pv=null;render();scrollTo(0,0)">← 학생 목록으로</button>
   <div class="ph"><div><h2 class="jua">${esc(s.name)} ${riskBadge(sid)}</h2><p>${esc(s.school)} ${esc(s.grade)} · ${esc(sLabel(s))} · <b style="color:${nc&&diffD(TODAY,nc)<=1?'var(--red)':'inherit'}">${classLabel(nc)}</b> · 코드 <span style="font-family:monospace">${esc(s.code)}</span></p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-navy" onclick="UI.rm=TODAY.slice(0,7);monthReport('${sid}')">📄 월간 리포트</button><button class="btn btn-ghost" onclick="crSet('${sid}')">🔁 누적 복습 ${((stu(sid)||{}).cr||{}).on?'ON':'설정'}</button><button class="btn btn-ghost" onclick="editStu('${sid}')">기본 정보 수정</button></div></div>
-  ${spTabs(sid,logs.length)}
-  ${UI.pt&&UI.pt!=='info'?spBody(sid,logs):`<div class="grid2">
+  ${spJump(sid,logs.length)}
+  <div id="sp-info" class="spsec"><div class="grid2">
     <div class="card"><h3 class="sec" style="margin-top:0">👤 기본 정보</h3>
       <div class="kv"><span>등록일</span><b>${esc(s.reg||'-')}</b></div>
       <div class="kv"><span>담당 선생님</span><b>${esc((tch(sTid(s))||{name:'-'}).name)}</b></div>
@@ -3439,7 +3439,7 @@ function tStuProfile(sid){
       ${n.upd?`<p class="muted" style="font-size:11.5px;margin-top:8px;text-align:right">마지막 수정 ${esc(n.upd)}</p>`:''}
     </div>
   </div>
-  ${spQuick(sid)}`}`;
+  </div>${spAll(sid,logs)}`;
 }
 function spLogs(sid,logs){return `<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 class="sec" style="margin:0">💬 상담 기록 <span class="muted" style="font-size:13px;font-weight:400">${logs.length}회 · 모든 선생님이 함께 봐요 (학생에게는 안 보여요)</span></h3><button class="btn btn-navy btn-sm" onclick="addLog('${sid}')">+ 상담 기록 쓰기</button></div>
     ${logs.length?logs.map(l=>`<div class="clog"><div class="h"><span class="chip c-todo">${esc(l.type||'상담')}</span><b>${lbl(l.date)}</b><span class="muted">${esc((tch(l.by)||{name:''}).name)}</span>${l.by===ME.id||isOwner()?`<button class="x" onclick="delLog('${sid}','${l.id}',this)">삭제</button>`:''}</div><div class="t">${esc(l.text)}</div></div>`).join(''):'<div class="empty" style="padding:22px">아직 상담 기록이 없어요. 등록 상담 내용부터 남겨 보세요.</div>'}
@@ -3447,6 +3447,18 @@ function spLogs(sid,logs){return `<div class="card" style="margin-top:16px"><div
 }
 /* ----- 학생 관리: 한 화면에서 탭으로 보기 ----- */
 const SP_TABS=[['info','👤 기본 정보'],['plan','🗓️ 플래너'],['hw','📚 숙제'],['score','📊 채점 결과'],['voca','📒 단어 리포트'],['log','💬 상담 일지']];
+/* 학생 페이지: 모든 내용을 한 페이지에 (위 버튼으로 바로 이동) */
+function spJump(sid,nl){const st=stuStats(sid),b={hw:st.miss?` <span style="color:var(--red)">밀림 ${st.miss}</span>`:'',plan:st.sub?` <span style="color:#946A0A">확인 ${st.sub}</span>`:'',log:nl?` <span class="muted">${nl}</span>`:''};
+  return `<div class="tabs2 sptabs" style="position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin:6px 0 10px;flex-wrap:wrap">${SP_TABS.map(([k,l])=>`<button onclick="const e=document.getElementById('sp-${k}');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})">${l}${b[k]||''}</button>`).join('')}</div>`}
+function spAll(sid,logs){UI.ws=sid;const sec=(k,t,h)=>`<div id="sp-${k}" class="spsec" style="margin-top:26px;scroll-margin-top:70px"><h2 class="jua" style="font-size:22px;margin:0 0 10px;padding-top:12px;border-top:2px solid var(--line,#E6E1DA)">${t}</h2>${h}</div>`;
+  let voca='<div class="empty">단어 목록을 불러오는 중이에요… 잠시 뒤 다시 눌러주세요.</div>';
+  if(wInit()){const per=UI.vrm||'all',ym=TODAY.slice(0,7),pm=ymAdd(ym,-1),ch=(x,l)=>`<button class="${per===x?'on':''}" onclick="UI.vrm='${x}';render()">${l}</button>`;
+    voca=`<style>${VR_CSS}</style><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><div class="chips-sel" style="margin:0">${ch('all','전체')}${ch(ym,'이번 달')}${ch(pm,+pm.slice(5)+'월')}</div><span style="flex:1"></span>${rdDue(sid).length&&!rdOpen(sid)?`<button class="btn btn-soft btn-sm" onclick="rdAssign('${sid}')">🔁 회독 숙제 내주기</button>`:''}<button class="btn btn-ghost btn-sm" onclick="crSet('${sid}')">🔁 누적 복습 ${((stu(sid)||{}).cr||{}).on?'ON':'설정'}</button><button class="btn btn-ghost btn-sm" onclick="vrPrint('${sid}','${per}')">🖨️ 인쇄 · PDF</button><button class="btn btn-navy btn-sm" onclick="copyText(vrMsg('${sid}','${per}'))">📋 카톡용 복사</button></div><div class="card">${vrBody(sid,per)}</div>`}
+  return sec('plan','🗓️ 플래너',spPart(sid,'plan','hist').replace('<h3 class="sec">🗓️ 주간 플랜','<h3 class="sec" style="margin-top:0">🗓️ 주간 플랜'))
+    +sec('hw','📚 숙제',spPart(sid,'tiles','plan')+spPart(sid,'hist').replace('style="margin-top:22px"','style="margin-top:18px"'))
+    +sec('score','📊 채점 결과',`${(DB.FR||[]).some(r=>r.sid===sid)?`<div style="margin-bottom:4px"><button class="btn btn-soft" onclick="UI.fmm=null;fmOpen('${sid}')">🎯 F:OCUS 월간 성적 보기</button></div>`:''}${stuResults(sid).replace('margin-top:16px','margin-top:0')}`)
+    +sec('voca','📒 단어 리포트',voca)
+    +sec('log','💬 상담 일지',spLogs(sid,logs).replace('margin-top:16px','margin-top:0'))}
 function spTabs(sid,nl){UI.pt=UI.pt||'info';const st=stuStats(sid),badge={hw:st.miss?` <span style="color:var(--red)">${st.miss}</span>`:'',plan:st.sub?` <span style="color:#946A0A">${st.sub}</span>`:'',log:nl?` <span class="muted">${nl}</span>`:''};
   return `<div class="tabs2 sptabs" style="margin:6px 0 14px;flex-wrap:wrap">${SP_TABS.map(([k,l])=>`<button class="${UI.pt===k?'on':''}" onclick="UI.pt='${k}';render()">${l}${badge[k]||''}</button>`).join('')}</div>`}
 function spPart(sid,a,b){const h=tStuPlan(sid),i=h.indexOf('<!--P:'+a+'-->');if(i<0)return '';const j=b?h.indexOf('<!--P:'+b+'-->',i):-1;return j<0?h.slice(i):h.slice(i,j)}
@@ -3628,7 +3640,7 @@ function crData(sid){const st=crSt(sid),E=Object.keys(st).filter(id=>WMAP[id]).m
   const s=stu(sid),M=rdMap(sid),bids=new Set(E.map(e=>e.x.b).concat(Object.keys(M),(s&&s.cr&&s.cr.on&&s.cr.b)||[]));
   const units=[...bids].filter(bid=>BK.find(b=>b.id===bid)).map(bid=>{const all=bUnits(bid),us=new Set(Object.keys(M[bid]||{}).map(Number));
     E.filter(e=>e.x.b===bid).forEach(e=>us.add(e.x.u));
-    if(s&&s.cr&&s.cr.on&&(s.cr.b||[]).includes(bid)){const tr=crToday(sid,bid);if(tr){const f=Math.min(crFrom(s,bid),tr.f);all.forEach(u=>{if(u>=f&&u<=tr.t)us.add(u)})}}
+    DB.R.filter(r=>r.sid===sid&&(r.cr||r.warm||r.voca)&&r.vb===bid&&r.vf!=null).forEach(r=>all.forEach(u=>{if(u>=r.vf&&u<=r.vt)us.add(u)}));
     const st2=all.filter(u=>us.has(u)).map(u=>{const L=left.filter(e=>e.x.b===bid&&e.x.u===u);return {u,n:L.length,h:L.some(e=>e.w>=3)}});
     return {b:bid,all,st:st2,ok:st2.filter(o=>!o.n).map(o=>o.u)}}).filter(B=>B.st.length);
   return {E,hard,grad,left,units}}

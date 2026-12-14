@@ -1699,7 +1699,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214181105';
+const APP_VER='20261214181151';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2387,8 +2387,8 @@ const LS_GR=['전체','고1','고2','고3','중1','중2','중3'];
 function fxLsGr(g){g=String(g||'');return /^예비고/.test(g)?'중3':g}
 function lsAll(){const seen=new Set();return (DB.LS||[]).filter(x=>!x.url||!seen.has(x.url)&&seen.add(x.url))}
 /* 선생님 앱이 열릴 때·mp3를 올릴 때, 아직 🎧 듣기에 없는 F:OCUS 듣기를 자동으로 추가 (새로 추가된 것만 알림) */
-function fxLsSync(){if(!ME||ME.role==='student'||ME.role==='parent')return [];DB.LS=DB.LS||[];const seen=new Set(DB.LS.map(x=>x.url)),add=[];
-  (DB.FX||[]).forEach(x=>{const u=x.files&&x.files.mp3;if(!u||seen.has(u))return;seen.add(u);const o={id:'LS_'+uid(),title:(x.title||'F:OCUS')+' 듣기',gr:fxLsGr(x.gr)||'전체',url:u,at:nowStr(),by:ME.id,fx:x.id};DB.LS.push(o);add.push(o)});
+function fxLsSync(){if(!ME||ME.role==='student'||ME.role==='parent')return [];fxExpire();DB.LS=DB.LS||[];const seen=new Set(DB.LS.map(x=>x.url)),add=[];
+  (DB.FX||[]).forEach(x=>{const u=x.files&&x.files.mp3;if(!u||seen.has(u)||fxOld(x))return;seen.add(u);const o={id:'LS_'+uid(),title:(x.title||'F:OCUS')+' 듣기',gr:fxLsGr(x.gr)||'전체',url:u,at:nowStr(),by:ME.id,fx:x.id};DB.LS.push(o);add.push(o)});
   if(add.length){add.forEach(o=>notify(liveS().filter(s=>lsFor(s).some(y=>y.id===o.id)).map(s=>s.id),'🎧 새 듣기가 올라왔어요',o.title));save()}
   return add}
 /* 듣기는 학년 상관없이 모든 학생에게 보여요 */
@@ -2693,7 +2693,17 @@ function sFocusMonth(sid,ym){const D=fmData(sid,ym);if(!D.L.length){UI.fmv=null;
 /* 학생이 직접 답 입력 → 서버(fw_focus_submit)가 정답으로 채점해요. 학생 앱에는 정답이 안 내려와요 */
 /* 모든 F:OCUS 회차가 학년 상관없이 모든 학생에게 '답 입력'으로 떠요 */
 function frOpen(s){const done=new Set((DB.FR||[]).filter(r=>r.sid===s.id).map(r=>r.fx));
-  return (DB.FX||[]).filter(x=>!done.has(x.id)).sort((a,b)=>(b.no||0)-(a.no||0))}
+  return (DB.FX||[]).filter(x=>!done.has(x.id)&&!fxOld(x)).sort((a,b)=>(b.no||0)-(a.no||0))}
+/* F:OCUS: 시험 날짜에서 2주가 지나면 듣기와 학생 답 입력(채점)을 자동으로 정리해요. 학생 점수 기록(FR)은 그대로 남아요 */
+const FX_KEEP=14;
+const fxOld=x=>!!x&&!!x.date&&x.date<addD(TODAY,-FX_KEEP);
+function fxExpire(){if(!ME||ME.role==='student'||ME.role==='parent')return;let ch=0,del=0;
+  (DB.FX||[]).filter(fxOld).forEach(x=>{
+    if(del>=8)return;/* 한 번에 많이 지우면 저장 안전장치에 막혀서 8개씩 나눠 지워요 */
+    const n0=(DB.LS||[]).length;DB.LS=(DB.LS||[]).filter(l=>{const hit=l.fx===x.id||(x.files&&x.files.mp3&&l.url===x.files.mp3&&/F:OCUS/.test(l.title||''));if(hit&&del<8){del++;return false}return true});if(DB.LS.length!==n0)ch=1;if(DB.LS.some(l=>l.fx===x.id))return;
+    if(x.files&&(x.files.mp3||x.files.script)){x.files=Object.assign({},x.files);delete x.files.mp3;delete x.files.script;delete x.lsrc;x.ended=TODAY;ch=1}
+    else if(!x.ended){x.ended=TODAY;ch=1}});
+  if(ch)save()}
 function friKey(id){return 'fw_fri_'+(ME&&ME.id)+'_'+id}
 function sFocusInput(id){const x=(DB.FX||[]).find(y=>y.id===id);if(!x){UI.fri=null;return null}
   if(!UI.fra||UI.fra.id!==id){let a=null;try{a=JSON.parse(store.get(friKey(id)))}catch(e){}UI.fra={id,ans:Array.isArray(a)&&a.length===45?a:Array(45).fill('')}}

@@ -1706,7 +1706,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214182834';
+const APP_VER='20261214182944';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2323,14 +2323,20 @@ function pcDays(sid){const s=stu(sid),p=lastPC(sid);let base=CARE_START;if(p&&p.
 const NAG_OFF=true; /* 수업 일지·학부모 연락 경고 끔 */
 const pcLate=sid=>!NAG_OFF&&pcDays(sid)>=14;
 function pcBadge(sid){const p=lastPC(sid),d=pcDays(sid);if(pcLate(sid))return `<span class="chip c-redo">📞 ${p?d+'일째 연락 없음':'2주째 연락 기록 없음'}</span>`;return p?`<span class="chip c-ok">📞 ${diffD(p.date,TODAY)===0?'오늘':diffD(p.date,TODAY)+'일 전'} 연락</span>`:`<span class="chip c-todo">📞 연락 기록 전</span>`}
+/* 그날 본 단어 시험 요약 (본수업 날엔 한 주치 단어 테스트) → 수업 일지에 자동으로 */
+function lgVoca(sid,date){const R=DB.R.filter(r=>r.sid===sid&&r.voca&&!r.warm&&r.date===date);if(!R.length)return '';
+  const g={};R.forEach(r=>{const k=r.title.replace('단어 · ','');(g[k]=g[k]||[]).push(r)});
+  return Object.entries(g).map(([k,L])=>{const best=L.reduce((a,r)=>(numScore(r.value)||0)>(numScore(a.value)||0)?r:a),p=numScore(best.value);
+    return `${k} ${best.value}${p!==null?` (${p}점)`:''}${L.length>1?` · ${L.length}번 응시`:''}${p!==null?(p>=80?' · 통과':' · 미달'):''}`}).join(' / ')}
 function autoLog(sid,date){
-  const vr=DB.R.filter(r=>r.sid===sid&&r.voca&&r.date===date).map(r=>r.title.replace('단어 · ','')+' '+r.value);
+  const vr=[lgVoca(sid,date)].filter(Boolean);
   const ex=DB.E.filter(e=>e.date===date&&e.res&&e.res[sid]).map(e=>e.title+' '+examScore(e,sid).pct+'점');
   const nc=(()=>{const ds=sDays(stu(sid));for(let i=1;i<=7;i++){const d=addD(date,i);if(ds.includes(pd(d).getDay()))return d}return addD(date,7)})();
   const hw=DB.tasks.filter(t=>t.sid===sid&&t.date>date&&t.date<=nc).sort((a,b)=>a.date<b.date?-1:1).map(t=>lbl(t.date)+' '+t.title);
   return {voca:vr.join(', '),exam:ex.join(', '),hw:hw.join('\n')};
 }
 function logMsg(L){
+  L=Object.assign({},L,{voca:L.voca&&L.voca.trim()?L.voca:lgVoca(L.sid,L.date)});
   const s=stu(L.sid)||{name:''},t=tch(L.by)||{name:''},line=(k,v)=>v&&v.trim()?`- ${k}: ${v.trim()}\n`:'';
   const tests=line('단어',L.voca)+line('구문',L.syntax)+line('내신',L.exam);
   if(L.att==='결석')return `[포워드 영어학원] ${s.name} 학생 결석 안내 (${lbl(L.date)})\n\n오늘 수업에 결석했어요.\n`+(L.content&&L.content.trim()?`\n📖 오늘 진행한 수업\n${L.content.trim().split('\n').map(x=>'- '+x.replace(/^[-·•]\s*/,'')).join('\n')}\n`:'')+`\n📺 수업 영상은 포워드 학습관리 앱 '오늘' 화면에 올려드릴게요.\n`+(L.hw&&L.hw.trim()?`\n📝 숙제\n${L.hw.trim().split('\n').map(x=>'- '+x.replace(/^[-·•]\s*/,'')).join('\n')}\n`:'')+(L.memo&&L.memo.trim()?`\n💬 ${L.memo.trim()}\n`:'')+`\n담당: ${t.name}${t.role==='owner'?' 원장':' 선생님'}\n문의: 053-716-0859`;
@@ -2382,7 +2388,7 @@ function careSection(sid){
   return `<div class="grid2" style="margin-bottom:16px">
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 class="sec" style="margin:0">📝 수업 일지 <span class="muted" style="font-size:12.5px;font-weight:400">${logs.length}회</span></h3><button class="btn btn-navy btn-sm" onclick="editLog('${sid}')">+ 오늘 일지 쓰기</button></div>
     ${miss.length?`<div class="warnbox">⚠️ 일지 안 쓴 수업: ${miss.map(m=>`<button onclick="editLog('${sid}',null,'${m.date}')">${lbl(m.date)}</button>`).join(' ')}</div>`:''}
-    ${logs.slice(0,4).map(l=>`<div class="clog"><div class="h"><b>${lbl(l.date)}</b><span class="muted">${esc((tch(l.by)||{}).name||'')}</span><button class="x" onclick="copyText(logMsg(DB.L.find(x=>x.id==='${l.id}')))">📋 카톡 복사</button><button class="x" style="margin-left:0" onclick="editLog('${sid}','${l.id}')">수정</button></div><div class="t" style="font-size:13.5px">${esc(l.content)}${l.voca||l.syntax||l.exam?`<div class="muted" style="font-size:12.5px;margin-top:4px">${[l.voca&&'단어 '+l.voca,l.syntax&&'구문 '+l.syntax,l.exam&&'내신 '+l.exam].filter(Boolean).map(esc).join(' · ')}</div>`:''}</div></div>`).join('')||'<div class="empty" style="padding:16px">아직 일지가 없어요</div>'}
+    ${logs.slice(0,4).map(l=>`<div class="clog"><div class="h"><b>${lbl(l.date)}</b><span class="muted">${esc((tch(l.by)||{}).name||'')}</span><button class="x" onclick="copyText(logMsg(DB.L.find(x=>x.id==='${l.id}')))">📋 카톡 복사</button><button class="x" style="margin-left:0" onclick="editLog('${sid}','${l.id}')">수정</button></div><div class="t" style="font-size:13.5px">${esc(l.content)}${(l.voca||lgVoca(sid,l.date))||l.syntax||l.exam?`<div class="muted" style="font-size:12.5px;margin-top:4px">${[(l.voca||lgVoca(sid,l.date))&&'단어 '+(l.voca||lgVoca(sid,l.date)),l.syntax&&'구문 '+l.syntax,l.exam&&'내신 '+l.exam].filter(Boolean).map(esc).join(' · ')}</div>`:''}</div></div>`).join('')||'<div class="empty" style="padding:16px">아직 일지가 없어요</div>'}
     ${logs.length?`<button class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px" onclick="UI.lm='all';logAll('${sid}')">📚 수업 일지 전체 ${logs.length}회 누적 보기 ›</button>`:''}
   </div>
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 class="sec" style="margin:0">📞 학부모 연락 ${pcBadge(sid)}</h3><button class="btn btn-navy btn-sm" onclick="addPC('${sid}')">+ 연락 기록</button></div>
@@ -2839,7 +2845,8 @@ function logAll(sid){
   let cur='';
   const rows=L.map(l=>{const m=l.date.slice(0,7),head=UI.lm==='all'&&m!==cur?`<h4 style="margin:16px 0 2px;color:var(--ink)">${mL(m)} <span class="muted" style="font-weight:400;font-size:12.5px">${all.filter(x=>x.date.startsWith(m)).length}회</span></h4>`:'';cur=m;
     const a=l.att||'출석',ac=a==='결석'?'c-redo':a==='지각'?'c-sub':'c-ok';
-    const tests=[l.voca&&'단어 '+l.voca,l.syntax&&'구문 '+l.syntax,l.exam&&'내신 '+l.exam].filter(Boolean).map(esc).join(' · ');
+    const lv=l.voca&&l.voca.trim()?l.voca:lgVoca(sid,l.date);
+    const tests=[lv&&'단어 '+lv,l.syntax&&'구문 '+l.syntax,l.exam&&'내신 '+l.exam].filter(Boolean).map(esc).join(' · ');
     return `${head}<div class="clog"><div class="h"><span class="chip ${ac}">${a}</span><b>${lbl(l.date)}</b><span class="muted">${esc((tch(l.by)||{}).name||'')}</span><button class="x" onclick="copyText(logMsg(DB.L.find(x=>x.id==='${l.id}')))">📋 카톡 복사</button><button class="x" style="margin-left:0" onclick="editLog('${sid}','${l.id}')">수정</button></div>
     <div class="t" style="font-size:13.5px">${esc(l.content||'')}${tests?`<div class="muted" style="font-size:12.5px;margin-top:4px">${tests}</div>`:''}${l.hw&&l.hw.trim()?`<div style="font-size:12.5px;margin-top:6px;color:var(--muted)">📚 숙제<br>${esc(l.hw)}</div>`:''}${l.memo&&l.memo.trim()?`<div style="font-size:12.5px;margin-top:6px;color:var(--muted)">💬 ${esc(l.memo)}</div>`:''}</div></div>`}).join('');
   modal(`<h3 class="jua">📚 ${esc(s.name)} 수업 일지 누적</h3>
@@ -4324,7 +4331,7 @@ function pLog(s){
   const ls=DB.L.filter(l=>l.sid===s.id).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at||'')<(b.at||'')?1:-1);
   const ln=v=>v&&v.trim()?v.trim().split('\n').filter(x=>x.trim()).map(x=>`<li>${esc(x.replace(/^[-·•]\s*/,''))}</li>`).join(''):'';
   return `<div class="sec-t"><h3 class="jua">📝 수업 일지</h3><span class="muted" style="font-size:13px">${ls.length}개</span></div>
-  ${ls.length?ls.map(l=>{const t=tch(l.by),att=l.att||'출석',tests=[['단어',l.voca],['구문',l.syntax],['내신',l.exam]].filter(x=>x[1]&&x[1].trim());
+  ${ls.length?ls.map(l=>{const t=tch(l.by),att=l.att||'출석',tests=[['단어',l.voca&&l.voca.trim()?l.voca:lgVoca(l.sid,l.date)],['구문',l.syntax],['내신',l.exam]].filter(x=>x[1]&&x[1].trim());
     return `<div class="card plog"><div class="plh"><b>${esc(lbl(l.date))}</b><span class="chip ${att==='결석'?'c-redo':att==='지각'?'c-sub':'c-ok'}">${att==='결석'?'❌':att==='지각'?'⏰':'✅'} ${att}</span><span class="muted" style="margin-left:auto;font-size:12.5px">${t?esc(t.name)+(t.role==='owner'?' 원장':' 선생님'):''}</span></div>
     ${ln(l.content)?`<h4>📖 오늘 수업</h4><ul>${ln(l.content)}</ul>`:''}
     ${tests.length?`<h4>✅ 테스트 결과</h4><ul>${tests.map(([k,v])=>`<li>${k}: ${esc(v.trim())}</li>`).join('')}</ul>`:''}

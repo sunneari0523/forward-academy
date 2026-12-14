@@ -1049,6 +1049,7 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 function vRange(){const a=Math.min(VS.from,VS.to),b=Math.max(VS.from,VS.to);return WORDS.filter(x=>x.u>=a&&x.u<=b)}
 function vRangeL(){const a=Math.min(VS.from,VS.to),b=Math.max(VS.from,VS.to),bk=bkOf(VS.book);return bk.name+' '+(a===b?uL(a):bk.unit==='Day'?'Day '+a+'~'+b:a+'~'+b+bk.unit)}
 function wbRec(){return DB.W.find(w=>w.id===ME.id)}
+const vOK=(sc,n)=>n-sc<=3; /* 단어 숙제 통과: 틀린 게 3개 이하 */
 function wbIds(){const r=wbRec();return r?r.ids.filter(id=>WMAP[id]):[]}
 function wbAdd(ids){if(!ids.length)return;let r=wbRec();if(!r){r={id:ME.id,sid:ME.id,ids:[]};DB.W.push(r)}const set=new Set(r.ids);let n=0;ids.forEach(i=>{if(!set.has(i)){r.ids.push(i);set.add(i);n++}});if(n)save();return n}
 function wbDel(ids){const r=wbRec();if(!r)return;const d=new Set(ids);r.ids=r.ids.filter(i=>!d.has(i));save()}
@@ -1075,7 +1076,7 @@ function vocabView(){
   const nb=wbIds().length, isS=ME.role==='student';
   const vt=isS?DB.tasks.filter(t=>t.sid===ME.id&&t.kind==='voca'&&(t.from||t.date)<=TODAY&&t.status!=='ok'):[];
   const recent=DB.R.filter(r=>r.sid===ME.id&&r.voca).slice(-5).reverse();
-  return `<div class="vhead"><div class="t">포워드 단어 · ${BK.map(b=>esc(b.name)).join(' · ')}</div><h2 class="jua">오늘의 단어</h2><p>학습하기로 외우고, 테스트로 확인해요.${isS?' 테스트에서 80점을 넘고 결과 사진을 올리면 숙제가 제출되고, 콩떡이에게 간식이 가요 🍤':''}</p></div>
+  return `<div class="vhead"><div class="t">포워드 단어 · ${BK.map(b=>esc(b.name)).join(' · ')}</div><h2 class="jua">오늘의 단어</h2><p>학습하기로 외우고, 테스트로 확인해요.${isS?' 테스트에서 틀린 게 3개 이하이고 결과 사진을 올리면 숙제가 제출되고, 콩떡이에게 간식이 가요 🍤':''}</p></div>
   ${vt.length?`<div class="task" style="border-color:var(--butter);background:var(--butter-soft);margin-bottom:12px"><b>✏️ 단어 숙제 ${vt.length}개가 있어요</b><div class="meta">${vt.slice(0,3).map(t=>esc(lbl(t.date)+' '+t.title)).join(' · ')}</div></div>`:''}${isS?rdBanner(ME):''}${isS?crCard():''}
   <div class="vbig"><button onclick="vGo('learn')"><span class="i">📖</span><b>학습하기</b><small>아는 단어 · 모르는 단어 나누고<br>모르는 단어만 집중해서 외워요</small></button>
   <button onclick="vGo('test')"><span class="i">📝</span><b>테스트</b><small>4지선다 또는<br>종이에 적는 시험</small></button></div>
@@ -1221,14 +1222,14 @@ function vTask(sid){if(UI.vRe){const r=DB.tasks.find(x=>x.id===UI.vRe&&x.sid===s
 function vrLine(r){return `${r.m==='paper'?'✍️ 종이':'🔘 4지선다'} ${r.sc}/${r.n}${r.pass?' 통과':' 미달'} · ${esc((r.at||'').slice(5))}`}
 function vReport(sc,n,title,pct,mode){
   if(ME.role!=='student')return;
-  const paper=mode==='paper',pass=pct>=80;
+  const paper=mode==='paper',pass=vOK(sc,n);
   DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+title,value:sc+'/'+n,date:TODAY,voca:1},paper?{paper:1}:{},vrCur()));
   const t=vTask(ME.id);
   if(t){
     (t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:paper?'paper':'mc',sc,n,title,pass},paper&&VS.q&&VS.q.ids?{ids:VS.q.ids.slice()}:{},vrCur()));
-    if(paper)t.note=pass?`종이 시험 ${sc}/${n} · ${title} · 시험지 사진을 올리면 제출돼요`:`종이 시험 ${sc}/${n} · 80점 미만이라 다시 도전해요 (${title})`;
+    if(paper)t.note=pass?`종이 시험 ${sc}/${n} · ${title} · 시험지 사진을 올리면 제출돼요`:`종이 시험 ${sc}/${n} · 4개 이상 틀려서 다시 도전해요 (${title})`;
     else if(pass){t.note=`4지선다 ${sc}/${n} 통과 · ${title} · 결과 화면을 찍어 올리면 제출돼요`}
-    else t.note=`4지선다 ${sc}/${n} · 80점 미만이라 다시 도전해요 (${title})`;
+    else t.note=`4지선다 ${sc}/${n} · 4개 이상 틀려서 다시 도전해요 (${title})`;
   }
   VS.q.tid=t?t.id:null;VS.q.mode=paper?'paper':'mc';
   if(pass){feedPet(ME.id,20);VS.q.passed=true}
@@ -1243,17 +1244,17 @@ function vQRes(){
   let head='';
   if(q.kind==='cls'&&!q.open)return clsLock(q);
   if(q.kind==='study')return stRes(q,sc,n,pct);
-  if(q.kind==='cr'||q.kind==='warm'){const ok=pct>=80;head=`<h2 class="jua vh">${q.kind==='warm'?'몸풀기 끝! 🙆':ok?'누적 복습 통과! 🎉':'조금만 더! 💪'}</h2><div class="vres"><div><b style="color:${ok?'var(--sage-d)':'var(--red)'}">${pct}점</b><small>${sc} / ${n}</small></div></div>
+  if(q.kind==='cr'||q.kind==='warm'){const ok=vOK(sc,n);head=`<h2 class="jua vh">${q.kind==='warm'?'몸풀기 끝! 🙆':ok?'누적 복습 통과! 🎉':'조금만 더! 💪'}</h2><div class="vres"><div><b style="color:${ok?'var(--sage-d)':'var(--red)'}">${pct}점</b><small>${sc} / ${n}</small></div></div>
     ${q.kind==='warm'?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">몸풀기 결과를 저장했어요. 이제 같은 범위로 종이 시험을 봐요 ✍️</p><button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="VS.tm='paper';vStartTest()">✍️ 종이 시험 시작하기 →</button>`
-    :`<p style="text-align:center;color:${ok?'var(--sage-d)':'var(--red)'};font-weight:700;margin:8px 0">${ok?'오늘 누적 복습 숙제 완료! 콩떡이가 간식을 받았어요 🍤':'80점을 넘으면 오늘 누적 복습 숙제가 완료돼요. 새로 섞어서 다시 도전!'}</p>${ok?'':`<button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="crStart('${q.tid}')">🔁 다시 섞어서 풀기</button>`}`}
+    :`<p style="text-align:center;color:${ok?'var(--sage-d)':'var(--red)'};font-weight:700;margin:8px 0">${ok?'오늘 누적 복습 숙제 완료! 콩떡이가 간식을 받았어요 🍤':'3개 이하로 틀리면 오늘 누적 복습 숙제가 완료돼요. 새로 섞어서 다시 도전!'}</p>${ok?'':`<button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="crStart('${q.tid}')">🔁 다시 섞어서 풀기</button>`}`}
     ${q.grad?`<p style="text-align:center;margin:4px 0;font-weight:700">🎓 오답에서 졸업한 단어 ${q.grad}개!</p>`:''}
     ${q.wrong.length?`<p class="muted" style="text-align:center;margin:6px 0 12px">틀린 단어 ${q.wrong.length}개는 누적 오답에 넣었어요. 다른 날 ${CR_GRAD}번 연속 맞히면 빠져요.</p><button class="btn btn-ghost" style="width:100%" onclick="vStartQuiz(VS.q.wrong.slice(),'unk','틀린 단어 다시 풀기')">틀린 단어만 다시 풀기</button>`:''}`}
   else if(q.kind==='split')head=`<h2 class="jua vh">스캔 완료! 🔍</h2><div class="vres"><div><b style="color:var(--sage-d)">${sc}</b><small>아는 단어</small></div><div><b style="color:var(--red)">${q.wrong.length}</b><small>모르는 단어</small></div></div><p class="muted" style="text-align:center;margin:6px 0 14px">모르는 단어 ${q.wrong.length}개를 나만의 단어장에 넣었어요.</p>
     ${q.wrong.length?`<button class="btn btn-navy" style="width:100%;padding:15px" onclick="vStartCard(VS.unk,'집중 암기',1)">STEP 2 · 집중 암기하러 가기 →</button>`:''}`;
-  else head=`<h2 class="jua vh">${pct>=80?'통과! 🎉':'조금만 더! 💪'}</h2><div class="vres"><div><b style="color:${pct>=80?'var(--sage-d)':'var(--red)'}">${pct}점</b><small>${sc} / ${n}</small></div></div>
+  else head=`<h2 class="jua vh">${vOK(sc,n)?'통과! 🎉':'조금만 더! 💪'}</h2><div class="vres"><div><b style="color:${vOK(sc,n)?'var(--sage-d)':'var(--red)'}">${pct}점</b><small>${sc} / ${n}</small></div></div>
     ${q.kind==='test'&&ME.role==='student'?(q.mode==='paper'
-      ?(q.tid&&pct<80?`<p style="text-align:center;color:var(--red);font-weight:700;margin:8px 0">80점을 넘어야 시험지를 올릴 수 있어요. 다시 도전해요! 💪</p>`:q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">점수를 단어 숙제에 저장했어요. 시험 본 종이를 찍어서 올리면 제출돼요 📸</p><button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="vPaperPhoto('${q.tid}')">📸 시험지 사진 찍어 올리기</button>`:'<p class="muted" style="text-align:center;margin:8px 0">지금 남은 단어 숙제가 없어서 점수만 기록했어요.</p>')
-      :(q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">${pct>=80?'통과! 이 결과 화면을 캡처하거나 찍어서 올리면 제출돼요 📸 · 콩떡이가 간식을 받았어요 🍤':'결과를 단어 숙제에 저장했어요. 80점 넘을 때까지 다시 도전!'}</p>${pct>=80?`<button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="vPaperPhoto('${q.tid}')">📸 결과 사진 올리기</button>`:''}`:(pct>=80?'<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">콩떡이가 간식을 받았어요 🍤</p>':''))):''}
+      ?(q.tid&&!vOK(sc,n)?`<p style="text-align:center;color:var(--red);font-weight:700;margin:8px 0">4개 이상 틀려서 제출할 수 없어요. 결과는 저장했어요. 다시 도전해요! 💪</p>`:q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">점수를 단어 숙제에 저장했어요. 시험 본 종이를 찍어서 올리면 제출돼요 📸</p><button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="vPaperPhoto('${q.tid}')">📸 시험지 사진 찍어 올리기</button>`:'<p class="muted" style="text-align:center;margin:8px 0">지금 남은 단어 숙제가 없어서 점수만 기록했어요.</p>')
+      :(q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">${vOK(sc,n)?'통과! 이 결과 화면을 캡처하거나 찍어서 올리면 제출돼요 📸 · 콩떡이가 간식을 받았어요 🍤':'결과를 단어 숙제에 저장했어요. 4개 이상 틀려서 제출할 수 없어요. 3개 이하로 틀릴 때까지 다시 도전!'}</p>${vOK(sc,n)?`<button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="vPaperPhoto('${q.tid}')">📸 결과 사진 올리기</button>`:''}`:(vOK(sc,n)?'<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">콩떡이가 간식을 받았어요 🍤</p>':''))):''}
     ${q.wrong.length?`<p class="muted" style="text-align:center;margin:6px 0 12px">틀린 단어 ${q.wrong.length}개는 나만의 단어장에 저장했어요.</p>`:''}
     ${q.kind==='unk'&&q.right.length?`<button class="btn btn-soft" style="width:100%;margin-bottom:8px" onclick="wbDel(VS.q.right);VS.unk=(VS.unk||[]).filter(i=>!VS.q.right.includes(i));toast('맞힌 ${q.right.length}단어를 단어장에서 뺐어요');this.disabled=true">✓ 맞힌 단어 ${q.right.length}개 단어장에서 빼기</button>`:''}
     ${q.wrong.length?`<button class="btn btn-navy" style="width:100%" onclick="vStartQuiz(VS.q.wrong.slice(),'${q.kind==='test'||q.kind==='cls'?'unk':q.kind}','틀린 단어 다시 풀기')">틀린 단어만 다시 풀기</button>`:''}`;
@@ -1322,7 +1323,7 @@ function vPaperDone(){
   if(isNaN(sc)){toast('맞은 개수를 넣어주세요');return}
   const pct=Math.round(sc/n*100);
   VS.q={ids:p.ids,kind:'test',title:p.title,right:p.ids.slice(0,sc),wrong:[],i:n};
-  if(p.cls){VS.q.kind='cls';VS.q.open=true;if(ME.role==='student'){DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+p.title,value:sc+'/'+n,date:TODAY,voca:1,cls:1,paper:1,ids:p.ids.slice()},vrCur()));const t=vTask(ME.id);if(t)(t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:'paper',cls:1,sc,n,title:p.title,pass:pct>=80,ids:p.ids.slice()},vrCur()));save();notify([sTid(stu(ME.id))],'🏫 본수업 종이 시험 채점',stu(ME.id).name+' · '+p.title+' · '+sc+'/'+n)}vGo('qres');return}
+  if(p.cls){VS.q.kind='cls';VS.q.open=true;if(ME.role==='student'){DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+p.title,value:sc+'/'+n,date:TODAY,voca:1,cls:1,paper:1,ids:p.ids.slice()},vrCur()));const t=vTask(ME.id);if(t)(t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:'paper',cls:1,sc,n,title:p.title,pass:vOK(sc,n),ids:p.ids.slice()},vrCur()));save();notify([sTid(stu(ME.id))],'🏫 본수업 종이 시험 채점',stu(ME.id).name+' · '+p.title+' · '+sc+'/'+n)}vGo('qres');return}
   vReport(sc,n,p.title,pct,'paper');vGo('qres');
 }
 
@@ -1334,10 +1335,10 @@ function processEvents(){
     e.done=1;
     if(e.t==='voca'&&e.sid&&stu(e.sid)){
       const t=vTask(e.sid);
-      if(t){(t.vr=t.vr||[]).push({at:nowStr(),m:'mc',sc:e.score,n:e.n,title:e.title,pass:e.pct>=80});
-        if(e.pct>=80){t.note=`4지선다 ${e.score}/${e.n} 통과 · ${e.title} · 결과 화면을 찍어 올리면 제출돼요`}
-        else t.note=`4지선다 ${e.score}/${e.n} · 80점 미만이라 다시 도전해요 (${e.title})`}
-      if(e.pct>=80){const r=feedPet(e.sid,20);if(ME&&ME.id===e.sid)got={r,e}}
+      if(t){(t.vr=t.vr||[]).push({at:nowStr(),m:'mc',sc:e.score,n:e.n,title:e.title,pass:vOK(e.score,e.n)});
+        if(vOK(e.score,e.n)){t.note=`4지선다 ${e.score}/${e.n} 통과 · ${e.title} · 결과 화면을 찍어 올리면 제출돼요`}
+        else t.note=`4지선다 ${e.score}/${e.n} · 4개 이상 틀려서 다시 도전해요 (${e.title})`}
+      if(vOK(e.score,e.n)){const r=feedPet(e.sid,20);if(ME&&ME.id===e.sid)got={r,e}}
       DB.R.push({id:uid(),sid:e.sid,title:'단어 · '+e.title,value:e.score+'/'+e.n,date:TODAY,voca:1});
     }
   });
@@ -1966,7 +1967,7 @@ function taskCard(t){
   <div class="acts">${acts}</div></div>`;
 }
 function submitHW(id){
-  {const t0=DB.tasks.find(x=>x.id===id);if(t0&&t0.kind==='voca'&&ME.role==='student'&&t0.status!=='sub'&&t0.status!=='ok'&&!(t0.vr||[]).some(v=>v.pass)){toast('먼저 단어 시험을 보고 80점을 넘어야 사진을 올릴 수 있어요 ✏️');return}}
+  {const t0=DB.tasks.find(x=>x.id===id);if(t0&&t0.kind==='voca'&&ME.role==='student'&&t0.status!=='sub'&&t0.status!=='ok'&&!(t0.vr||[]).some(v=>v.n&&vOK(v.sc,v.n))){toast('먼저 단어 시험을 보고 틀린 게 3개 이하여야 사진을 올릴 수 있어요 ✏️');return}}
   pickFiles(imgs=>{
     if(!imgs.length)return;
     UI.up={id,imgs};
@@ -3154,7 +3155,7 @@ function tStuPlan(sid){
 function openTask(id){
   const t=DB.tasks.find(x=>x.id===id);if(!t)return;const s=stu(t.sid);
   modal(`<h3 class="jua">${t.kind==='voca'?'✏️ ':''}${esc(t.title)}</h3><p class="muted" style="font-size:14px;margin-top:2px">${esc(s.name)} · ${lbl(t.date)} 숙제 · <span class="chip ${STAT[t.status][1]}">${STAT[t.status][0]}</span>${t.subAt?' · 제출 '+esc(t.subAt.slice(5)):''}</p>
-  ${t.photos.length?`<div class="hwimgs" style="margin-top:12px">${t.photos.map(p=>`<img data-v src="${p}">`).join('')}</div>`:`<p class="muted" style="font-size:13.5px;margin-top:12px">${t.kind==='voca'?'4지선다는 80점 이상이면 자동으로 완료되고, 종이 시험은 80점 이상일 때만 학생이 시험지 사진을 올릴 수 있어요. 올리면 확인 대기로 와요.':'아직 올린 사진이 없어요.'}</p>`}
+  ${t.photos.length?`<div class="hwimgs" style="margin-top:12px">${t.photos.map(p=>`<img data-v src="${p}">`).join('')}</div>`:`<p class="muted" style="font-size:13.5px;margin-top:12px">${t.kind==='voca'?'4지선다·종이 시험 모두 틀린 게 3개 이하일 때만 학생이 시험지 사진을 올릴 수 있어요. 올리면 확인 대기로 와요.':'아직 올린 사진이 없어요.'}</p>`}
   ${(t.vr||[]).length?`<div style="background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:10px;line-height:1.7"><b>✏️ 시험 기록 ${t.vr.length}번</b><br>${t.vr.map(vrLine).join('<br>')}</div>`:''}
   ${t.kind==='voca'?vrKeyHTML(t,true):''}
   ${taskLs(t).map(l=>`<div style="background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:10px">🎧 ${esc(l.title)}<audio controls preload="none" src="${esc(l.url)}" style="width:100%;margin-top:6px"></audio></div>`).join('')}
@@ -3672,10 +3673,10 @@ function crEnsure(sid){const s=stu(sid);if(!s||!s.cr||!s.cr.on||!(s.cr.b||[]).le
 function crStart(tid){const t=DB.tasks.find(x=>x.id===tid);if(!t)return;const b=crBuild(ME.id,t.vb);
   if(!b||!b.ids.length){toast('누적 복습할 단어가 아직 없어요');return}
   UI.st='voca';UI.vRe=null;const st=crSt(ME.id);vStartQuiz(b.ids,'cr',bkOf(b.b).name+' '+spanL(b.b,b.f,b.t)+' 누적 복습');VS.q.tid=t.id;VS.q.cri=b;VS.q.tp=b.ids.filter(id=>st[id]&&st[id][0]>=2&&!st[id][2]);if(VS.q.tp.length)render()}
-function crReport(q,sc,n,pct){if(ME.role!=='student')return;const t=DB.tasks.find(x=>x.id===q.tid),pass=pct>=80;
+function crReport(q,sc,n,pct){if(ME.role!=='student')return;const t=DB.tasks.find(x=>x.id===q.tid),pass=vOK(sc,n);
   DB.R.push({id:uid(),sid:ME.id,title:'단어 · '+q.title,value:sc+'/'+n,date:TODAY,voca:1,cr:1,vb:t?t.vb:q.cri.b,vf:q.cri.f,vt:q.cri.t});
   if(t){(t.vr=t.vr||[]).push({at:nowStr(),m:'mc',sc,n,title:q.title,pass,vb:t.vb,vf:t.vf,vt:t.vt});
-    if(t.status!=='ok'){if(pass){t.status='ok';t.subAt=nowStr();t.note=`누적 복습 ${sc}/${n} 통과 ✅`;feedPet(ME.id,20);q.passed=true}else t.note=`누적 복습 ${sc}/${n} · 80점 넘을 때까지 다시 도전해요`}}
+    if(t.status!=='ok'){if(pass){t.status='ok';t.subAt=nowStr();t.note=`누적 복습 ${sc}/${n} 통과 ✅`;feedPet(ME.id,20);q.passed=true}else t.note=`누적 복습 ${sc}/${n} · 4개 이상 틀려서 다시 도전해요`}}
   save()}
 /* 학생 단어 화면: 오늘의 누적 복습 */
 function crCard(){if(!ME||ME.role!=='student')return '';const s=stu(ME.id);if(!s||!s.cr||!s.cr.on)return '';
@@ -3683,7 +3684,7 @@ function crCard(){if(!ME||ME.role!=='student')return '';const s=stu(ME.id);if(!s
   if(!ts.length)return `<div class="task" style="border-color:var(--sage);background:var(--sage-soft);margin-bottom:12px"><b style="color:var(--sage-d)">🔁 누적 복습</b><div class="meta">선생님이 단어 숙제 범위를 넣으면 매일 누적 복습이 시작돼요</div></div>`;
   return ts.map(t=>{const b=crBuild(ME.id,t.vb),ok=t.status==='ok';
     return `<div class="task" style="border-color:var(--sage);background:var(--sage-soft);margin-bottom:12px"><b style="color:var(--sage-d)">${ok?'✅':'🔁'} 오늘의 누적 복습 · ${esc(bkOf(t.vb).name)} ${esc(b?spanL(t.vb,b.f,b.t):'')}</b>
-    <div class="meta">${b?`오늘 범위 ${b.nt} + 누적 오답 ${b.nw}${b.wAll>b.nw?` (전체 ${b.wAll}개 중 랜덤)`:''} + 지난 범위 랜덤 ${b.np} = <b>${b.ids.length}문제</b> · 4지선다 80점 넘으면 통과`:''}</div>
+    <div class="meta">${b?`오늘 범위 ${b.nt} + 누적 오답 ${b.nw}${b.wAll>b.nw?` (전체 ${b.wAll}개 중 랜덤)`:''} + 지난 범위 랜덤 ${b.np} = <b>${b.ids.length}문제</b> · 4지선다 3개 이하로 틀리면 통과`:''}</div>
     <div class="meta">🎯 남은 오답 ${left}개 · 🎓 졸업한 단어 ${gr}개 <span class="muted">(다른 날 ${CR_GRAD}번 연속 맞히면 졸업)</span></div>
     <div class="acts"><button class="btn ${ok?'btn-ghost':'btn-navy'} btn-sm" onclick="crStart('${t.id}')">${ok?'한 번 더 풀기':'누적 복습 시작 →'}</button></div></div>`}).join('')}
 
@@ -3812,9 +3813,9 @@ function newsPop(){if(!ME||ME.role!=='student')return false;let off='',ss='';try
   <div style="max-height:56vh;overflow:auto;padding-right:4px">
   ${it('✅','오늘 할 일 순서','오늘 화면 맨 위에 해야 할 순서가 나와요. <b>지금 하기 →</b> 버튼만 따라가면 돼요.')}
   ${it('📖','단어 학습 루틴','STEP 1: 타이머 동안 책에 모르는 단어 체크 + 읽고 쓰기 (<b>앱을 나가면 타이머가 멈춰요</b>, 모르는 단어를 1개 이상 체크해야 넘어가요)<br>STEP 2: 4지선다를 <b>다 맞힐 때까지</b> 틀린 단어만 다시 풀어요.')}
-  ${it('🔁','누적 복습','매일 <b>오늘 범위 + 틀렸던 단어 + 지난 범위</b>가 섞여서 나와요. 80점 넘으면 완료! 틀린 단어는 <b>다른 날 3번 연속</b> 맞혀야 오답에서 빠져요.')}
+  ${it('🔁','누적 복습','매일 <b>오늘 범위 + 틀렸던 단어 + 지난 범위</b>가 섞여서 나와요. 3개 이하로 틀리면 완료! (4개 이상 틀리면 결과만 남고 다시 풀어요) 틀린 단어는 <b>다른 날 3번 연속</b> 맞혀야 오답에서 빠져요.')}
   ${it('✍️','쓰기 문제','2번 이상 틀린 단어는 뜻을 보고 <b>영어 철자를 직접 써요</b>.')}
-  ${it('📸','종이 시험 · 사진 제출','숙제 범위로 종이 시험을 볼 땐 <b>4지선다 몸풀기</b>를 먼저 풀어요. 사진은 <b>80점을 넘은 다음에만</b> 올릴 수 있어요. 선생님이 시험지 사진과 정답을 하나하나 대조해요 👀')}
+  ${it('📸','종이 시험 · 사진 제출','숙제 범위로 종이 시험을 볼 땐 <b>4지선다 몸풀기</b>를 먼저 풀어요. 사진은 <b>틀린 게 3개 이하일 때만</b> 올릴 수 있어요. 선생님이 시험지 사진과 정답을 하나하나 대조해요 👀')}
   ${it('🏫','본수업 시험','학원에서 보는 진짜 시험이에요. 시험 중엔 정답이 안 보이고, <b>선생님 비밀번호</b>로만 결과를 열 수 있어요.')}
   ${it('🔔','알림','<b>오후 4시 · 밤 8시</b>에 오늘 단어가 남아 있으면 알림이 와요. 아직 안 켰다면 위의 <b>🔔 알림 켜기</b>를 눌러주세요!')}
   </div>
@@ -3996,7 +3997,7 @@ function bulkRep(){const L=liveS().filter(s=>(UI.pf==='all'||(UI.pf==='risk'?ris
 const CLS_PW='9162';
 function clsReport(q,sc,n,pct){if(!ME||ME.role!=='student')return;
   DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+q.title,value:sc+'/'+n,date:TODAY,voca:1,cls:1,wrong:q.wrong.slice()},vrCur()));
-  const t=vTask(ME.id);if(t)(t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:'cls',sc,n,title:q.title,pass:pct>=80},vrCur()));
+  const t=vTask(ME.id);if(t)(t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:'cls',sc,n,title:q.title,pass:vOK(sc,n)},vrCur()));
   save();notify([sTid(stu(ME.id))],'🏫 본수업 단어 시험 제출',stu(ME.id).name+' · '+q.title+' · '+sc+'/'+n)}
 function clsLock(q){return `<div class="card" style="text-align:center;padding:28px 18px;margin-top:20px"><div style="font-size:46px">🏫</div><h2 class="jua" style="margin:6px 0">시험 끝! 수고했어요</h2>
   <p style="font-size:15px;line-height:1.7;margin:0 0 14px">${q.ids.length}문제 답안을 저장했어요.<br><b>선생님께 보여드리면</b> 비밀번호로 결과를 열어 주세요.</p>
@@ -4007,9 +4008,9 @@ function clsOpen(){const e=$('#cls-pw');if(!e||e.value!==CLS_PW){toast('비밀�
 /* ----- 쌤: 종이 시험 점수 고치기 ----- */
 function vrFix(tid){const t=DB.tasks.find(x=>x.id===tid);if(!t)return;const v=(t.vr||[]).slice().reverse().find(x=>x.m==='paper'&&x.ids&&x.ids.length);if(!v)return;
   const e=$('#vf-'+tid),sc=Math.max(0,Math.min(v.n,parseInt(e&&e.value,10)));if(isNaN(sc)){toast('맞은 개수를 넣어주세요');return}
-  const old=v.sc;v.sc=sc;v.pass=sc/v.n>=.8;v.fix=ME.id;
+  const old=v.sc;v.sc=sc;v.pass=vOK(sc,v.n);v.fix=ME.id;
   const r=DB.R.find(x=>x.sid===t.sid&&x.voca&&x.paper&&x.date===(v.at||'').slice(0,10)&&x.value===old+'/'+v.n);if(r)r.value=sc+'/'+v.n;
-  t.note=`종이 시험 ${sc}/${v.n} (선생님 확인 · 학생 입력 ${old})`;save();render();toast(v.pass?`점수를 ${sc}/${v.n}로 고쳤어요`:`${sc}/${v.n} · 80점 미만이에요. 필요하면 ↩ 다시 제출을 눌러주세요`)}
+  t.note=`종이 시험 ${sc}/${v.n} (선생님 확인 · 학생 입력 ${old})`;save();render();toast(v.pass?`점수를 ${sc}/${v.n}로 고쳤어요`:`${sc}/${v.n} · 4개 이상 틀렸어요. 필요하면 ↩ 다시 제출을 눌러주세요`)}
 
 /* ----- 숙제 내주기: 단어 시험 범위 ----- */
 function adVrHTML(){if(!wInit())return '<div class="muted" style="font-size:13px;margin-top:8px">단어 목록을 불러오는 중이에요</div>';

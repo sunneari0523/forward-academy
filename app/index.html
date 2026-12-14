@@ -3585,7 +3585,7 @@ function trendChart(sid,nv){
 /* =========================================================
    📒 단어 리포트 · 🔁 회독 알림
    - 숙제 범위(어디서~어디까지) · 응시 횟수 · 최고점 · 통과
-   - 회독: 과(Day)마다 80점↑로 통과한 날 수 (같은 날 여러 번은 1번)
+   - 회독: 과(Day)마다 3개 이하로 틀려 통과한 날 수 (같은 날 여러 번은 1번)
    - 통과한 지 30일 넘은 범위는 "회독할 때"로 알려요
    ========================================================= */
 const RD_DAYS=30;
@@ -3607,7 +3607,7 @@ function uRuns(us,all){const ix=new Map(all.map((u,i)=>[u,i])),out=[];us.slice()
 const runL=(bid,rs)=>rs.map(([a,b])=>spanL(bid,a,b)).join(', ');
 const vrCur=()=>({vb:VS.book,vf:Math.min(VS.from,VS.to),vt:Math.max(VS.from,VS.to)});
 function rdMap(sid){const M={};if(!wInit())return M;
-  DB.R.filter(r=>r.sid===sid&&r.voca&&!r.cr&&!r.warm&&!r.study).forEach(r=>{const p=numScore(r.value);if(p===null||p<80)return;const g=rRange(r);if(!g)return;
+  DB.R.filter(r=>r.sid===sid&&r.voca&&!r.cr&&!r.warm&&!r.study).forEach(r=>{const mv=String(r.value||'').match(/^(\d+)\s*\/\s*(\d+)$/);if(mv?!vOK(+mv[1],+mv[2]):(numScore(r.value)===null||numScore(r.value)<80))return;const g=rRange(r);if(!g)return;
     const us=bUnits(g.b);if(!us.length)return;const m=M[g.b]=M[g.b]||{};
     us.filter(u=>u>=g.f&&u<=g.t).forEach(u=>{const o=m[u]=m[u]||{days:new Set(),last:''};o.days.add(r.date);if(r.date>o.last)o.last=r.date})});
   return M}
@@ -3835,13 +3835,13 @@ function vocaGo(tid){const t=DB.tasks.find(x=>x.id===tid);if(!t)return;if(t.cr)r
    목표: 학생(S).vg = {b:단어장, f:시작 과, t:목표 과, st:시작일, due:목표일}
    ========================================================= */
 const ymd=d=>{const x=pd(d);return (x.getMonth()+1)+'월 '+x.getDate()+'일'};
-/* 끝낸 과: 80점 넘게 통과한 시험 범위 + 완료(확인)된 단어 숙제 범위 + 끝낸 학습 루틴 */
+/* 끝낸 과: 3개 이하로 틀려 통과한 시험 범위 + 완료(확인)된 단어 숙제 범위 + 끝낸 학습 루틴 */
 function vgDone(sid,bid){const M=rdMap(sid),us=new Set(Object.keys(M[bid]||{}).map(Number)),first={};Object.keys(M[bid]||{}).forEach(u=>{first[u]=[...M[bid][u].days].sort()[0]});
   DB.tasks.forEach(t=>{if(t.sid!==sid||t.kind!=='voca'||t.cr||t.status!=='ok')return;const g=tRange(t);if(!g||g.b!==bid)return;const d=(t.subAt||t.date).slice(0,10);bUnits(bid).forEach(u=>{if(u>=g.f&&u<=g.t){us.add(u);if(!first[u]||d<first[u])first[u]=d}})});
   return {us,first}}
 function vgData(sid){const s=stu(sid),g=s&&s.vg;if(!g||!wInit()||!BK.find(b=>b.id===g.b))return null;
   const R=g.r||1,all=bUnits(g.b).filter(u=>u>=g.f&&u<=g.t),M=rdMap(sid)[g.b]||{},D=vgDone(sid,g.b);
-  /* 과마다 회독 수 = 80점 넘게 통과한 날 수 (완료 숙제만 있으면 1) */
+  /* 과마다 회독 수 = 3개 이하로 틀려 통과한 날 수 (완료 숙제만 있으면 1) */
   const cnt=u=>Math.max(M[u]?M[u].days.size:0,D.us.has(u)?1:0),cntB=u=>Math.max(M[u]?[...M[u].days].filter(d=>d<g.st).length:0);
   const tot=all.length*R,prog=all.reduce((a,u)=>a+Math.min(R,cnt(u)),0),before=all.reduce((a,u)=>a+Math.min(R,cntB(u)),0);
   const pct=tot?Math.round(prog/tot*100):0;
@@ -3895,7 +3895,7 @@ function vgSetR(){const x=UI.vgs,s=stu(x.sid),us=bUnits(x.b);if(!us.includes(x.f
   <label class="lb">범위</label><div class="vrange" style="margin-top:0"><select onchange="UI.vgs.f=+this.value;vgSetR()">${o(x.f)}</select><span>~</span><select onchange="UI.vgs.t=+this.value;vgSetR()">${o(x.t)}</select><span class="muted">${n}${bUnitL(x.b)==='Day'?'Day':'개 과'}</span></div>
   <label class="lb">기간</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="inp" type="date" value="${x.st}" style="max-width:170px" onchange="UI.vgs.st=this.value;vgSetR()"><span>~</span><input class="inp" type="date" value="${x.due}" style="max-width:170px" onchange="UI.vgs.due=this.value;vgSetR()"></div>
   <label class="lb">목표 회독 수 <span class="muted" style="font-weight:400">(이 범위를 몇 번 반복해서 통과할지)</span></label><div class="chips-sel">${[1,2,3,4,5].map(k=>`<button class="${x.r===k?'on':''}" onclick="UI.vgs.r=${k};vgSetR()">${k}회독</button>`).join('')}</div>
-  <p class="muted" style="font-size:12.5px;margin:6px 0 0">80점 넘게 통과한 날마다 1회독으로 세요 (같은 날 여러 번은 1번)</p>
+  <p class="muted" style="font-size:12.5px;margin:6px 0 0">3개 이하로 틀려 통과한 날마다 1회독으로 세요 (같은 날 여러 번은 1번)</p>
   <div class="btns">${s.vg?`<button class="btn btn-ghost" onclick="delete stu('${x.sid}').vg;save();closeModal();render()">목표 지우기</button>`:''}<button class="btn btn-ghost" onclick="closeModal()">취소</button><button class="btn btn-navy" onclick="vgSave()">저장</button></div>`)}
 function vgSave(){const x=UI.vgs;if(x.due<=x.st){toast('목표 날짜가 시작 날짜보다 뒤여야 해요');return}if(x.t<x.f){toast('범위를 확인해 주세요');return}
   stu(x.sid).vg={b:x.b,f:x.f,t:x.t,r:x.r||1,st:x.st,due:x.due};save();closeModal();render();toast('🎯 목표를 저장했어요')}
@@ -4057,7 +4057,7 @@ function vrBody(sid,per){const s=stu(sid),D=vrData(sid,per),rows=D.tasks.map(vrR
   <div class="vr-g"><div><small>단어 숙제</small><b>${D.past.length?D.done+' / '+D.past.length:'-'}</b><em>${D.past.length?Math.round(D.done/D.past.length*100)+'% 완료':'기록 없음'}</em></div><div><small>단어 시험</small><b>${D.n?D.n+'회':'-'}</b><em>${D.n?'평균 '+D.avg+'점':'기록 없음'}</em></div><div><small>통과 (80점↑)</small><b>${D.n?D.pass+'회':'-'}</b><em>${D.n?'통과율 '+Math.round(D.pass/D.n*100)+'%':''}</em></div><div><small>헷갈리는 단어</small><b>${D.wr.length}</b><em>나만의 단어장</em></div></div>
   ${vgHtml(sid)}
   <h4>📋 숙제 범위 · 결과</h4>${rows.length?`<table class="vr-t"><tr><th>날짜</th><th>범위</th><th>응시</th><th>최고점</th><th>결과</th></tr>${rows.map(r=>`<tr><td style="white-space:nowrap">${esc(lbl(r.d))}</td><td class="l">${r.rd?'🔁 ':''}${esc(r.rng||r.title)}${r.rng&&!r.rd&&r.title.indexOf(r.rng)<0?`<br><small style="color:#889">${esc(r.title)}</small>`:''}</td><td>${r.n?r.n+'번':'-'}</td><td>${esc(r.best)}</td><td><b style="color:${r.st[1]}">${r.st[0]}</b>${r.tries?`<br><small style="color:#889">${r.tries}번 만에</small>`:''}</td></tr>`).join('')}</table>`:'<p class="vr-p">이 기간에 낸 단어 숙제가 없어요</p>'}
-  <h4>🔁 회독 현황 <span style="font-weight:400;font-size:12px;color:#889">(누적 · 80점 넘게 통과한 날 수)</span></h4>
+  <h4>🔁 회독 현황 <span style="font-weight:400;font-size:12px;color:#889">(누적 · 3개 이하로 틀려 통과한 날 수)</span></h4>
   ${D.books.length?D.books.map(B=>`<div style="margin-bottom:10px"><b style="font-size:13.5px">${esc(bkOf(B.b).name)}</b> <span style="font-size:12.5px;color:#667">1회독 ${esc(lvL(B,0))} · 2회독 ${esc(lvL(B,1))} · 3회독↑ ${esc(lvL(B,2))}</span>
     <div class="vr-u">${B.all.map(u=>{const c=B.cnt(u);return `<i class="${c>=3?'c3':c?'c'+c:''}" title="${esc(uL(u,B.b))} · ${c}회독${B.m[u]?' · 마지막 '+B.m[u].last:''}">${u}</i>`}).join('')}</div></div>`).join('')+`<div class="vr-lg"><span><i style="background:#EEF0F2"></i>아직</span><span><i style="background:#D4E6D7"></i>1회독</span><span><i style="background:#8FB39A"></i>2회독</span><span><i style="background:#4F7A5A"></i>3회독↑</span></div>`:'<p class="vr-p">아직 통과한 단어 시험이 없어요</p>'}
   ${D.due.length?`<p class="vr-p vr-due" style="margin-top:8px">⏰ <b>회독할 때예요</b> — ${D.due.map(g=>esc(bkOf(g.b).name+' '+runL(g.b,g.rs))+' (마지막 확인 '+esc(lbl(g.old))+')').join(' · ')}</p>`:''}

@@ -690,6 +690,8 @@ html.xmas #xsanta:hover{animation-play-state:paused}
 .fortune .meta{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
 .fortune .meta span{background:var(--sage-soft);color:var(--sage-d);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700}
 .fortune .stars{color:#E2B04A;font-size:20px;letter-spacing:2px}
+
+.ststeps{display:flex;gap:6px;margin:0 0 12px}.ststeps b{flex:1;text-align:center;font-size:12.5px;padding:8px 6px;border-radius:10px;background:var(--bg);color:var(--muted,#8a8)}.ststeps b.on{background:var(--navy);color:#fff}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#D68FA5"><meta name="apple-mobile-web-app-title" content="포워드">
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){var w=r.active||r.waiting||r.installing;if(!(w&&/push-sw\.js/.test(w.scriptURL)))r.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}</script>
@@ -1060,6 +1062,7 @@ function vocabView(){
   if(v==='card')return vCard();
   if(v==='book')return vBook();
   if(v==='paper')return vPaper();
+  if(v==='study')return vStudy();
   if(v==='learn')return vLearnHome();
   if(v==='test')return vTestHome();
   const nb=wbIds().length, isS=ME.role==='student';
@@ -1172,7 +1175,7 @@ function vChoices(x){const pool=shuf(bkOf(x.b).words.filter(y=>y.m!==x.m&&Math.a
 function vStartQuiz(ids,kind,title){if(!ids.length){toast('단어가 없어요');return}VS.q={ids,kind,title,i:0,right:[],wrong:[],ans:null,ch:vChoices(WMAP[ids[0]])};vGo('quiz')}
 function vQuiz(){
   const q=VS.q,x=WMAP[q.ids[q.i]],n=q.ids.length;
-  return `<div class="vqtop"><button class="backlink" onclick="if(confirmLeave())vGo('${q.kind==='test'||q.kind==='warm'?'test':q.kind==='cr'?'home':'learn'}')">✕ 그만하기</button><span class="muted">${q.i+1} / ${n}</span></div>
+  return `<div class="vqtop"><button class="backlink" onclick="if(confirmLeave())vGo('${q.kind==='test'||q.kind==='warm'?'test':q.kind==='cr'||q.kind==='study'?'home':'learn'}')">✕ 그만하기</button><span class="muted">${q.i+1} / ${n}</span></div>
   <div class="prog" style="margin-bottom:14px"><i style="width:${q.i/n*100}%"></i></div>
   ${qTimed(q)?(q.ans===null?(qtArm(q),`<div class="qt"><div class="qt-bar"><i id="qt-bar"></i></div><b id="qt-s">4</b></div>`):(q.to?'<div class="qt"><b style="color:var(--red,#d06060)">⏰ 시간 초과!</b></div>':'')):''}
   <div class="vq"><div class="u">${esc(bkOf(x.b).name)} · ${uL(x.u,x.b)}</div><div class="w">${esc(x.w)}</div><button class="say" onclick="vSay('${esc(x.w).replace(/'/g,"\\'")}')">🔊</button></div>
@@ -1192,8 +1195,9 @@ function vNext(){const q=VS.q;q.i++;q.ans=null;q.ok=false;q.to=false;if(q.i>=q.i
 function vFinish(){
   const q=VS.q,n=q.ids.length,sc=q.right.length,pct=Math.round(sc/n*100);
   q.added=wbAdd(q.wrong)||0;
-  if(q.kind!=='split')q.grad=crTrack(q.right,q.wrong);
+  if(q.kind!=='split'&&!(q.kind==='study'&&VS.sd&&VS.sd.round>1))q.grad=crTrack(q.right,q.wrong);
   if(q.kind==='cr')crReport(q,sc,n,pct);
+  if(q.kind==='study')stRound(q);
   if(q.kind==='warm')warmReport(q,sc,n);
   if(q.kind==='split'){VS.unk=q.wrong.slice();VS.unkR=vRangeL()}
   if(q.kind==='test')vReport(sc,n,q.title,pct);
@@ -1224,6 +1228,7 @@ function vQRes(){
   const wl=q.wrong.map(id=>WMAP[id]);
   const back=q.kind==='test'||q.kind==='warm'?'test':q.kind==='cr'?'home':'learn';
   let head='';
+  if(q.kind==='study')return stRes(q,sc,n,pct);
   if(q.kind==='cr'||q.kind==='warm'){const ok=pct>=80;head=`<h2 class="jua vh">${q.kind==='warm'?'몸풀기 끝! 🙆':ok?'누적 복습 통과! 🎉':'조금만 더! 💪'}</h2><div class="vres"><div><b style="color:${ok?'var(--sage-d)':'var(--red)'}">${pct}점</b><small>${sc} / ${n}</small></div></div>
     ${q.kind==='warm'?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">몸풀기 결과를 저장했어요. 이제 같은 범위로 종이 시험을 봐요 ✍️</p><button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="VS.tm='paper';vStartTest()">✍️ 종이 시험 시작하기 →</button>`
     :`<p style="text-align:center;color:${ok?'var(--sage-d)':'var(--red)'};font-weight:700;margin:8px 0">${ok?'오늘 누적 복습 숙제 완료! 콩떡이가 간식을 받았어요 🍤':'80점을 넘으면 오늘 누적 복습 숙제가 완료돼요. 새로 섞어서 다시 도전!'}</p>${ok?'':`<button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="crStart('${q.tid}')">🔁 다시 섞어서 풀기</button>`}`}
@@ -1694,7 +1699,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214180701';
+const APP_VER='20261214181105';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1885,7 +1890,7 @@ function logout(){{const b=document.getElementById('lsbar');if(b){b.querySelecto
    학생 화면
    ========================================================= */
 let UI={};
-function render(){ ttTipHide(); if(ME&&ME.role==='parent'){if(!paOf(ME.id)){ME=null;return loginView()}parentView();navTrack();return} if(!ME||(ME.role==='student'&&!stu(ME.id))||(ME.role!=='student'&&!tch(ME.id))){ME=null;return loginView()} if(ME.role==='student'&&stu(ME.id).grad)return gradView(); if(ME.role==='student')crEnsure(ME.id); ME.role==='student'?studentView():staffView(); navTrack(); }
+function render(){ ttTipHide(); if(ME&&ME.role==='parent'){if(!paOf(ME.id)){ME=null;return loginView()}parentView();navTrack();return} if(!ME||(ME.role==='student'&&!stu(ME.id))||(ME.role!=='student'&&!tch(ME.id))){ME=null;return loginView()} if(ME.role==='student'&&stu(ME.id).grad)return gradView(); if(ME.role==='student'){crEnsure(ME.id);vocaNag()} ME.role==='student'?studentView():staffView(); navTrack(); }
 function gradView(){const s=stu(ME.id);$('#app').innerHTML=`<div class="login"><div class="login-box" style="text-align:center"><img class="logo" src="logo.png" alt="포워드 영어학원"><div style="font-size:56px;margin:8px 0">🎓</div><h1 class="jua" style="font-size:26px">${esc(s.name)}, 졸업 축하해요!</h1><p class="sub" style="margin:12px 0 22px;line-height:1.7">그동안 포워드에서 정말 수고 많았어요.<br>앞으로의 길도 늘 응원할게요 🐾</p><button class="btn btn-navy" onclick="logout()">닫기</button></div></div>`}
 function sTasks(sid,date){return DB.tasks.filter(t=>t.sid===sid&&(t.date===date||(t.from&&t.from<=date&&date<t.date)))}
 function unreadS(sid){return DB.Q.filter(q=>q.sid===sid&&q.uS).length}
@@ -1925,14 +1930,15 @@ function taskCard(t){
   let acts='';const tl=taskLs(t);
 
   const lastV=(t.vr||[]).slice(-1)[0];
-  if(t.kind==='voca'&&t.cr) acts+=`<button class="btn ${t.status==='ok'?'btn-ghost btn-sm':'btn-navy'}" onclick="crStart('${t.id}')">${t.status==='ok'?'🔁 한 번 더 풀기':'🔁 누적 복습 시작'}</button>`;
+  if(t.kind==='voca'&&t.lm==='study'&&!t.cr) acts+=t.status==='ok'?`<button class="btn btn-ghost btn-sm" onclick="openVocaFor('${t.id}')">✏️ 단어 시험 보기</button>`:`<button class="btn btn-navy" onclick="stStart('${t.id}')">📖 단어 학습 시작 (${t.lmin||20}분)</button>`;
+  else if(t.kind==='voca'&&t.cr) acts+=`<button class="btn ${t.status==='ok'?'btn-ghost btn-sm':'btn-navy'}" onclick="crStart('${t.id}')">${t.status==='ok'?'🔁 한 번 더 풀기':'🔁 누적 복습 시작'}</button>`;
   else if(t.kind==='voca'&&(t.status==='sub'||t.status==='ok')) acts+=`<button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 사진 더 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVocaFor('${t.id}')">✏️ 단어 시험 또 보기</button>`;
   else if(t.kind==='voca'&&lastV&&lastV.pass) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVoca()">다시 시험</button>`;
   else if(t.kind==='voca') acts+=`<button class="btn btn-navy" onclick="openVoca()">✏️ 단어 시험 보러 가기</button><button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button>`;
   else if(t.kind==='hw'&&(t.status==='todo'||t.status==='redo')) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 사진 찍어 제출</button>`;
   else if(t.kind==='hw'&&(t.status==='sub'||t.status==='ok')) acts+=`<button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 사진 더 올리기</button>`;
   acts+=`<button class="btn btn-soft ${t.kind==='voca'&&t.status!=='ok'||t.status==='todo'||t.status==='redo'?'':''}" style="flex:0 0 auto" onclick="askAbout('${t.id}')">💬 질문</button>`;
-  return `<div class="task ${t.status==='ok'?'done':''}"><div class="row1"><div class="ic" style="background:${bg}">${t.status==='ok'?'✅':ic}</div><div style="flex:1"><div class="tt">${esc(t.title)}</div><div class="meta">${esc(teacher?teacher.name:'')} 선생님${t.subAt?' · 제출 '+esc(t.subAt.slice(5)):''}${t.kind==='voca'&&t.status!=='ok'&&t.status!=='sub'?' · 시험 본 뒤 결과 사진을 올려야 제출돼요':''}</div></div><span class="chip ${sc}">${sl}</span></div>
+  return `<div class="task ${t.status==='ok'?'done':''}"><div class="row1"><div class="ic" style="background:${bg}">${t.status==='ok'?'✅':ic}</div><div style="flex:1"><div class="tt">${esc(t.title)}</div><div class="meta">${esc(teacher?teacher.name:'')} 선생님${t.subAt?' · 제출 '+esc(t.subAt.slice(5)):''}${t.kind==='voca'&&t.status!=='ok'&&t.status!=='sub'?(t.cr?' · 4지선다 80점 넘으면 바로 완료돼요':t.lm==='study'?` · ${t.lmin||20}분 학습 → 다 맞힐 때까지 4지선다 → 자동 완료`:' · 시험 본 뒤 결과 사진을 올려야 제출돼요'):''}</div></div><span class="chip ${sc}">${sl}</span></div>
   ${(t.vr||[]).length?`<div class="meta" style="margin-top:6px">${t.vr.slice(-3).map(vrLine).join('<br>')}${t.vr.length>3?` <span class="muted">외 ${t.vr.length-3}번</span>`:''}</div>`:''}
   ${tl.map((l,i)=>`<div class="note" style="cursor:pointer;display:flex;align-items:center;gap:8px" onclick="lsPlay('${l.id}')"><span class="btn ${LSP.id===l.id?'btn-navy':'btn-soft'} btn-sm" style="flex:0 0 auto">${LSP.id===l.id?'🔊':'▶'}</span><span style="flex:1;min-width:0">🎧 ${tl.length>1?(i+1)+'. ':''}${esc(l.title)}</span>${lsDone(l.id)?'<span class="chip c-ok">들었어요</span>':''}</div>`).join('')}
   ${t.photos.length?`<div class="thumbs">${t.photos.map(p=>`<img data-v src="${p}" alt="">`).join('')}</div>`:''}
@@ -2055,7 +2061,7 @@ function staffView(){
   const me=tch(ME.id); UI.tv=UI.tv||'home';
   if(UI.tv==='qa')UI.tv='msg';
   if(UI.kiosk){$('#app').innerHTML=kioskView();return}
-  const nav=[['home','🏠','현황'],['plan','🗓️','플래너·숙제',pendingHW().length+pendingPR().length],['voca','✏️','단어'],['exam','📝','채점·성적'],['people','👥','학생 관리'],['listen','🎧','듣기'],['att','⏱️','공부 시간',0],['inq','📥','상담 문의',(DB.I||[]).filter(i=>i.status==='new').length],['msg','💌','쌤톡',msgUnread()+kUnreadStaff()],['staff','🧑‍🏫','강사방']];
+  const nav=[['home','🏠','현황'],['voca','✏️','단어'],['exam','📝','채점·성적'],['people','👥','학생 관리',pendingHW().length+pendingPR().length],['listen','🎧','듣기'],['att','⏱️','공부 시간',0],['inq','📥','상담 문의',(DB.I||[]).filter(i=>i.status==='new').length],['msg','💌','쌤톡',msgUnread()+kUnreadStaff()],['staff','🧑‍🏫','강사방']];
   DB.I=DB.I||[];{const nw=DB.I.filter(i=>i.status==='new').length;if(UI.inqN!=null&&nw>UI.inqN)setTimeout(()=>toast('📥 새 상담 신청이 들어왔어요!'),300);UI.inqN=nw}
   if(UI.tv==='hw'){UI.tv='plan';UI.pmode='review'}
   if(TOKEN||!ONLINE)fxLsSync();
@@ -2306,7 +2312,8 @@ function lastPC(sid){return DB.PC.filter(p=>p.sid===sid).sort((a,b)=>a.date<b.da
 /* 일지·학부모 연락 경고는 이 날짜부터 집계 (첫 주는 적응 기간) */
 const CARE_START='2026-11-23';
 function pcDays(sid){const s=stu(sid),p=lastPC(sid);let base=CARE_START;if(p&&p.date>base)base=p.date;if(s&&s.reg&&s.reg>base)base=s.reg;return Math.max(0,diffD(base,TODAY))}
-const pcLate=sid=>pcDays(sid)>=14;
+const NAG_OFF=true; /* 수업 일지·학부모 연락 경고 끔 */
+const pcLate=sid=>!NAG_OFF&&pcDays(sid)>=14;
 function pcBadge(sid){const p=lastPC(sid),d=pcDays(sid);if(pcLate(sid))return `<span class="chip c-redo">📞 ${p?d+'일째 연락 없음':'2주째 연락 기록 없음'}</span>`;return p?`<span class="chip c-ok">📞 ${diffD(p.date,TODAY)===0?'오늘':diffD(p.date,TODAY)+'일 전'} 연락</span>`:`<span class="chip c-todo">📞 연락 기록 전</span>`}
 function autoLog(sid,date){
   const vr=DB.R.filter(r=>r.sid===sid&&r.voca&&r.date===date).map(r=>r.title.replace('단어 · ','')+' '+r.value);
@@ -2371,7 +2378,7 @@ function careSection(sid){
     ${logs.length?`<button class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px" onclick="UI.lm='all';logAll('${sid}')">📚 수업 일지 전체 ${logs.length}회 누적 보기 ›</button>`:''}
   </div>
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 class="sec" style="margin:0">📞 학부모 연락 ${pcBadge(sid)}</h3><button class="btn btn-navy btn-sm" onclick="addPC('${sid}')">+ 연락 기록</button></div>
-    ${pcs.slice(0,4).map(p=>`<div class="clog"><div class="h"><span class="chip c-todo">${esc(p.how)}</span><b>${lbl(p.date)}</b><span class="muted">${esc((tch(p.by)||{}).name||'')}</span>${p.by===ME.id||isOwner()?`<button class="x" onclick="if(this.dataset.c){DB.PC=DB.PC.filter(x=>x.id!=='${p.id}');save();render()}else{this.dataset.c=1;this.textContent='정말 삭제?'}">삭제</button>`:''}</div><div class="t" style="font-size:13.5px">${esc(p.text)}</div></div>`).join('')||'<div class="empty" style="padding:16px">아직 연락 기록이 없어요<br><span style="font-size:12.5px">2주 넘게 연락이 없으면 위험 표시가 떠요</span></div>'}
+    ${pcs.slice(0,4).map(p=>`<div class="clog"><div class="h"><span class="chip c-todo">${esc(p.how)}</span><b>${lbl(p.date)}</b><span class="muted">${esc((tch(p.by)||{}).name||'')}</span>${p.by===ME.id||isOwner()?`<button class="x" onclick="if(this.dataset.c){DB.PC=DB.PC.filter(x=>x.id!=='${p.id}');save();render()}else{this.dataset.c=1;this.textContent='정말 삭제?'}">삭제</button>`:''}</div><div class="t" style="font-size:13.5px">${esc(p.text)}</div></div>`).join('')||'<div class="empty" style="padding:16px">아직 연락 기록이 없어요</div>'}
   </div></div>`;
 }
 /* ----- 듣기 (모의고사·수능 듣기 mp3) ----- */
@@ -2836,23 +2843,22 @@ function occurrences(from,to){
 function hasLog(sid,date){return DB.L.some(l=>l.sid===sid&&l.date===date)}
 function hasHW(sid,date){return DB.tasks.some(t=>t.sid===sid&&(t.made===date||(t.date>date&&t.date<=addD(date,7)&&(!t.made||t.made>=date))))}
 const careFrom=()=>{const f=addD(TODAY,-6);return f<CARE_START?CARE_START:f};
-function missingFor(sid){return TODAY<CARE_START?[]:occurrences(careFrom(),TODAY).filter(o=>o.sid===sid&&!hasLog(sid,o.date))}
+function missingFor(sid){return NAG_OFF||TODAY<CARE_START?[]:occurrences(careFrom(),TODAY).filter(o=>o.sid===sid&&!hasLog(sid,o.date))}
 function careBoard(){
   UI.cbOpen=UI.cbOpen||{};
   const occ=TODAY<CARE_START?[]:occurrences(careFrom(),TODAY);
   const ts=DB.T.filter(t=>occ.some(o=>o.tid===t.id)||liveS().some(s=>sTid(s)===t.id));
   if(!ts.length)return '';
-  const rows=ts.map(t=>{const o=occ.filter(x=>x.tid===t.id),nl=o.filter(x=>!hasLog(x.sid,x.date)),nh=o.filter(x=>!hasHW(x.sid,x.date));
+  const rows=ts.map(t=>{const o=occ.filter(x=>x.tid===t.id),nl=NAG_OFF?[]:o.filter(x=>!hasLog(x.sid,x.date)),nh=o.filter(x=>!hasHW(x.sid,x.date));
     const studs=liveS().filter(s=>sTid(s)===t.id||sessOf(s.id).some(c=>c.tid===t.id)),pc=studs.filter(s=>pcLate(s.id));
     return {t,o,nl,nh,studs,pc,bad:nl.length+nh.length+pc.length}});
   return `<div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h3 class="sec" style="margin:0">📋 강사별 학생 관리 현황 <span class="muted" style="font-size:12.5px;font-weight:400">최근 7일 수업 기준 · 모든 선생님이 함께 봐요</span></h3></div>
   ${TODAY<CARE_START?`<div class="onebox" style="margin-top:8px">🌱 이번 주는 적응 기간이에요. <b>${lbl(CARE_START)}부터</b> 일지·숙제 경고를 집계하고, 학부모 연락 2주 경고는 그날부터 2주 뒤에 떠요. 미리 써두면 그대로 기록돼요.</div>`:''}
-  <div class="tbwrap" style="margin-top:10px"><table class="tb cbt"><tr><th>선생님</th><th>수업</th><th>📝 일지 안 씀</th><th>🗓️ 숙제 안 냄</th><th>📞 학부모 연락 2주↑</th><th></th></tr>
+  <div class="tbwrap" style="margin-top:10px"><table class="tb cbt"><tr><th>선생님</th><th>수업</th><th>🗓️ 숙제 안 냄</th><th></th></tr>
   ${rows.map(r=>`<tr class="${r.bad?'':'okrow'}"><td><b style="color:var(--ink)"><i class="tdot" style="background:${tcolor(r.t.id)}"></i>${esc(r.t.name)}</b>${r.t.id===ME.id?' <span class="muted" style="font-size:12px">(나)</span>':''}</td><td>${r.o.length}회</td>
-    <td>${r.nl.length?`<b style="color:var(--red)">${r.nl.length}건</b>`:'<span style="color:var(--sage-d)">✓ 다 씀</span>'}</td><td>${r.nh.length?`<b style="color:var(--red)">${r.nh.length}건</b>`:'<span style="color:var(--sage-d)">✓</span>'}</td>
-    <td>${r.pc.length?`<b style="color:var(--red)">${r.pc.length}명</b> <span class="muted" style="font-size:12px">/ ${r.studs.length}명</span>`:`<span style="color:var(--sage-d)">✓</span> <span class="muted" style="font-size:12px">${r.studs.length}명</span>`}</td>
+    <td>${r.nh.length?`<b style="color:var(--red)">${r.nh.length}건</b>`:'<span style="color:var(--sage-d)">✓</span>'}</td>
     <td>${r.bad?`<button class="btn btn-ghost btn-sm" onclick="UI.cbOpen['${r.t.id}']=!UI.cbOpen['${r.t.id}'];render()">${UI.cbOpen[r.t.id]?'접기':'자세히'}</button>`:''}</td></tr>
-    ${UI.cbOpen[r.t.id]?`<tr><td colspan="6" style="background:var(--bg)"><div class="cbdet">
+    ${UI.cbOpen[r.t.id]?`<tr><td colspan="4" style="background:var(--bg)"><div class="cbdet">
       ${r.nl.map(x=>`<button onclick="UI.tv='plan';UI.pmode=null;UI.ws='${x.sid}';UI.pw=wkStart(TODAY);render();scrollTo(0,0)">📝 ${lbl(x.date)} ${esc(stu(x.sid).name)}${x.cname?' · '+esc(x.cname):''} <em>일지 없음</em></button>`).join('')}
       ${r.nh.map(x=>`<button onclick="UI.tv='plan';UI.pmode=null;UI.ws='${x.sid}';UI.pw=wkStart(TODAY);render();scrollTo(0,0)">🗓️ ${lbl(x.date)} ${esc(stu(x.sid).name)} <em>숙제 없음</em></button>`).join('')}
       ${r.pc.map(s=>`<button onclick="UI.tv='plan';UI.pmode=null;UI.ws='${s.id}';UI.pw=wkStart(TODAY);render();scrollTo(0,0)">📞 ${esc(s.name)} <em>${pcDays(s.id)}일째 연락 없음</em></button>`).join('')}
@@ -3052,7 +3058,8 @@ function miniRows(){
 function tPlanHub(){
   if(UI.pmode==='class')return tPlan();
   if(UI.pmode==='review')return tHW();
-  if(UI.ws&&stu(UI.ws))return `<div class="psplit"><aside class="slist">${miniList()}</aside><section class="sright">${tStuPlan(UI.ws)}</section></div>`;
+  /* 플래너·숙제는 학생 관리로 합쳤어요: 학생을 누르면 한 페이지에서 다 봐요 */
+  UI.tv='people';UI.pv=UI.ws&&stu(UI.ws)?UI.ws:null;return tPeople();
   UI.ws=null;
   const all=myStudents(), pend=pendingHW().length, n=stuFilter(all).length;
   return `<div class="ph"><div><h2 class="jua">플래너 · 숙제</h2><p>학생을 누르면 숙제 내주기, 제출 확인, 누적 기록을 한 화면에서 볼 수 있어요</p></div>
@@ -3137,7 +3144,7 @@ function addPlan(d){
   modal(`<h3 class="jua">숙제 내주기</h3><p class="muted" style="font-size:14px">${UI.ws?esc(stu(UI.ws).name)+' 학생에게':UI.ps.length+'명에게 똑같이'}</p>
   <label class="lb">숙제 내용</label><input class="inp" id="adt" placeholder="예) 워크북 p.30~35 / 3과 단어 5번씩" autocomplete="off">
   <div class="tpl">${DB.TPL.map((t,i)=>`<button onclick="useTpl(${i})">${esc(t)}</button>`).join('')}</div>
-  <label class="lb">종류</label><div class="chips-sel" id="kindsel"><button class="on" onclick="setKind('hw')">📸 사진 제출 숙제</button><button onclick="setKind('voca')">✏️ 단어 시험 (결과 사진 제출)</button></div><div id="advr" style="display:none"></div>
+  <label class="lb">종류</label><div class="chips-sel" id="kindsel"><button class="on" onclick="setKind('hw')">📸 사진 제출 숙제</button><button onclick="setKind('voca')">✏️ 단어 숙제 (시험 · 학습)</button></div><div id="advr" style="display:none"></div>
   <label class="lb">🎧 듣기 붙이기 <span class="muted" style="font-weight:400">(선택 · 여러 개 골라도 돼요 · 학생 숙제에 ▶ 재생 버튼이 생겨요)</span></label>
   <div id="adls" style="max-height:184px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:4px">${adLsOpts()}</div><button class="btn btn-ghost btn-sm" id="adls-up" style="margin-top:6px" onclick="adLsUp()">+ 새 듣기 올리기</button>
   <label class="lb">날짜 (여러 개 고를 수 있어요)</label><div class="daypick" id="dpk" style="grid-template-columns:repeat(8,1fr);gap:4px">${days.map(x=>`<button class="${x===d?'on':''}" onclick="togDay('${x}',this)">${x===TODAY?'오늘':WD[pd(x).getDay()]}<br>${pd(x).getMonth()+1}/${pd(x).getDate()}</button>`).join('')}</div>
@@ -3159,7 +3166,7 @@ function useTpl(i){const t=DB.TPL[i];$('#adt').value=t;setKind(t.indexOf('단어
 function setKind(k){UI.ad.kind=k;const b=$('#kindsel').children;b[0].classList.toggle('on',k==='hw');b[1].classList.toggle('on',k==='voca');const r=$('#advr');if(r){r.style.display=k==='voca'?'block':'none';if(k==='voca')adVrR()}}
 function togDay(d,el){const i=UI.ad.days.indexOf(d);if(i>=0)UI.ad.days.splice(i,1);else UI.ad.days.push(d);el.classList.toggle('on')}
 function savePlan(){
-  let title=$('#adt').value.trim();if(!title&&UI.ad.ls.length){const l=(DB.LS||[]).find(y=>y.id===UI.ad.ls[0]);if(l)title=(/듣기$/.test(l.title)?l.title:l.title+' 듣기')+(UI.ad.ls.length>1?` 외 ${UI.ad.ls.length-1}개`:'')}const vx=adVrX();if(vx.vb&&(!title||title==='단어 시험 (다음 과)'))title=rngL({b:vx.vb,f:vx.vf,t:vx.vt})+' 단어 시험';
+  let title=$('#adt').value.trim();if(!title&&UI.ad.ls.length){const l=(DB.LS||[]).find(y=>y.id===UI.ad.ls[0]);if(l)title=(/듣기$/.test(l.title)?l.title:l.title+' 듣기')+(UI.ad.ls.length>1?` 외 ${UI.ad.ls.length-1}개`:'')}const vx=adVrX();if(vx.vb&&(!title||title==='단어 시험 (다음 과)'))title=rngL({b:vx.vb,f:vx.vf,t:vx.vt})+(vx.lm==='study'?' 단어 학습':' 단어 시험');
   if(!title){toast('숙제 내용을 적어주세요');return}
   if(!UI.ad.days.length){toast('날짜를 골라주세요');return}
   let n=0;UI.ad.days.forEach(d=>UI.ps.forEach(sid=>{DB.tasks.push(Object.assign({id:uid(),sid,date:d,title,kind:UI.ad.kind,status:'todo',photos:[],note:'',subAt:'',by:ME.id,made:TODAY},UI.ad.ls.length?{ls:UI.ad.ls.slice()}:{},vx));n++}));
@@ -3401,12 +3408,15 @@ function tPeople(){
   const all=myStudents(), ts=isOwner()?DB.T.filter(t=>all.some(s=>sTid(s)===t.id)):[];
   const ss=all.filter(s=>UI.pf==='all'||(UI.pf==='risk'?risk(s.id).lv:sTid(s)===UI.pf)).sort((a,b)=>(risk(b.id).why.length-risk(a.id).why.length)||(a.name<b.name?-1:1));
   const rate=sid=>{const ts=DB.tasks.filter(t=>t.sid===sid&&t.date<=TODAY&&t.date>=addD(TODAY,-13));return ts.length?Math.round(ts.filter(t=>t.status==='ok'||t.status==='sub').length/ts.length*100):null};
-  return `<div class="ph"><div><h2 class="jua">학생 관리</h2><p>학생 ${nReal(all)}명 · 이름을 누르면 상담 일지와 상세 정보를 볼 수 있어요</p></div>
+  return `<div class="ph"><div><h2 class="jua">학생 관리</h2><p>학생 ${nReal(all)}명 · 이름을 누르면 플래너 · 숙제 · 채점 결과 · 단어 리포트 · 상담 일지를 한 페이지에서 봐요</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${isOwner()?`<button class="btn btn-ghost" onclick="gradPick()">🎓 졸업 처리</button>`:''}<button class="btn btn-ghost" onclick="bulkAdd()">📋 여러 명 한 번에 등록</button><button class="btn btn-navy" onclick="editStu()">+ 학생 등록</button></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${pendingHW().length?`<button class="btn btn-soft" onclick="UI.tv='plan';UI.pmode='review';render();scrollTo(0,0)">📸 확인할 숙제 ${pendingHW().length}개 한꺼번에 보기</button>`:''}<button class="btn btn-navy" onclick="UI.tv='plan';UI.pmode='class';UI.ps=[];render();scrollTo(0,0)">👥 여러 명에게 같은 숙제</button></div>
+  ${pendingPR().map(r=>`<div class="prbanner" onclick="UI.pv='${r.sid}';UI.pw='${r.week}';UI.lf='all';render();scrollTo(0,0)">📝 <b>${esc((stu(r.sid)||{}).name||'')}</b> 학생이 ${lbl(r.week)} 주 플랜 수정을 요청했어요 <span>확인하기 ›</span></div>`).join('')}
   <div class="chips-sel" style="margin-bottom:14px"><button class="${UI.pf==='all'?'on':''}" onclick="UI.pf='all';render()">전체 ${all.length}</button><button class="${UI.pf==='risk'?'on':''}" onclick="UI.pf='risk';render()" style="${UI.pf==='risk'?'':'color:var(--red)'}">⚠️ 주의 학생 ${all.filter(s=>risk(s.id).lv).length}</button>${ts.map(t=>`<button class="${UI.pf===t.id?'on':''}" onclick="UI.pf='${t.id}';render()">🧑‍🏫 ${esc(t.name)}</button>`).join('')}</div>
   ${ss.length?`<div class="tbwrap"><table class="tb ptab"><tr><th>이름</th><th>주의</th><th>학교 · 학년</th><th>담당 · 수업 요일</th><th>학생코드</th><th>2주 제출률</th><th>콩떡이</th><th>학생 / 학부모 연락처</th><th></th></tr>
   ${ss.map(s=>{const r=rate(s.id),d=petDays(s.id),n=cnote(s.id);return `<tr><td><button class="linkb" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">${esc(s.name)}</button>${n.logs.length?`<div class="muted" style="font-size:11.5px">상담 ${n.logs.length}회</div>`:''}</td><td>${riskBadge(s.id)||'<span class="muted">-</span>'}${riskWhy(s.id)}</td><td>${esc(s.school)} ${esc(s.grade)}</td><td style="font-size:13px">${esc(sLabel(s))}</td><td style="font-family:monospace">${esc(s.code)}</td><td>${r===null?'-':`<div style="display:flex;align-items:center;gap:8px"><div class="prog" style="width:70px;flex:none"><i style="width:${r}%;background:${r>=80?'var(--sage)':r>=50?'var(--butter)':'var(--peach)'}"></i></div>${r}%</div>`}</td><td>${MOODICON[mood(d)]} Lv.${pet(s.id).lv}</td><td style="font-size:13px">${esc(s.phone||'-')}<br><span class="muted">${esc(s.parent||'-')}</span></td><td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">📋 상담 일지</button> <button class="btn btn-ghost btn-sm" onclick="editStu('${s.id}')">수정</button></td></tr>`}).join('')}
   </table></div>`:`<div class="empty"><div class="e">🐾</div>${all.length?'조건에 맞는 학생이 없어요':'아직 학생이 없어요. 오른쪽 위 <b>+ 학생 등록</b>을 눌러 시작하세요.'}</div>`}
+  <div style="margin-top:20px">${videoAdmin()}</div>
   ${isOwner()?`<div class="card" style="margin-top:20px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 class="jua" style="color:var(--ink);font-size:19px">강사 관리</h3><button class="btn btn-soft btn-sm" onclick="addTch()">+ 강사 추가</button></div>
       ${DB.T.map(t=>`<div class="list-row"><span style="font-size:20px">${t.role==='owner'?'👑':'🧑‍🏫'}</span><div style="flex:1"><b style="color:var(--ink)">${esc(t.name)}</b><div class="muted" style="font-size:12.5px">${t.role==='owner'?'원장':'강사'} · 담당 학생 ${liveS().filter(s=>sTid(s)===t.id).length}명</div></div><button class="btn btn-ghost btn-sm" onclick="editTch('${t.id}')">수정</button></div>`).join('')}</div>
   <div class="card" style="margin-top:16px;border-color:var(--peach)"><h3 class="jua" style="color:var(--ink);font-size:19px">새 학년 정리</h3><p class="muted" style="font-size:13.5px;margin:4px 0 12px">졸업한 학생 등 모든 학생·숙제 기록을 한 번에 지울 수 있어요. 되돌릴 수 없어요.</p><button class="btn btn-warn btn-sm" onclick="resetAll(this)">모든 데이터 지우고 처음부터 시작</button></div>`:''}`;
@@ -3533,7 +3543,7 @@ function uRuns(us,all){const ix=new Map(all.map((u,i)=>[u,i])),out=[];us.slice()
 const runL=(bid,rs)=>rs.map(([a,b])=>spanL(bid,a,b)).join(', ');
 const vrCur=()=>({vb:VS.book,vf:Math.min(VS.from,VS.to),vt:Math.max(VS.from,VS.to)});
 function rdMap(sid){const M={};if(!wInit())return M;
-  DB.R.filter(r=>r.sid===sid&&r.voca&&!r.cr&&!r.warm).forEach(r=>{const p=numScore(r.value);if(p===null||p<80)return;const g=rRange(r);if(!g)return;
+  DB.R.filter(r=>r.sid===sid&&r.voca&&!r.cr&&!r.warm&&!r.study).forEach(r=>{const p=numScore(r.value);if(p===null||p<80)return;const g=rRange(r);if(!g)return;
     const us=bUnits(g.b);if(!us.length)return;const m=M[g.b]=M[g.b]||{};
     us.filter(u=>u>=g.f&&u<=g.t).forEach(u=>{const o=m[u]=m[u]||{days:new Set(),last:''};o.days.add(r.date);if(r.date>o.last)o.last=r.date})});
   return M}
@@ -3665,14 +3675,84 @@ function warmDone(){const c=vrCur();return DB.R.some(r=>r.sid===ME.id&&r.warm&&r
 function warmStart(){vStartQuiz(shuf(vRange().map(x=>x.id)).slice(0,WARM_N),'warm',vRangeL()+' 몸풀기')}
 function warmReport(q,sc,n){if(ME.role!=='student')return;DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+q.title,value:sc+'/'+n,date:TODAY,voca:1,warm:1},vrCur()));save()}
 
+/* =========================================================
+   📖 단어 학습 루틴 (쌤이 숙제 낼 때 '학습'을 고르면)
+   STEP 1  책 체크 + 모르는 단어 읽고 쓰기 (타이머 · 끝나기 전엔 못 넘어가요)
+   STEP 2  4지선다 · 틀린 단어만 다시 → 다 맞힐 때까지
+   끝나면 숙제 자동 완료 (학습 시간 · 라운드 기록)
+   ========================================================= */
+const ST_KEY='fw-study';
+function stLoad(){try{return JSON.parse(localStorage.getItem(ST_KEY)||'null')}catch(e){return null}}
+function stSave(){try{localStorage.setItem(ST_KEY,JSON.stringify(VS.sd))}catch(e){}}
+function stWords(t){const b=BK.find(x=>x.id===t.vb);return b?b.words.filter(x=>x.u>=t.vf&&x.u<=t.vt):[]}
+function stStart(tid){if(!wInit()){toast('단어 목록을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요');return}
+  const t=DB.tasks.find(x=>x.id===tid);if(!t||!t.vb){toast('이 숙제에는 단어 범위가 없어요');return}
+  const old=stLoad();
+  if(old&&old.tid===tid&&old.day===TODAY)VS.sd=old;
+  else VS.sd={tid,day:TODAY,step:1,st:Date.now(),min:t.lmin||20,unk:[],round:0,first:null};
+  stSave();UI.st='voca';UI.vRe=null;vGo('study')}
+function stLeft(){const d=VS.sd;return Math.max(0,d.st+d.min*60000-Date.now())}
+let ST_T=null;
+function stTick(){const d=VS.sd;if(!d||VS.view!=='study'||d.step!==1){clearInterval(ST_T);ST_T=null;return}
+  const l=stLeft(),e=$('#st-clock'),b=$('#st-bar'),go=$('#st-go');
+  if(e)e.textContent=String(Math.floor(l/60000)).padStart(2,'0')+':'+String(Math.floor(l/1000)%60).padStart(2,'0');
+  if(b)b.style.width=(100-l/(d.min*600))+'%';
+  if(go&&l<=0&&go.disabled){go.disabled=false;go.textContent='STEP 2 · 4지선다 시작 →';try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}toast('⏰ 시간 끝! 이제 4지선다로 확인해요')}}
+function vStudy(){const d=VS.sd,t=d&&DB.tasks.find(x=>x.id===d.tid);if(!d||!t){VS.sd=null;return vocabView()}
+  const W=stWords(t),rng=rngL({b:t.vb,f:t.vf,t:t.vt});
+  if(d.step===1){if(!ST_T)ST_T=setInterval(stTick,500);setTimeout(stTick,0);const l=stLeft();
+    return `${vBack()}<h2 class="jua vh">📖 ${esc(rng)} 학습</h2>
+    <div class="ststeps"><b class="on">STEP 1 · 책 체크 + 읽고 쓰기</b><b>STEP 2 · 다 맞힐 때까지 4지선다</b></div>
+    <div class="card" style="text-align:center;padding:18px"><div class="muted" style="font-size:13px">남은 시간</div><div id="st-clock" style="font-size:46px;font-weight:900;color:var(--navy);font-variant-numeric:tabular-nums">--:--</div>
+      <div class="prog" style="margin:6px 0 12px"><i id="st-bar" style="width:0%"></i></div>
+      <ol style="text-align:left;font-size:14.5px;line-height:1.9;margin:0 0 4px 18px;padding:0"><li><b>책</b>에서 모르는 단어에 체크해요 (아래 목록에도 똑같이 눌러요)</li><li>체크한 단어를 <b>소리 내서 읽고</b>, 공책에 <b>5번씩 써요</b></li><li>시간이 끝나야 STEP 2로 넘어갈 수 있어요 ⏰</li></ol>
+      <button id="st-go" class="btn btn-navy" style="width:100%;padding:14px;margin-top:10px" ${l>0?'disabled':''} onclick="stStep2()">${l>0?'⏳ 시간이 끝나면 열려요':'STEP 2 · 4지선다 시작 →'}</button></div>
+    <h3 class="sec" style="margin-top:16px">모르는 단어 체크 <span class="muted" style="font-size:13px;font-weight:400">${d.unk.length} / ${W.length}개 · 누르면 체크돼요</span></h3>
+    <div class="vlist book">${W.map(x=>{const on=d.unk.includes(x.id);return `<label class="${on?'on':''}"><input type="checkbox" ${on?'checked':''} onchange="stUnk('${x.id}')"><b>${esc(x.w)}</b><span>${esc(x.m)}</span><small>${uL(x.u,x.b)}</small></label>`}).join('')}</div>`}
+  return vocabView()}
+function stUnk(id){const d=VS.sd,i=d.unk.indexOf(id);if(i>=0)d.unk.splice(i,1);else d.unk.push(id);stSave();render()}
+function stStep2(){const d=VS.sd;if(stLeft()>0){toast('아직 시간이 남았어요 ⏳');return}const t=DB.tasks.find(x=>x.id===d.tid);if(!t)return;
+  d.step=2;d.round=1;stSave();if(d.unk.length)wbAdd(d.unk);
+  vStartQuiz(shuf(stWords(t).map(x=>x.id)),'study',rngL({b:t.vb,f:t.vf,t:t.vt})+' 학습 · 1라운드')}
+/* 4지선다 한 라운드 끝 → 틀린 게 있으면 다시, 없으면 학습 완료 */
+function stRound(q){const d=VS.sd;if(!d)return;const t=DB.tasks.find(x=>x.id===d.tid);
+  if(d.round===1)d.first={sc:q.right.length,n:q.ids.length};
+  if(q.wrong.length){q.next=true;stSave();return}
+  d.step=3;d.done=nowStr();stSave();
+  if(t&&ME.role==='student'){const mins=Math.round((Date.now()-d.st)/60000);
+    t.sl={at:nowStr(),min:mins,set:d.min,rounds:d.round,unk:d.unk.length,first:d.first};
+    DB.R.push({id:uid(),sid:ME.id,title:'단어 · '+rngL({b:t.vb,f:t.vf,t:t.vt})+' 학습',value:d.first.sc+'/'+d.first.n,date:TODAY,voca:1,study:1,vb:t.vb,vf:t.vf,vt:t.vt});
+    if(t.status!=='ok'){t.status='ok';t.subAt=nowStr();t.note=`📖 학습 완료 · ${mins}분 · 4지선다 ${d.round}라운드 만에 다 맞힘 (첫 판 ${d.first.sc}/${d.first.n})`;feedPet(ME.id,30)}
+    save();notify([sTid(stu(ME.id))],'📖 단어 학습 완료',stu(ME.id).name+' · '+t.title)}
+  q.studyDone=true}
+function stNext(){const d=VS.sd,q=VS.q;d.round++;stSave();vStartQuiz(shuf(q.wrong.slice()),'study',q.title.replace(/\d+라운드$/,d.round+'라운드'))}
+function stRes(q,sc,n,pct){const d=VS.sd||{};
+  if(q.studyDone)return `<h2 class="jua vh">학습 완료! 🎉</h2><div class="vres"><div><b style="color:var(--sage-d)">${d.round}라운드</b><small>다 맞힐 때까지</small></div><div><b>${d.unk.length}</b><small>체크한 단어</small></div></div>
+    <p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">오늘 단어 숙제가 완료됐어요. 콩떡이가 간식을 받았어요 🍤</p><button class="btn btn-navy" style="width:100%;padding:15px" onclick="VS.sd=null;vGo('home')">단어 처음으로</button>`;
+  return `<h2 class="jua vh">${d.round}라운드 · ${sc} / ${n}</h2><div class="vres"><div><b style="color:var(--red)">${q.wrong.length}개</b><small>틀린 단어</small></div></div>
+    <p style="text-align:center;font-weight:700;margin:8px 0">틀린 단어만 다시 풀어요. 다 맞혀야 끝나요 💪</p>
+    <div class="vlist" style="margin:10px 0">${q.wrong.map(id=>WMAP[id]).map(x=>`<div><b>${esc(x.w)}</b><span>${esc(x.m)}</span><small>${uL(x.u,x.b)}</small></div>`).join('')}</div>
+    <button class="btn btn-navy" style="width:100%;padding:15px" onclick="stNext()">틀린 ${q.wrong.length}개 다시 풀기 →</button>`}
+/* 학생 앱을 열 때: 오늘 할 단어 숙제가 남아 있으면 바로 알려요 */
+function vocaTodo(sid){return DB.tasks.filter(t=>t.sid===sid&&t.kind==='voca'&&(t.from||t.date)<=TODAY&&t.date>=TODAY&&(t.status==='todo'||t.status==='redo'))}
+function vocaNag(){if(!ME||ME.role!=='student'||!wInit())return;let k='';try{k=sessionStorage.getItem('fw-vnag')}catch(e){}if(k===TODAY)return;
+  const L=vocaTodo(ME.id);if(!L.length)return;try{sessionStorage.setItem('fw-vnag',TODAY)}catch(e){}
+  setTimeout(()=>modal(`<div style="text-align:center"><div style="font-size:46px">📖</div><h3 class="jua" style="margin:4px 0">오늘 단어 외울 시간이에요!</h3><p class="muted" style="font-size:14px;margin:0 0 10px">다른 것보다 단어 먼저 끝내요 🐾</p></div>
+    ${L.map(t=>`<div class="list-row"><div style="flex:1"><b>${t.cr?'🔁 ':t.lm==='study'?'📖 ':'✏️ '}${esc(t.title)}</b><div class="muted" style="font-size:12.5px">${t.lm==='study'?`${t.lmin||20}분 학습 → 다 맞힐 때까지 4지선다`:t.cr?'누적 복습 4지선다':'단어 시험'} · ${esc(lbl(t.date))}까지</div></div><button class="btn btn-navy btn-sm" onclick="closeModal();vocaGo('${t.id}')">시작</button></div>`).join('')}
+    <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">조금 있다가</button></div>`),400)}
+function vocaGo(tid){const t=DB.tasks.find(x=>x.id===tid);if(!t)return;if(t.cr)return crStart(tid);if(t.lm==='study')return stStart(tid);openVocaFor(tid)}
+
 /* ----- 숙제 내주기: 단어 시험 범위 ----- */
 function adVrHTML(){if(!wInit())return '<div class="muted" style="font-size:13px;margin-top:8px">단어 목록을 불러오는 중이에요</div>';
   const v=UI.ad.vr,b=BK.find(x=>x.id===v.b)||BK[0],us=bUnits(b.id);if(!us.includes(v.f))v.f=us[0];if(!us.includes(v.t))v.t=v.f;v.b=b.id;
   const o=sel=>us.map(u=>`<option value="${u}" ${u===sel?'selected':''}>${uL(u,b.id)}</option>`).join('');
   return `<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;font-weight:700"><input type="checkbox" ${v.on?'checked':''} onchange="UI.ad.vr.on=this.checked;adVrR()"> 📖 시험 범위 정하기</label><div class="muted" style="font-size:12.5px;margin:2px 0 0 26px">학생이 누르면 이 범위로 바로 시험이 열리고, 단어 리포트에 범위가 기록돼요</div>
   ${v.on?`<div class="vrange" style="margin-top:8px"><select onchange="UI.ad.vr.b=this.value;UI.ad.vr.f=null;adVrR()">${BK.map(x=>`<option value="${x.id}" ${x.id===b.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select><select onchange="UI.ad.vr.f=+this.value;if(UI.ad.vr.t<UI.ad.vr.f)UI.ad.vr.t=UI.ad.vr.f;adVrR()">${o(v.f)}</select><span>~</span><select onchange="UI.ad.vr.t=+this.value;adVrR()">${o(v.t)}</select></div>`:''}`}
-function adVrR(){const e=$('#advr');if(e)e.innerHTML=adVrHTML()}
-function adVrX(){const v=UI.ad&&UI.ad.vr;if(UI.ad.kind!=='voca'||!v||!v.on||!wInit()||!BK.find(x=>x.id===v.b))return {};return {vb:v.b,vf:Math.min(v.f,v.t),vt:Math.max(v.f,v.t)}}
+function adVrR(){const e=$('#advr');if(e)e.innerHTML=adVrHTML()+adLmHTML()}
+function adLmHTML(){const v=UI.ad.vr;if(!v.on)return '';v.lm=v.lm||'test';v.lmin=v.lmin||20;
+  return `<label class="lb">단어 숙제 방식</label><div class="vbig" style="margin-top:6px"><button class="${v.lm==='test'?'sel':''}" onclick="UI.ad.vr.lm='test';adVrR()"><span class="i">📝</span><b>시험</b><small>4지선다·종이 시험 80점↑<br>+ 결과 사진 제출</small></button><button class="${v.lm==='study'?'sel':''}" onclick="UI.ad.vr.lm='study';adVrR()"><span class="i">📖</span><b>학습 루틴</b><small>타이머 동안 책 체크·읽고 쓰기<br>→ 다 맞힐 때까지 4지선다</small></button></div>
+  ${v.lm==='study'?`<label class="lb">STEP 1 시간 (책 체크 + 읽고 쓰기)</label><div class="chips-sel">${[10,15,20,30].map(k=>`<button class="${v.lmin===k?'on':''}" onclick="UI.ad.vr.lmin=${k};adVrR()">${k}분</button>`).join('')}</div>`:''}`}
+function adVrX(){const v=UI.ad&&UI.ad.vr;if(UI.ad.kind!=='voca'||!v||!v.on||!wInit()||!BK.find(x=>x.id===v.b))return {};return Object.assign({vb:v.b,vf:Math.min(v.f,v.t),vt:Math.max(v.f,v.t)},v.lm==='study'?{lm:'study',lmin:v.lmin||20}:{})}
 
 /* ----- 📒 단어 리포트 ----- */
 function vrData(sid,per){const inP=d=>per==='all'||(d&&d.slice(0,7)===per);

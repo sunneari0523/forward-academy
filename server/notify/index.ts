@@ -55,6 +55,46 @@ async function remind() {
   console.log(JSON.stringify({ op: "remind", day: d0, students: sids.length, devices: (subs || []).length, sent }));
   return { sent, students: sids.length };
 }
+// 단어 알림 — 하루 두 번(오후 4시·밤 8시). 오늘 해야 할 단어 숙제가 남은 학생 + 누적 복습을 켠 학생에게
+async function vocaRemind(slot: string) {
+  const d0 = kst(0), dd = d0.replace(/-/g, "");
+  const { error: dup } = await sb.from("fw_conf").insert({ k: "voca:" + d0 + ":" + slot, v: { at: new Date().toISOString() } });
+  if (dup) return { sent: 0, skip: "already sent" };
+  const { data: rows } = await sb.from("fw_rec").select("id,data").eq("col", "tasks").not("data", "is", null)
+    .eq("data->>kind", "voca").in("data->>status", ["todo", "redo"]).gte("data->>date", d0);
+  const by: Record<string, string[]> = {};
+  for (const r of rows || []) {
+    const t = r.data as { sid?: string; date?: string; from?: string; title?: string };
+    if (!t?.sid || (t.from || t.date || "") > d0) continue;
+    (by[t.sid] ||= []).push(String(t.title || "단어 숙제"));
+  }
+  const { data: crs } = await sb.from("fw_rec").select("id,data").eq("col", "S").not("data", "is", null).eq("data->cr->>on", "true");
+  for (const r of crs || []) {
+    const s = r.data as { grad?: unknown; cr?: { b?: string[] } };
+    if (s?.grad) continue;
+    const ids = (s?.cr?.b || []).map((b) => "CR" + r.id + "_" + dd + "_" + b);
+    if (!ids.length) continue;
+    const { data: done } = await sb.from("fw_rec").select("id").eq("col", "tasks").in("id", ids).eq("data->>status", "ok");
+    if ((done || []).length < ids.length && !(by[r.id] || []).some((x) => x.includes("누적 복습"))) (by[r.id] ||= []).push("🔁 누적 복습");
+  }
+  const { data: grads } = await sb.from("fw_rec").select("id").eq("col", "S").in("id", Object.keys(by)).not("data->>grad", "is", null);
+  for (const g of grads || []) delete by[g.id as string];
+  const sids = Object.keys(by);
+  if (!sids.length) return { sent: 0, students: 0 };
+  const v = await keys();
+  webpush.setVapidDetails("https://forwardeng.co.kr", v.publicKey, v.privateKey);
+  const { data: subs } = await sb.from("fw_push_subs").select("endpoint,uid,sub").in("uid", sids);
+  let sent = 0;
+  await Promise.all((subs || []).map(async (r) => {
+    const a = by[r.uid] || [];
+    const title = slot === "pm" ? "🌙 오늘 단어 아직 안 끝났어요!" : "📖 오늘 단어 외울 시간이에요!";
+    const body = (a.slice(0, 2).join(", ") + (a.length > 2 ? ` 외 ${a.length - 2}개` : "")) + (slot === "pm" ? " — 자기 전에 꼭 끝내자 냥 🐾" : " — 다른 것보다 단어 먼저! 냥 🐾");
+    try { await webpush.sendNotification(r.sub, JSON.stringify({ title, body: body.slice(0, 160), url: "/app/index.html", tag: "voca-remind" })); sent++; }
+    catch (e) { const c = (e as { statusCode?: number }).statusCode; if (c === 404 || c === 410) await sb.from("fw_push_subs").delete().eq("endpoint", r.endpoint); }
+  }));
+  console.log(JSON.stringify({ op: "voca", slot, day: d0, students: sids.length, devices: (subs || []).length, sent }));
+  return { sent, students: sids.length };
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -64,6 +104,7 @@ Deno.serve(async (req) => {
     let to: string[] = [];
     let title = String(b.title || "포워드 영어학원").slice(0, 60), body = String(b.body || "").slice(0, 160);
     if (b.op === "remind") return out(await remind());
+    if (b.op === "voca") return out(await vocaRemind(String(b.slot || "am")));
     if (b.op === "inquiry") {
       const since = new Date(Date.now() - 3 * 60 * 1000).toISOString();
       const { count } = await sb.from("fw_rec").select("id", { count: "exact", head: true }).eq("col", "I").gt("updated_at", since);

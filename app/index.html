@@ -1706,7 +1706,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214182700';
+const APP_VER='20261214182834';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3816,6 +3816,14 @@ function vgCycle(sid){const st=crSt(sid),studied=new Set();
   const tip=w>=4?'외운 단어를 오래 기억하는 편이에요. 한 달에 한 번 지난 범위를 다시 보면 충분해요.':w>=2?'2주 정도 지나면 조금씩 잊기 시작해요. 2주 간격으로 지난 범위를 다시 시험 보면 잘 유지돼요.':'외운 뒤 금방 잊는 단어가 많은 편이에요. 매주 지난 범위를 다시 보는 누적 복습이 꼭 필요해요.';
   return {w,txt,tip,why,er,studied:studied.size}}
 
+/* 집중 관리 필요: 최근 4주 단어 숙제가 많이 밀렸거나 정답률이 낮을 때 */
+function vgAlert(sid){const from=addD(TODAY,-27),why=[];
+  const over=DB.tasks.filter(t=>t.sid===sid&&t.kind==='voca'&&t.date<TODAY&&t.date>=from&&!isDone(t)).length;if(over>=3)why.push(`제출하지 않은 단어 숙제가 ${over}번 있어요`);
+  const H=vgHabit(sid);if(H.past>=4&&H.rate<.6)why.push(`단어 숙제 완료율이 ${Math.round(H.rate*100)}%예요`);
+  const ps=DB.R.filter(r=>r.sid===sid&&r.voca&&!r.warm&&r.date>=from).map(r=>numScore(r.value)).filter(x=>x!==null);
+  if(ps.length>=3){const a=Math.round(ps.reduce((x,y)=>x+y,0)/ps.length);if(a<70)why.push(`최근 단어 시험 평균이 ${a}점이에요`)}
+  if(H.tried>=4&&H.fr<.4)why.push(`첫 시험에 바로 통과하는 비율이 ${Math.round(H.fr*100)}%예요`);
+  return why}
 /* ----- 쌤: 목표 정하기 ----- */
 function vgSet(sid){if(!wInit()){toast('단어 목록을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요');return}
   const s=stu(sid),g=s.vg||{};const bid=g.b||(Object.keys(rdMap(sid))[0])||((s.cr&&s.cr.b||[])[0])||BK[0].id;
@@ -3840,7 +3848,9 @@ function vgHtml(sid){const G=vgData(sid),H=vgHabit(sid),C=vgCycle(sid),U=b=>bUni
     <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#556;flex-wrap:wrap;gap:4px"><span><b style="font-size:20px;color:#1F3A5F">${G.pct}%</b> 완성</span><span>오늘 계획 ${G.expPct}% · <b style="color:${G.diff>=0?'#5C7F64':'#C96B6B'}">${G.diff>0?'계획보다 '+G.diff+'% 앞서요':G.diff<0?'계획보다 '+(-G.diff)+'% 늦어요':'계획대로예요'}</b></span></div>
     <p class="vr-p" style="margin-top:8px">${lvTxt}<br>${G.left<=0?'🎉 목표를 다 끝냈어요!':G.eta?`지금 속도라면 <b>${esc(ymd(G.eta))}</b>쯤 끝나요${G.eta>G.g.due?' · 목표일보다 늦어요. 진도를 조금 당겨야 해요':' · 목표일 안에 끝낼 수 있어요 👍'}`:'아직 목표 기간 안에 끝낸 과가 없어요'}</p></div>`
     :`<p class="vr-p">아직 목표가 없어요. 위의 <b>🎯 목표 정하기</b>로 범위 · 회독 수 · 기간을 정하면 진도율과 예상 완료일이 나와요.</p>`;
-  return `<h4>🎯 목표 · 진도</h4>${goal}
+  const AL=vgAlert(sid);
+  return `${AL.length?`<div class="vr-p" style="background:#FDEDED;border-color:#F0B8B8;margin-top:12px"><b style="color:#B04848">📣 집중 관리가 필요해요 · 학부모님 안내 문자에 자동으로 들어가요</b><br>${AL.map(esc).join(' · ')}</div>`:''}
+  <h4>🎯 목표 · 진도</h4>${goal}
   <h4>✍️ 암기 습관 <span style="font-weight:400;font-size:12px;color:#889">(최근 4주)</span></h4>${H.lv?`<div class="vr-g"><div><small>단어 숙제 완료</small><b>${H.past?Math.round(H.rate*100)+'%':'-'}</b><em>${H.dn}/${H.past}번</em></div><div><small>단어 공부한 날</small><b>주 ${H.perW.toFixed(1)}일</b><em>4주 동안 ${H.days}일</em></div><div><small>첫 시험 바로 통과</small><b>${H.fr===null?'-':Math.round(H.fr*100)+'%'}</b><em>${H.first}/${H.tried}번</em></div><div><small>습관 평가</small><b style="font-size:16px">${esc(H.lv[0])}</b></div></div><p class="vr-p" style="margin-top:6px">${esc(H.lv[1])}</p>`:'<p class="vr-p">최근 4주 단어 기록이 없어요</p>'}
   <h4>🔁 추천 복습 주기</h4>${C?`<p class="vr-p"><b style="font-size:15px;color:#1F3A5F">${esc(C.txt)}</b><br>${esc(C.tip)} <span style="color:#889">${esc(C.why)}</span></p>`:'<p class="vr-p">외운 단어가 30개 이상 쌓이면 이 학생에게 맞는 복습 주기를 알려드려요</p>'}`}
 
@@ -3867,7 +3877,9 @@ function vgMsg(sid){const s=stu(sid),G=vgData(sid),H=vgHabit(sid),C=vgCycle(sid)
     o+=`→ ${H.lv[1]}\n`}
   if(C)o+=`\n🔁 추천 복습 주기: ${C.txt}\n${C.tip}\n${C.why}\n`;
   if(C2.hard.length)o+=`\n⚠️ 특히 자주 틀리는 단어: ${C2.hard.slice(0,8).map(e=>e.x.w).join(', ')}\n집에서 한 번씩 물어봐 주시면 큰 도움이 돼요.\n`;
-  const t=tch(sTid(s))||{name:''};return o+`\n${t.name?t.name+' 선생님 · ':''}포워드 영어학원 053-716-0859`}
+  const AL=vgAlert(sid),tt=tch(sTid(s))||{name:''};
+  if(AL.length)o+=`\n📣 꼭 부탁드려요\n${AL.map(x=>'- '+x).join('\n')}\n지금은 단어를 스스로 외우기 어려운 상태라, 정해진 시간에 꼭 외우도록 하는 집중 학습이 필요해요.\n${tt.name?tt.name+' 선생님':'담당 선생님'}과 상의해서 ① 학원에 나와 단어를 외우는 날을 늘리거나 ② 가정에서 매일 단어 숙제를 했는지 확인해 주시면 좋겠어요. 편하신 방법을 알려주시면 맞춰서 관리할게요.\n`;
+  return o+`\n${tt.name?tt.name+' 선생님 · ':''}포워드 영어학원 053-716-0859`}
 
 /* ----- 숙제 내주기: 단어 시험 범위 ----- */
 function adVrHTML(){if(!wInit())return '<div class="muted" style="font-size:13px;margin-top:8px">단어 목록을 불러오는 중이에요</div>';

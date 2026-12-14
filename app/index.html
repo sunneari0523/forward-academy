@@ -1030,7 +1030,7 @@ function petCelebrate(r,food,line){
 /* =========================================================
    단어 (학습하기 · 테스트 · 나만의 단어장)
    ========================================================= */
-let WORDS=null, WMAP=null, UNITS=[], BK=[];
+let WORDS=null, WMAP={}, UNITS=[], BK=[];
 let WBSIG='';
 function wbSig(){return (DB.WB||[]).map(b=>b.id+':'+(b.upd||'')).sort().join(',')}
 function wInit(){

@@ -1404,7 +1404,7 @@ function kioskTimer(){clearTimeout(UI.kt2);UI.kt2=setTimeout(()=>{if(UI.kiosk){U
 function kioskClose(){const p=prompt('닫기 비밀번호 4자리');let ok=false;try{ok=p===sessionStorage.getItem('fw_kpin')}catch(e){}if(!ok){if(p!==null)toast('비밀번호가 달라요');return}UI.kiosk=null;try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}render()}
 setInterval(()=>{const c=document.getElementById('kclock');if(c)c.textContent=hm()},10000);
 /* 선생님 출결 화면 */
-function tAtt(){if(UI.am!=='sdstu')UI.am='study';return `<div class="ph"><div><h2 class="jua">⏱️ 공부 시간</h2><p>학생이 앱의 타이머로 잰 총 공부 시간이에요</p></div></div>`+tStudy(myStudents().slice().sort((a,b)=>a.name<b.name?-1:1))}
+function tAtt(){if(UI.am!=='sdstu')UI.am='study';return `<button class="backlink" onclick="UI.tv='people';UI.pv=null;render();scrollTo(0,0)">← 학생 관리로</button><div class="ph"><div><h2 class="jua">⏱️ 공부 시간</h2><p>학생이 앱의 타이머로 잰 총 공부 시간이에요</p></div></div>`+tStudy(myStudents().slice().sort((a,b)=>a.name<b.name?-1:1))}
 function tAttOld(){UI.ad2=UI.ad2||TODAY;UI.am=UI.am||'day';const d=UI.ad2,ss=myStudents().slice().sort((a,b)=>a.name<b.name?-1:1);
   const head=`<div class="ph"><div><h2 class="jua">🏫 출결</h2><p>학생이 키오스크에서 휴대폰 뒷번호를 찍으면 등원·하원이 기록돼요</p></div><button class="btn btn-navy" onclick="kioskOpen()">🖥️ 출결 키오스크 열기</button></div>
   <div class="chips-sel" style="margin-bottom:12px">${[['day','📅 날짜별'],['month','📊 월별 통계'],['study','⏱️ 공부 시간']].map(([k,l])=>`<button class="${UI.am===k||(k==='study'&&UI.am==='sdstu')?'on':''}" onclick="UI.am='${k}';render()">${l}</button>`).join('')}</div>`;
@@ -1706,13 +1706,13 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214183134';
+const APP_VER='20261214183237';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
   UI.verSeen=1;if(!$('#verbar')){const d=document.createElement('div');d.id='verbar';d.innerHTML='✨ 새 버전이 나왔어요 · <b>눌러서 새로고침</b>';d.onclick=()=>location.reload();document.body.appendChild(d)}}).catch(()=>{})}
 setInterval(verCheck,180000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')verCheck()});setTimeout(verCheck,5000);
-const NAV_M1=['home','plan','msg','people'];
+const NAV_M1=['tt','home','people','msg'];
 function moreSheet(){const sec=UI.navSec||[];modal(`<h3 class="jua">메뉴</h3><div class="moregrid">${sec.map(([k,i,l,n])=>`<button class="${UI.tv===k?'on':''}" onclick="closeModal();csLeave();UI.tv='${k}';UI.q=null;UI.exam=null;if('${k}'==='people')UI.pv=null;if('${k}'==='voca')VS.view='home';render();scrollTo(0,0)"><span class="i">${i}</span>${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div><div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button></div>`)}
 function tLabel(t){return t.role==='owner'?(/원장/.test(t.name)?t.name:t.name+' 원장'):t.name+' 선생님'}
 function kTid(k){return k.tid||k.by}
@@ -2069,14 +2069,15 @@ function staffView(){
   const me=tch(ME.id); UI.tv=UI.tv||'home';
   if(UI.tv==='qa')UI.tv='msg';
   if(UI.kiosk){$('#app').innerHTML=kioskView();return}
-  const nav=[['home','🏠','현황'],['voca','✏️','단어'],['exam','📝','채점·성적'],['people','👥','학생 관리',pendingHW().length+pendingPR().length],['listen','🎧','듣기'],['att','⏱️','공부 시간',0],['inq','📥','상담 문의',(DB.I||[]).filter(i=>i.status==='new').length],['msg','💌','쌤톡',msgUnread()+kUnreadStaff()],['staff','🧑‍🏫','강사방']];
+  if(UI.tv==='staff')UI.tv='home'; /* 강사방은 현황에 합쳤어요 */
+  const nav=[['tt','🗓️','시간표'],['home','🏠','현황'],['people','👥','학생 관리',pendingHW().length+pendingPR().length],['exam','📝','채점·성적'],['voca','✏️','단어'],['listen','🎧','듣기'],['inq','📥','상담 문의',(DB.I||[]).filter(i=>i.status==='new').length],['msg','💌','쌤톡',msgUnread()+kUnreadStaff()]];
   DB.I=DB.I||[];{const nw=DB.I.filter(i=>i.status==='new').length;if(UI.inqN!=null&&nw>UI.inqN)setTimeout(()=>toast('📥 새 상담 신청이 들어왔어요!'),300);UI.inqN=nw}
   if(UI.tv==='hw'){UI.tv='plan';UI.pmode='review'}
   if(TOKEN||!ONLINE)fxLsSync();
-  let body={home:tHome,voca:vocabView,plan:tPlanHub,exam:tExam,qa:tQA,people:tPeople,inq:tInq,msg:tMsg,att:tAtt,listen:tListen,staff:tStaff}[UI.tv]();
+  let body={tt:tTT,home:tHome,voca:vocabView,plan:tPlanHub,exam:tExam,qa:tQA,people:tPeople,inq:tInq,msg:tMsg,att:tAtt,listen:tListen,staff:tStaff}[UI.tv]();
   $('#app').innerHTML=`${ONLINE?'<div id="sync" class="sync ok">✓ 저장됨</div>':`<div class="demo-bar"><b>시연 버전</b> · ${isOwner()?'원장':'강사'} 화면 (${esc(me.name)})</div>`}<div class="st">
     <aside class="side"><img src="logo-mark.png" alt="" style="cursor:pointer" title="처음 화면" onclick="goHome()"><div class="me">${isOwner()?'원장':'강사'}<b>${esc(me.name)}</b><button class="pwbtn" onclick="changePw()">🔑 비밀번호 변경</button>${pushOn()?'':'<button class="pwbtn" onclick="pushSetup()">🔔 알림 켜기</button>'}</div>
-      <nav>${nav.map(([k,i,l,n])=>`<button class="${UI.tv===k?'on':''} ${NAV_M1.includes(k)?'':'m2'}" onclick="csLeave();UI.tv='${k}';UI.q=null;UI.exam=null;UI.fx=null;if('${k}'==='plan'){UI.ws=null;UI.pmode=null}if('${k}'==='people')UI.pv=null;if('${k}'==='voca')VS.view='home';render();scrollTo(0,0)"><span>${i}</span>${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}${(()=>{const sec=nav.filter(x=>!NAV_M1.includes(x[0])),on=sec.some(x=>x[0]===UI.tv),c=sec.reduce((a,x)=>a+(x[3]||0),0);UI.navSec=sec;return `<button class="mmore ${on?'on':''}" onclick="moreSheet()"><span>☰</span>${on?esc(sec.find(x=>x[0]===UI.tv)[2]):'더보기'}${c?`<span class="n">${c}</span>`:''}</button>`})()}</nav>
+      <nav>${nav.map(([k,i,l,n])=>`<button class="${UI.tv===k||(k==='people'&&(UI.tv==='att'||UI.tv==='plan'))?'on':''} ${NAV_M1.includes(k)?'':'m2'}" onclick="csLeave();UI.tv='${k}';UI.q=null;UI.exam=null;UI.fx=null;if('${k}'==='plan'){UI.ws=null;UI.pmode=null}if('${k}'==='people')UI.pv=null;if('${k}'==='voca')VS.view='home';render();scrollTo(0,0)"><span>${i}</span>${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}${(()=>{const sec=nav.filter(x=>!NAV_M1.includes(x[0])),on=sec.some(x=>x[0]===UI.tv),c=sec.reduce((a,x)=>a+(x[3]||0),0);UI.navSec=sec;return `<button class="mmore ${on?'on':''}" onclick="moreSheet()"><span>☰</span>${on?esc(sec.find(x=>x[0]===UI.tv)[2]):'더보기'}${c?`<span class="n">${c}</span>`:''}</button>`})()}</nav>
       <button class="out" onclick="logout()">로그아웃 →</button></aside>
     <main class="main"><div class="m-top"><img src="logo.png" alt="" style="cursor:pointer" onclick="goHome()"><div style="display:flex;gap:6px">${pushBtn('btn-navy')}<button class="btn btn-ghost btn-sm" onclick="changePw()">🔑</button><button class="btn btn-ghost btn-sm" onclick="logout()">로그아웃</button></div></div>${body}</main></div>`;
   if(UI.tv==='qa'&&UI.q){const b=$('#chatbody');if(b)b.scrollTop=b.scrollHeight}
@@ -2153,7 +2154,6 @@ function tHome(){
   return `<div class="ph" style="margin-bottom:10px"><div><h2 class="jua">안녕하세요, ${esc(tch(ME.id).name)}${isOwner()?'님':' 선생님'} 👋</h2><p>${lbl(TODAY)}</p></div></div>${inqBanner()}${pmBanner()}
   ${visitCard()}
   ${pendingPR().map(r=>`<div class="prbanner" onclick="UI.tv='plan';UI.pmode=null;UI.ws='${r.sid}';UI.pw='${r.week}';UI.lf='all';render();scrollTo(0,0)">📝 <b>${esc((stu(r.sid)||{}).name||'')}</b> 학생이 ${lbl(r.week)} 주 플랜 수정을 요청했어요 <span>확인하기 ›</span></div>`).join('')}
-  ${ttView()}
   ${careBoard()}
   ${rdBoard()}
   <div class="mini-tiles">
@@ -2171,9 +2171,11 @@ function tHome(){
       ${vres.map(r=>`<div class="list-row"><span style="font-size:18px">✏️</span><div style="flex:1"><b style="color:var(--ink);font-size:14px">${esc((stu(r.sid)||{}).name||'')}</b> <span class="muted" style="font-size:12.5px">${esc(r.title.replace('단어 · ',''))}</span></div><b>${esc(r.value)}</b></div>`).join('')}
       ${!toGrade.length&&!vres.length?'<div class="empty" style="padding:16px">채점할 시험이 없어요</div>':''}</div>
   </div>
-  ${alerts.length?`<div class="card" style="margin-top:14px"><h3 class="sec" style="margin-top:0">⚠️ 챙겨야 할 학생</h3>${alerts.slice(0,6).map(({s,nc})=>`<div class="list-row" style="cursor:pointer" onclick="UI.tv='plan';UI.ws='${s.id}';UI.pmode=null;UI.pw=wkStart(TODAY);render()"><span class="petmini">${MOODICON[mood(petDays(s.id))]}</span><div style="flex:1"><b style="color:var(--ink)">${esc(s.name)}</b> ${riskBadge(s.id)}${riskWhy(s.id)}</div><b style="font-size:12.5px;color:${nc&&diffD(TODAY,nc)<=1?'var(--red)':'var(--ink)'}">${classLabel(nc)}</b></div>`).join('')}</div>`:''}`;
+  ${alerts.length?`<div class="card" style="margin-top:14px"><h3 class="sec" style="margin-top:0">⚠️ 챙겨야 할 학생</h3>${alerts.slice(0,6).map(({s,nc})=>`<div class="list-row" style="cursor:pointer" onclick="UI.tv='plan';UI.ws='${s.id}';UI.pmode=null;UI.pw=wkStart(TODAY);render()"><span class="petmini">${MOODICON[mood(petDays(s.id))]}</span><div style="flex:1"><b style="color:var(--ink)">${esc(s.name)}</b> ${riskBadge(s.id)}${riskWhy(s.id)}</div><b style="font-size:12.5px;color:${nc&&diffD(TODAY,nc)<=1?'var(--red)':'var(--ink)'}">${classLabel(nc)}</b></div>`).join('')}</div>`:''}<div style="margin-top:28px;padding-top:6px;border-top:2px solid var(--line,#E6E1DA)">${tStaff()}</div>`;
 }
 
+/* ----- 시간표 (메뉴 따로) ----- */
+function tTT(){return `<div class="ph" style="margin-bottom:10px"><div><h2 class="jua">🗓️ 시간표</h2><p>${lbl(TODAY)} · 반을 누르면 이 주만 변경 · 휴강, 빈 칸을 누르면 반 개설 · 보충</p></div></div>${ttView()}`}
 /* ----- 시간표 ----- */
 const TT_START=11, TT_END=22, SLOT=30;
 const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m}, fromMin=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -3443,7 +3445,7 @@ function tPeople(){
   const pRow=s=>{const r=rate(s.id),d=petDays(s.id),n=cnote(s.id);return `<tr><td><button class="linkb" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">${esc(s.name)}</button>${n.logs.length?`<div class="muted" style="font-size:11.5px">상담 ${n.logs.length}회</div>`:''}</td><td>${riskBadge(s.id)||'<span class="muted">-</span>'}${riskWhy(s.id)}</td><td>${esc(s.school)} ${esc(s.grade)}</td><td style="font-size:13px">${esc(sLabel(s))}</td><td style="font-family:monospace">${esc(s.code)}</td><td>${r===null?'-':`<div style="display:flex;align-items:center;gap:8px"><div class="prog" style="width:70px;flex:none"><i style="width:${r}%;background:${r>=80?'var(--sage)':r>=50?'var(--butter)':'var(--peach)'}"></i></div>${r}%</div>`}</td><td>${MOODICON[mood(d)]} Lv.${pet(s.id).lv}</td><td style="font-size:13px">${esc(s.phone||'-')}<br><span class="muted">${esc(s.parent||'-')}</span></td><td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">📋 학생 페이지</button> <button class="btn btn-ghost btn-sm" onclick="editStu('${s.id}')">수정</button></td></tr>`};
   return `<div class="ph"><div><h2 class="jua">학생 관리</h2><p>학생 ${nReal(all)}명 · 이름을 누르면 플래너 · 숙제 · 채점 결과 · 단어 리포트 · 상담 일지를 한 페이지에서 봐요</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${isOwner()?`<button class="btn btn-ghost" onclick="gradPick()">🎓 졸업 처리</button>`:''}<button class="btn btn-ghost" onclick="bulkAdd()">📋 여러 명 한 번에 등록</button><button class="btn btn-navy" onclick="editStu()">+ 학생 등록</button></div></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${pendingHW().length?`<button class="btn btn-soft" onclick="UI.tv='plan';UI.pmode='review';render();scrollTo(0,0)">📸 확인할 숙제 ${pendingHW().length}개 한꺼번에 보기</button>`:''}<button class="btn btn-navy" onclick="UI.tv='plan';UI.pmode='class';UI.ps=[];render();scrollTo(0,0)">👥 여러 명에게 같은 숙제</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${pendingHW().length?`<button class="btn btn-soft" onclick="UI.tv='plan';UI.pmode='review';render();scrollTo(0,0)">📸 확인할 숙제 ${pendingHW().length}개 한꺼번에 보기</button>`:''}<button class="btn btn-navy" onclick="UI.tv='plan';UI.pmode='class';UI.ps=[];render();scrollTo(0,0)">👥 여러 명에게 같은 숙제</button><button class="btn btn-ghost" onclick="UI.tv='att';UI.am='study';render();scrollTo(0,0)">⏱️ 공부 시간${(()=>{const n=liveS().filter(x=>sdLive(x.id)).length;return n?` <span class="chip c-ok" style="margin-left:4px">지금 ${n}명</span>`:''})()}</button></div>
   ${pendingPR().map(r=>`<div class="prbanner" onclick="UI.pv='${r.sid}';UI.pw='${r.week}';UI.lf='all';render();scrollTo(0,0)">📝 <b>${esc((stu(r.sid)||{}).name||'')}</b> 학생이 ${lbl(r.week)} 주 플랜 수정을 요청했어요 <span>확인하기 ›</span></div>`).join('')}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><input class="inp ptab-q" style="max-width:260px" placeholder="🔍 이름 · 학교 · 학년 찾기" value="${esc(UI.pq)}" oninput="UI.pq=this.value;clearTimeout(UI.pqT);UI.pqT=setTimeout(()=>{render();const e=document.querySelector('.ptab-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"><span class="fl" style="font-weight:800;font-size:13.5px">묶어 보기</span><div class="chips-sel" style="margin:0">${[['all','전체'],['day','📅 요일별'],['school','🏫 학교별'],['grade','🎓 학년별'],['tch','🧑‍🏫 담당T별']].map(([k,l])=>`<button class="${UI.pg2===k?'on':''}" onclick="UI.pg2='${k}';render()">${l}</button>`).join('')}</div></div>
   <div class="chips-sel" style="margin-bottom:14px"><button class="${UI.pf==='all'?'on':''}" onclick="UI.pf='all';render()">전체 ${all.length}</button><button class="${UI.pf==='risk'?'on':''}" onclick="UI.pf='risk';render()" style="${UI.pf==='risk'?'':'color:var(--red)'}">⚠️ 주의 학생 ${all.filter(s=>risk(s.id).lv).length}</button>${ts.map(t=>`<button class="${UI.pf===t.id?'on':''}" onclick="UI.pf='${t.id}';render()">🧑‍🏫 ${esc(t.name)}</button>`).join('')}</div>

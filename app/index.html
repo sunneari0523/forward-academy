@@ -1706,7 +1706,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214182525';
+const APP_VER='20261214182700';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3780,12 +3780,17 @@ function vgDone(sid,bid){const M=rdMap(sid),us=new Set(Object.keys(M[bid]||{}).m
   DB.tasks.forEach(t=>{if(t.sid!==sid||t.kind!=='voca'||t.cr||t.status!=='ok')return;const g=tRange(t);if(!g||g.b!==bid)return;const d=(t.subAt||t.date).slice(0,10);bUnits(bid).forEach(u=>{if(u>=g.f&&u<=g.t){us.add(u);if(!first[u]||d<first[u])first[u]=d}})});
   return {us,first}}
 function vgData(sid){const s=stu(sid),g=s&&s.vg;if(!g||!wInit()||!BK.find(b=>b.id===g.b))return null;
-  const all=bUnits(g.b).filter(u=>u>=g.f&&u<=g.t),D=vgDone(sid,g.b),done=all.filter(u=>D.us.has(u)),pct=all.length?Math.round(done.length/all.length*100):0;
-  const span=Math.max(1,diffD(g.st,g.due)),gone=Math.min(span,Math.max(0,diffD(g.st,TODAY))),expN=Math.round(all.length*gone/span);
-  const since=done.filter(u=>(D.first[u]||'')>=g.st).length,wk=Math.max(1,diffD(g.st,TODAY))/7,pace=since/wk;
-  const left=all.length-done.length,eta=left<=0?TODAY:pace>0?addD(TODAY,Math.ceil(left/pace*7)):null,need=left>0&&diffD(TODAY,g.due)>0?left/(diffD(TODAY,g.due)/7):null;
-  const last=done.length?Math.max(...done):null;
-  return {g,all,done,pct,expN,diff:done.length-expN,pace,eta,need,last,left}}
+  const R=g.r||1,all=bUnits(g.b).filter(u=>u>=g.f&&u<=g.t),M=rdMap(sid)[g.b]||{},D=vgDone(sid,g.b);
+  /* 과마다 회독 수 = 80점 넘게 통과한 날 수 (완료 숙제만 있으면 1) */
+  const cnt=u=>Math.max(M[u]?M[u].days.size:0,D.us.has(u)?1:0),cntB=u=>Math.max(M[u]?[...M[u].days].filter(d=>d<g.st).length:0);
+  const tot=all.length*R,prog=all.reduce((a,u)=>a+Math.min(R,cnt(u)),0),before=all.reduce((a,u)=>a+Math.min(R,cntB(u)),0);
+  const pct=tot?Math.round(prog/tot*100):0;
+  const span=Math.max(1,diffD(g.st,g.due)),gone=Math.min(span,Math.max(0,diffD(g.st,TODAY))),expPct=Math.round(gone/span*100);
+  const days=Math.max(1,diffD(g.st,TODAY)),rate=(prog-before)/days,left=tot-prog;
+  const eta=left<=0?TODAY:rate>0?addD(TODAY,Math.ceil(left/rate)):null;
+  const lv=[];for(let k=1;k<=R;k++)lv.push(all.filter(u=>cnt(u)>=k));
+  const done=lv[0],last=done.length?Math.max(...done):null;
+  return {g,R,all,lv,done,pct,expPct,diff:pct-expPct,eta,last,left}}
 /* 암기 습관 (최근 4주) */
 function vgHabit(sid){const from=addD(TODAY,-27);
   const ts=DB.tasks.filter(t=>t.sid===sid&&t.kind==='voca'&&t.date>=from&&t.date<=TODAY);
@@ -3814,25 +3819,27 @@ function vgCycle(sid){const st=crSt(sid),studied=new Set();
 /* ----- 쌤: 목표 정하기 ----- */
 function vgSet(sid){if(!wInit()){toast('단어 목록을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요');return}
   const s=stu(sid),g=s.vg||{};const bid=g.b||(Object.keys(rdMap(sid))[0])||((s.cr&&s.cr.b||[])[0])||BK[0].id;
-  UI.vgs={sid,b:bid,f:g.f||bUnits(bid)[0],t:g.t||bUnits(bid).slice(-1)[0],st:g.st||TODAY,due:g.due||addD(TODAY,56)};vgSetR()}
+  UI.vgs={sid,b:bid,f:g.f||bUnits(bid)[0],t:g.t||bUnits(bid).slice(-1)[0],r:g.r||1,st:g.st||TODAY,due:g.due||addD(TODAY,56)};vgSetR()}
 function vgSetR(){const x=UI.vgs,s=stu(x.sid),us=bUnits(x.b);if(!us.includes(x.f))x.f=us[0];if(!us.includes(x.t))x.t=us[us.length-1];
   const o=v=>us.map(u=>`<option value="${u}" ${u===v?'selected':''}>${uL(u,x.b)}</option>`).join(''),n=us.filter(u=>u>=x.f&&u<=x.t).length,wk=Math.max(1,diffD(x.st,x.due)/7);
   modal(`<h3 class="jua">🎯 단어 목표 · ${esc(s.name)}</h3><p class="muted" style="font-size:13.5px;margin-top:4px">기간 안에 어디까지 외울지 정하면, 리포트에 진도율·예상 완료일·암기 습관·복습 주기가 나와요.</p>
   <label class="lb">단어장</label><select class="inp" onchange="UI.vgs.b=this.value;UI.vgs.f=null;UI.vgs.t=null;vgSetR()">${BK.map(b=>`<option value="${b.id}" ${b.id===x.b?'selected':''}>${esc(b.name)}</option>`).join('')}</select>
   <label class="lb">범위</label><div class="vrange" style="margin-top:0"><select onchange="UI.vgs.f=+this.value;vgSetR()">${o(x.f)}</select><span>~</span><select onchange="UI.vgs.t=+this.value;vgSetR()">${o(x.t)}</select><span class="muted">${n}${bUnitL(x.b)==='Day'?'Day':'개 과'}</span></div>
   <label class="lb">기간</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="inp" type="date" value="${x.st}" style="max-width:170px" onchange="UI.vgs.st=this.value;vgSetR()"><span>~</span><input class="inp" type="date" value="${x.due}" style="max-width:170px" onchange="UI.vgs.due=this.value;vgSetR()"></div>
-  <div class="onebox" style="margin-top:10px">한 주에 약 <b>${(n/wk).toFixed(1)}${bUnitL(x.b)==='Day'?'Day':'과'}</b>씩 나가면 목표를 맞출 수 있어요.</div>
+  <label class="lb">목표 회독 수 <span class="muted" style="font-weight:400">(이 범위를 몇 번 반복해서 통과할지)</span></label><div class="chips-sel">${[1,2,3,4,5].map(k=>`<button class="${x.r===k?'on':''}" onclick="UI.vgs.r=${k};vgSetR()">${k}회독</button>`).join('')}</div>
+  <p class="muted" style="font-size:12.5px;margin:6px 0 0">80점 넘게 통과한 날마다 1회독으로 세요 (같은 날 여러 번은 1번)</p>
   <div class="btns">${s.vg?`<button class="btn btn-ghost" onclick="delete stu('${x.sid}').vg;save();closeModal();render()">목표 지우기</button>`:''}<button class="btn btn-ghost" onclick="closeModal()">취소</button><button class="btn btn-navy" onclick="vgSave()">저장</button></div>`)}
 function vgSave(){const x=UI.vgs;if(x.due<=x.st){toast('목표 날짜가 시작 날짜보다 뒤여야 해요');return}if(x.t<x.f){toast('범위를 확인해 주세요');return}
-  stu(x.sid).vg={b:x.b,f:x.f,t:x.t,st:x.st,due:x.due};save();closeModal();render();toast('🎯 목표를 저장했어요')}
+  stu(x.sid).vg={b:x.b,f:x.f,t:x.t,r:x.r||1,st:x.st,due:x.due};save();closeModal();render();toast('🎯 목표를 저장했어요')}
 
 /* ----- 리포트 화면: 목표 · 습관 · 복습 주기 ----- */
 function vgHtml(sid){const G=vgData(sid),H=vgHabit(sid),C=vgCycle(sid),U=b=>bUnitL(b)==='Day'?'Day':'과';
-  const goal=G?`<div class="vr-goal"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:14.5px">${esc(bkOf(G.g.b).name)} ${esc(spanL(G.g.b,G.g.f,G.g.t))}</b><span style="font-size:12.5px;color:#667">${esc(ymd(G.g.st))} ~ ${esc(ymd(G.g.due))}</span></div>
-    <div class="vr-bar"><i style="width:${G.pct}%"></i><em style="left:${Math.min(100,Math.round(G.expN/Math.max(1,G.all.length)*100))}%" title="오늘 계획"></em></div>
-    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#556"><span><b style="font-size:20px;color:#1F3A5F">${G.pct}%</b> 완성 · ${G.done.length}/${G.all.length}${U(G.g.b)}</span><span>오늘 계획 ${G.expN}${U(G.g.b)} · <b style="color:${G.diff>=0?'#5C7F64':'#C96B6B'}">${G.diff>0?G.diff+U(G.g.b)+' 앞서요':G.diff<0?(-G.diff)+U(G.g.b)+' 늦어요':'계획대로예요'}</b></span></div>
-    <p class="vr-p" style="margin-top:8px">${G.left<=0?'🎉 목표 범위를 다 끝냈어요!':G.eta?`지금 속도(주 ${G.pace.toFixed(1)}${U(G.g.b)})라면 <b>${esc(ymd(G.eta))}</b>쯤 끝나요${G.eta>G.g.due?` · 목표일보다 늦어서 남은 기간엔 <b>주 ${G.need?G.need.toFixed(1):'-'}${U(G.g.b)}</b>씩 해야 해요`:' · 목표일 안에 끝낼 수 있어요 👍'}`:'아직 목표 기간 안에 끝낸 과가 없어요'}</p></div>`
-    :`<p class="vr-p">아직 목표가 없어요. 위의 <b>🎯 목표 정하기</b>로 기간과 범위를 정하면 진도율과 예상 완료일이 나와요.</p>`;
+  const lvTxt=G?G.lv.map((L,k)=>`${k+1}회독 <b>${L.length?esc(runL(G.g.b,uRuns(L,G.all))):'아직'}</b>`).join(' · '):'';
+  const goal=G?`<div class="vr-goal"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:14.5px">${esc(bkOf(G.g.b).name)} ${esc(spanL(G.g.b,G.g.f,G.g.t))} · ${G.R}회독</b><span style="font-size:12.5px;color:#667">${esc(ymd(G.g.st))} ~ ${esc(ymd(G.g.due))}</span></div>
+    <div class="vr-bar"><i style="width:${G.pct}%"></i><em style="left:${Math.min(100,G.expPct)}%" title="오늘 계획"></em></div>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#556;flex-wrap:wrap;gap:4px"><span><b style="font-size:20px;color:#1F3A5F">${G.pct}%</b> 완성</span><span>오늘 계획 ${G.expPct}% · <b style="color:${G.diff>=0?'#5C7F64':'#C96B6B'}">${G.diff>0?'계획보다 '+G.diff+'% 앞서요':G.diff<0?'계획보다 '+(-G.diff)+'% 늦어요':'계획대로예요'}</b></span></div>
+    <p class="vr-p" style="margin-top:8px">${lvTxt}<br>${G.left<=0?'🎉 목표를 다 끝냈어요!':G.eta?`지금 속도라면 <b>${esc(ymd(G.eta))}</b>쯤 끝나요${G.eta>G.g.due?' · 목표일보다 늦어요. 진도를 조금 당겨야 해요':' · 목표일 안에 끝낼 수 있어요 👍'}`:'아직 목표 기간 안에 끝낸 과가 없어요'}</p></div>`
+    :`<p class="vr-p">아직 목표가 없어요. 위의 <b>🎯 목표 정하기</b>로 범위 · 회독 수 · 기간을 정하면 진도율과 예상 완료일이 나와요.</p>`;
   return `<h4>🎯 목표 · 진도</h4>${goal}
   <h4>✍️ 암기 습관 <span style="font-weight:400;font-size:12px;color:#889">(최근 4주)</span></h4>${H.lv?`<div class="vr-g"><div><small>단어 숙제 완료</small><b>${H.past?Math.round(H.rate*100)+'%':'-'}</b><em>${H.dn}/${H.past}번</em></div><div><small>단어 공부한 날</small><b>주 ${H.perW.toFixed(1)}일</b><em>4주 동안 ${H.days}일</em></div><div><small>첫 시험 바로 통과</small><b>${H.fr===null?'-':Math.round(H.fr*100)+'%'}</b><em>${H.first}/${H.tried}번</em></div><div><small>습관 평가</small><b style="font-size:16px">${esc(H.lv[0])}</b></div></div><p class="vr-p" style="margin-top:6px">${esc(H.lv[1])}</p>`:'<p class="vr-p">최근 4주 단어 기록이 없어요</p>'}
   <h4>🔁 추천 복습 주기</h4>${C?`<p class="vr-p"><b style="font-size:15px;color:#1F3A5F">${esc(C.txt)}</b><br>${esc(C.tip)} <span style="color:#889">${esc(C.why)}</span></p>`:'<p class="vr-p">외운 단어가 30개 이상 쌓이면 이 학생에게 맞는 복습 주기를 알려드려요</p>'}`}
@@ -3840,10 +3847,11 @@ function vgHtml(sid){const G=vgData(sid),H=vgHabit(sid),C=vgCycle(sid),U=b=>bUni
 /* ----- 학부모님께 보내는 문자 (카톡 복사) ----- */
 function vgMsg(sid){const s=stu(sid),G=vgData(sid),H=vgHabit(sid),C=vgCycle(sid),U=b=>bUnitL(b)==='Day'?'Day':'과',nm=s.name.length>=3?s.name.slice(1):s.name;
   const M=rdMap(sid),C2=crData(sid);let o=`[포워드 영어학원] ${s.name} 학생 단어 학습 리포트\n(${ymd(TODAY)} 기준)\n`;
-  if(G){const bn=bkOf(G.g.b).name;o+=`\n📌 목표\n${bn} ${spanL(G.g.b,G.g.f,G.g.t)} 범위를 ${ymd(G.g.due)}까지 끝내는 것이 목표예요.\n`;
-    o+=G.left<=0?`목표 범위를 모두 끝냈어요! 🎉\n`:`지금 ${G.last?uL(G.last,G.g.b)+'까지':'아직 시작 단계로'} 목표의 ${G.pct}%를 완성했어요.\n`;
-    if(G.left>0){o+=G.diff>0?`계획보다 ${G.diff}${U(G.g.b)} 앞서 있어요 👍\n`:G.diff<0?`계획보다 ${-G.diff}${U(G.g.b)} 늦어지고 있어요.\n`:`계획대로 잘 가고 있어요.\n`;
-      if(G.eta)o+=G.eta<=G.g.due?`지금 속도라면 ${ymd(G.eta)}쯤 끝낼 수 있어요.\n`:`지금 속도라면 ${ymd(G.eta)}쯤 끝나서, 목표일을 맞추려면 일주일에 ${G.need?G.need.toFixed(1):'-'}${U(G.g.b)}씩 해야 해요.\n`}}
+  if(G){const bn=bkOf(G.g.b).name;o+=`\n📌 목표\n${bn} ${spanL(G.g.b,G.g.f,G.g.t)} 범위를 ${G.R>1?G.R+'번 반복(회독)해서 ':''}${ymd(G.g.due)}까지 끝내는 것이 목표예요.\n`;
+    o+=G.left<=0?`목표를 모두 끝냈어요! 🎉\n`:`지금 목표의 ${G.pct}%를 완성했어요.\n`;
+    G.lv.forEach((L,k)=>{if(G.R>1||k===0)o+=`- ${k+1}회독: ${L.length?runL(G.g.b,uRuns(L,G.all))+' 완료':'아직 시작 전'}\n`});
+    if(G.left>0){o+=G.diff>0?`계획보다 ${G.diff}% 앞서 있어요 👍\n`:G.diff<0?`계획보다 ${-G.diff}% 늦어지고 있어요.\n`:`계획대로 잘 가고 있어요.\n`;
+      if(G.eta)o+=G.eta<=G.g.due?`지금 속도라면 ${ymd(G.eta)}쯤 끝낼 수 있어요.\n`:`지금 속도라면 ${ymd(G.eta)}쯤 끝나서 목표일보다 늦어요. 집에서도 매일 단어를 챙겨봐 주세요.\n`}}
   const books=Object.keys(M).filter(b=>BK.find(x=>x.id===b));
   if(books.length||C2.E.length){o+=`\n📚 지금까지 쌓은 단어\n`;
     books.forEach(bid=>{const D=vgDone(sid,bid),all=bUnits(bid),nw=BK.find(x=>x.id===bid).words.filter(x=>D.us.has(x.u)).length,cnt=u=>M[bid][u]?M[bid][u].days.size:0,r2=all.filter(u=>cnt(u)>=2),r3=all.filter(u=>cnt(u)>=3);

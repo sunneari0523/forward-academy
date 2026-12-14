@@ -1706,7 +1706,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214182347';
+const APP_VER='20261214182525';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3481,18 +3481,21 @@ function spLogs(sid,logs){return `<div class="card" style="margin-top:16px"><div
   </div>`;
 }
 /* ----- 학생 관리: 한 화면에서 탭으로 보기 ----- */
+const SP_ORDER=[['info','👤 기본 정보'],['plan','🗓️ 플래너'],['hw','📚 숙제'],['voca','📒 단어 리포트'],['score','📊 채점 결과'],['log','💬 상담 일지']];
 const SP_TABS=[['info','👤 기본 정보'],['plan','🗓️ 플래너'],['hw','📚 숙제'],['score','📊 채점 결과'],['voca','📒 단어 리포트'],['log','💬 상담 일지']];
 /* 학생 페이지: 모든 내용을 한 페이지에 (위 버튼으로 바로 이동) */
+/* 모의고사·학원 시험·학교 성적이 있는 학생만 채점 결과를 보여줘요 */
+const spHasExam=sid=>(DB.FR||[]).some(r=>r.sid===sid)||DB.E.some(e=>(e.res&&e.res[sid])||exS(e).some(s=>s.id===sid))||DB.R.some(r=>r.sid===sid&&!r.voca);
 function spJump(sid,nl){const st=stuStats(sid),b={hw:st.miss?` <span style="color:var(--red)">밀림 ${st.miss}</span>`:'',plan:st.sub?` <span style="color:#946A0A">확인 ${st.sub}</span>`:'',log:nl?` <span class="muted">${nl}</span>`:''};
-  return `<div class="tabs2 sptabs" style="position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin:6px 0 10px;flex-wrap:wrap">${SP_TABS.map(([k,l])=>`<button onclick="const e=document.getElementById('sp-${k}');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})">${l}${b[k]||''}</button>`).join('')}</div>`}
+  return `<div class="tabs2 sptabs" style="position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin:6px 0 10px;flex-wrap:wrap">${SP_ORDER.filter(([k])=>k!=='score'||spHasExam(sid)).map(([k,l])=>`<button onclick="const e=document.getElementById('sp-${k}');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})">${l}${b[k]||''}</button>`).join('')}</div>`}
 function spAll(sid,logs){UI.ws=sid;const sec=(k,t,h)=>`<div id="sp-${k}" class="spsec" style="margin-top:26px;scroll-margin-top:70px"><h2 class="jua" style="font-size:22px;margin:0 0 10px;padding-top:12px;border-top:2px solid var(--line,#E6E1DA)">${t}</h2>${h}</div>`;
   let voca='<div class="empty">단어 목록을 불러오는 중이에요… 잠시 뒤 다시 눌러주세요.</div>';
   if(wInit()){const per=UI.vrm||'all',ym=TODAY.slice(0,7),pm=ymAdd(ym,-1),ch=(x,l)=>`<button class="${per===x?'on':''}" onclick="UI.vrm='${x}';render()">${l}</button>`;
     voca=`<style>${VR_CSS}</style><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><div class="chips-sel" style="margin:0">${ch('all','전체')}${ch(ym,'이번 달')}${ch(pm,+pm.slice(5)+'월')}</div><span style="flex:1"></span>${rdDue(sid).length&&!rdOpen(sid)?`<button class="btn btn-soft btn-sm" onclick="rdAssign('${sid}')">🔁 회독 숙제 내주기</button>`:''}<button class="btn btn-soft btn-sm" onclick="vgSet('${sid}')">🎯 목표 ${(stu(sid)||{}).vg?'수정':'정하기'}</button><button class="btn btn-ghost btn-sm" onclick="crSet('${sid}')">🔁 누적 복습 ${((stu(sid)||{}).cr||{}).on?'ON':'설정'}</button><button class="btn btn-ghost btn-sm" onclick="vrPrint('${sid}','${per}')">🖨️ 인쇄 · PDF</button><button class="btn btn-navy btn-sm" onclick="copyText(vrMsg('${sid}','${per}'))">📋 학부모님께 보낼 문자 복사</button></div><div class="card">${vrBody(sid,per)}</div>`}
   return sec('plan','🗓️ 플래너',spPart(sid,'plan','hist').replace('<h3 class="sec">🗓️ 주간 플랜','<h3 class="sec" style="margin-top:0">🗓️ 주간 플랜'))
     +sec('hw','📚 숙제',spPart(sid,'tiles','plan')+spPart(sid,'hist').replace('style="margin-top:22px"','style="margin-top:18px"'))
-    +sec('score','📊 채점 결과',`${(DB.FR||[]).some(r=>r.sid===sid)?`<div style="margin-bottom:4px"><button class="btn btn-soft" onclick="UI.fmm=null;fmOpen('${sid}')">🎯 F:OCUS 월간 성적 보기</button></div>`:''}${stuResults(sid).replace('margin-top:16px','margin-top:0')}`)
     +sec('voca','📒 단어 리포트',voca)
+    +(spHasExam(sid)?sec('score','📊 채점 결과',`${(DB.FR||[]).some(r=>r.sid===sid)?`<div style="margin-bottom:4px"><button class="btn btn-soft" onclick="UI.fmm=null;fmOpen('${sid}')">🎯 F:OCUS 월간 성적 보기</button></div>`:''}${stuResults(sid,1).replace('margin-top:16px','margin-top:0').replace('학원 시험 채점 · 단어 시험 결과가 자동으로 쌓여요','모의고사 · 학원 시험 결과가 자동으로 쌓여요')}`):'')
     +sec('log','💬 상담 일지',spLogs(sid,logs).replace('margin-top:16px','margin-top:0'))}
 function spTabs(sid,nl){UI.pt=UI.pt||'info';const st=stuStats(sid),badge={hw:st.miss?` <span style="color:var(--red)">${st.miss}</span>`:'',plan:st.sub?` <span style="color:#946A0A">${st.sub}</span>`:'',log:nl?` <span class="muted">${nl}</span>`:''};
   return `<div class="tabs2 sptabs" style="margin:6px 0 14px;flex-wrap:wrap">${SP_TABS.map(([k,l])=>`<button class="${UI.pt===k?'on':''}" onclick="UI.pt='${k}';render()">${l}${badge[k]||''}</button>`).join('')}</div>`}
@@ -3511,28 +3514,28 @@ function spBody(sid,logs){const k=UI.pt;
 function spQuick(sid){const st=stuStats(sid),ex=DB.E.filter(e=>e.res&&e.res[sid]).sort((a,b)=>a.date<b.date?1:-1)[0],vr=DB.R.filter(r=>r.sid===sid&&r.voca).sort((a,b)=>a.date<b.date?1:-1)[0],lg=cnote(sid).logs.slice().sort((a,b)=>a.date<b.date?1:-1)[0];
   const box=(k,i,t,v)=>`<div class="tile" style="cursor:pointer" onclick="UI.pt='${k}';render();scrollTo(0,0)"><small>${i} ${t}</small><b style="font-size:17px">${v}</b></div>`;
   return `<div class="tiles" style="margin-top:16px">${box('plan','🗓️','플래너',st.sub?'확인 대기 '+st.sub+'개':'이번 주 보기 ›')}${box('hw','📚','숙제',(st.rate===null?'-':st.rate+'%')+(st.miss?' · 밀림 '+st.miss:''))}${box('score','📊','최근 시험',ex?esc(ex.title.slice(0,10))+' '+examScore(ex,sid).pct+'점':'기록 없음')}${box('voca','📒','최근 단어 시험',vr?esc(vr.value)+' · '+esc(lbl(vr.date)):'기록 없음')}${box('log','💬','최근 상담',lg?esc(lbl(lg.date)):'기록 없음')}</div>`}
-function stuResults(sid){
+function stuResults(sid,nv){
   const ex=DB.E.filter(e=>e.res&&e.res[sid]).sort((a,b)=>a.date<b.date?1:-1).map(e=>({d:e.date,t:e.title,v:examScore(e,sid).pct+'점',k:'📝 학원 시험',p:examScore(e,sid).pct,eid:e.id}));
   const pend=DB.E.filter(e=>exS(e).some(s=>s.id===sid)&&!(e.res&&e.res[sid])).map(e=>({d:e.date,t:e.title,v:'채점 전',k:'📝 학원 시험',p:null,eid:e.id}));
   const vr=DB.R.filter(r=>r.sid===sid&&r.voca).map(r=>{const [a,b]=String(r.value).split('/').map(Number);return {d:r.date,t:r.title.replace('단어 · ',''),v:r.value,k:'✏️ 단어',p:b?Math.round(a/b*100):null}});
   const or=DB.R.filter(r=>r.sid===sid&&!r.voca).map(r=>({d:r.date,t:r.title,v:r.value,k:'🏫 학교·모의',p:null}));
-  const all=pend.concat(ex,or,vr).sort((a,b)=>a.d<b.d?1:-1);
+  const all=pend.concat(ex,or,nv?[]:vr).sort((a,b)=>a.d<b.d?1:-1);
   const trend=ex.slice(0,8).reverse();
   return `<div class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 class="sec" style="margin:0">📊 시험 결과 <span class="muted" style="font-size:13px;font-weight:400">학원 시험 채점 · 단어 시험 결과가 자동으로 쌓여요</span></h3><button class="btn btn-soft btn-sm" onclick="editStu('${sid}')">+ 학교·모의고사 성적 입력</button></div>
-  ${trendChart(sid)}
+  ${trendChart(sid,nv)}
   ${all.length?`<div class="tbwrap" style="margin-top:10px"><table class="tb"><tr><th>날짜</th><th>종류</th><th>시험</th><th>결과</th></tr>${all.slice(0,30).map(x=>`<tr ${x.eid?`style="cursor:pointer" onclick="UI.tv='exam';UI.exam='${x.eid}';render()"`:''}><td style="white-space:nowrap">${esc(x.d)}</td><td style="white-space:nowrap;font-size:13px">${x.k}</td><td>${esc(x.t)}</td><td><b style="color:${x.p===null?'var(--ink)':x.p>=80?'var(--sage-d)':x.p>=60?'#946A0A':'var(--red)'}">${esc(x.v)}</b></td></tr>`).join('')}</table></div>`:'<div class="empty" style="padding:18px">아직 시험 기록이 없어요</div>'}</div>`;
 }
 /* 성적 추이 그래프 */
 function numScore(v){const m=String(v).match(/^\s*(\d+(?:\.\d+)?)\s*(?:점)?\s*(?:\/\s*(\d+))?\s*$/);if(!m)return null;const a=+m[1],b=m[2]?+m[2]:100;if(!b||a>b)return null;return Math.round(a/b*100)}
-function scoreSeries(sid){
+function scoreSeries(sid,nv){
   const ex=DB.E.filter(e=>e.res&&e.res[sid]).map(e=>({d:e.date,t:e.title,p:examScore(e,sid).pct}));
   const vr=DB.R.filter(r=>r.sid===sid&&r.voca).map(r=>({d:r.date,t:r.title.replace('단어 · ',''),p:numScore(r.value)})).filter(x=>x.p!==null);
   const sc=DB.R.filter(r=>r.sid===sid&&!r.voca).map(r=>({d:r.date,t:r.title,p:numScore(r.value)})).filter(x=>x.p!==null);
   const srt=a=>a.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
-  return [{k:'학원 시험',c:'#D68FA5',pts:srt(ex).slice(-12)},{k:'단어 시험',c:'#8FB39A',pts:srt(vr).slice(-15)},{k:'학교·모의',c:'#E0B25A',pts:srt(sc).slice(-10)}].filter(x=>x.pts.length);
+  return [{k:'학원 시험',c:'#D68FA5',pts:srt(ex).slice(-12)},{k:'단어 시험',c:'#8FB39A',pts:nv?[]:srt(vr).slice(-15)},{k:'학교·모의',c:'#E0B25A',pts:srt(sc).slice(-10)}].filter(x=>x.pts.length);
 }
-function trendChart(sid){
-  const ser=scoreSeries(sid);if(!ser.some(x=>x.pts.length>1))return '';
+function trendChart(sid,nv){
+  const ser=scoreSeries(sid,nv);if(!ser.some(x=>x.pts.length>1))return '';
   const ds=[...new Set(ser.flatMap(x=>x.pts.map(p=>p.d)))].sort(),W=640,H=210,L=34,R=12,T=14,B=28;
   const X=d=>ds.length<2?L+(W-L-R)/2:L+ds.indexOf(d)/(ds.length-1)*(W-L-R),Y=p=>T+(100-p)/100*(H-T-B);
   const grid=[0,50,80,100].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#F2E4E8" ${v===80?'stroke-dasharray="4 4"':''}/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="10.5" fill="#A88E99">${v}</text>`).join('');

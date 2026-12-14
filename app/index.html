@@ -1212,7 +1212,7 @@ function vReport(sc,n,title,pct,mode){
   DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+title,value:sc+'/'+n,date:TODAY,voca:1},paper?{paper:1}:{},vrCur()));
   const t=vTask(ME.id);
   if(t){
-    (t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:paper?'paper':'mc',sc,n,title,pass},vrCur()));
+    (t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:paper?'paper':'mc',sc,n,title,pass},paper&&VS.q&&VS.q.ids?{ids:VS.q.ids.slice()}:{},vrCur()));
     if(paper)t.note=pass?`종이 시험 ${sc}/${n} · ${title} · 시험지 사진을 올리면 제출돼요`:`종이 시험 ${sc}/${n} · 80점 미만이라 다시 도전해요 (${title})`;
     else if(pass){t.note=`4지선다 ${sc}/${n} 통과 · ${title} · 결과 화면을 찍어 올리면 제출돼요`}
     else t.note=`4지선다 ${sc}/${n} · 80점 미만이라 다시 도전해요 (${title})`;
@@ -1699,7 +1699,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214181151';
+const APP_VER='20261214181455';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1934,7 +1934,7 @@ function taskCard(t){
   else if(t.kind==='voca'&&t.cr) acts+=`<button class="btn ${t.status==='ok'?'btn-ghost btn-sm':'btn-navy'}" onclick="crStart('${t.id}')">${t.status==='ok'?'🔁 한 번 더 풀기':'🔁 누적 복습 시작'}</button>`;
   else if(t.kind==='voca'&&(t.status==='sub'||t.status==='ok')) acts+=`<button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 사진 더 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVocaFor('${t.id}')">✏️ 단어 시험 또 보기</button>`;
   else if(t.kind==='voca'&&lastV&&lastV.pass) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVoca()">다시 시험</button>`;
-  else if(t.kind==='voca') acts+=`<button class="btn btn-navy" onclick="openVoca()">✏️ 단어 시험 보러 가기</button><button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button>`;
+  else if(t.kind==='voca') acts+=`<button class="btn btn-navy" onclick="openVocaFor('${t.id}')">✏️ 단어 시험 보러 가기</button>`;
   else if(t.kind==='hw'&&(t.status==='todo'||t.status==='redo')) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 사진 찍어 제출</button>`;
   else if(t.kind==='hw'&&(t.status==='sub'||t.status==='ok')) acts+=`<button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 사진 더 올리기</button>`;
   acts+=`<button class="btn btn-soft ${t.kind==='voca'&&t.status!=='ok'||t.status==='todo'||t.status==='redo'?'':''}" style="flex:0 0 auto" onclick="askAbout('${t.id}')">💬 질문</button>`;
@@ -1946,6 +1946,7 @@ function taskCard(t){
   <div class="acts">${acts}</div></div>`;
 }
 function submitHW(id){
+  {const t0=DB.tasks.find(x=>x.id===id);if(t0&&t0.kind==='voca'&&ME.role==='student'&&t0.status!=='sub'&&t0.status!=='ok'&&!(t0.vr||[]).some(v=>v.pass)){toast('먼저 단어 시험을 보고 80점을 넘어야 사진을 올릴 수 있어요 ✏️');return}}
   pickFiles(imgs=>{
     if(!imgs.length)return;
     UI.up={id,imgs};
@@ -3125,6 +3126,7 @@ function openTask(id){
   modal(`<h3 class="jua">${t.kind==='voca'?'✏️ ':''}${esc(t.title)}</h3><p class="muted" style="font-size:14px;margin-top:2px">${esc(s.name)} · ${lbl(t.date)} 숙제 · <span class="chip ${STAT[t.status][1]}">${STAT[t.status][0]}</span>${t.subAt?' · 제출 '+esc(t.subAt.slice(5)):''}</p>
   ${t.photos.length?`<div class="hwimgs" style="margin-top:12px">${t.photos.map(p=>`<img data-v src="${p}">`).join('')}</div>`:`<p class="muted" style="font-size:13.5px;margin-top:12px">${t.kind==='voca'?'4지선다는 80점 이상이면 자동으로 완료되고, 종이 시험은 80점 이상일 때만 학생이 시험지 사진을 올릴 수 있어요. 올리면 확인 대기로 와요.':'아직 올린 사진이 없어요.'}</p>`}
   ${(t.vr||[]).length?`<div style="background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:10px;line-height:1.7"><b>✏️ 시험 기록 ${t.vr.length}번</b><br>${t.vr.map(vrLine).join('<br>')}</div>`:''}
+  ${t.kind==='voca'?vrKeyHTML(t,true):''}
   ${taskLs(t).map(l=>`<div style="background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:10px">🎧 ${esc(l.title)}<audio controls preload="none" src="${esc(l.url)}" style="width:100%;margin-top:6px"></audio></div>`).join('')}
   ${t.note?`<div style="background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:10px">💬 ${esc(t.note)}</div>`:''}
   <label class="lb">코멘트 ${t.status==='sub'?'(다시 제출 요청 시 필수)':'(선택)'}</label><input class="inp" id="cm-${t.id}" placeholder="예) 3번 풀이 과정도 써서 다시 올려줘">
@@ -3302,10 +3304,15 @@ function tHW(){
   <div class="tabs2"><button class="${UI.hwf==='sub'?'on':''}" onclick="UI.hwf='sub';render()">확인 대기 ${DB.tasks.filter(t=>ids.includes(t.sid)&&t.status==='sub').length}</button><button class="${UI.hwf==='miss'?'on':''}" onclick="UI.hwf='miss';render()">미제출</button><button class="${UI.hwf==='ok'?'on':''}" onclick="UI.hwf='ok';render()">확인 완료</button></div>
   ${UI.hwf==='miss'?missTable(list):list.length?(UI.hwf==='sub'?groupByClassDay(list,hwCard):`<div class="hwgrid">${list.map(hwCard).join('')}</div>`):`<div class="empty"><div class="e">🎉</div>${UI.hwf==='sub'?'확인할 숙제를 모두 봤어요!':'아직 없어요'}</div>`}`;
 }
+/* 종이 시험: 학생이 본 문제 순서대로 정답 (사진과 대조) */
+function vrKeyHTML(t,open){const v=(t.vr||[]).slice().reverse().find(x=>x.m==='paper'&&x.ids&&x.ids.length);if(!v||!wInit())return '';const L=v.ids.map(id=>WMAP[id]).filter(Boolean);if(!L.length)return '';
+  return `<details ${open?'open':''} style="background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:8px"><summary style="cursor:pointer;font-weight:800;font-size:13.5px">📝 학생이 본 종이 시험 정답 ${L.length}문제 <span class="muted" style="font-weight:400">(${esc(v.at.slice(5))} · 학생 채점 ${v.sc}/${v.n})</span></summary>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:3px 12px;margin-top:8px;font-size:13px;line-height:1.5">${L.map((x,i)=>`<div><b style="display:inline-block;min-width:24px;color:var(--navy)">${i+1}.</b><b>${esc(x.w)}</b> <span class="muted">${esc(x.m)}</span></div>`).join('')}</div></details>`}
 function hwCard(t){const s=stu(t.sid),rk=risk(t.sid);return `<div class="hwcard ${rk.lv==='danger'?'danger':''}"><div class="who"><div><b>${esc(s.name)}</b> ${riskBadge(t.sid)} <span class="muted" style="font-size:12.5px">${esc(s.school||'')} ${esc(s.grade||'')}</span>${riskWhy(t.sid)}</div><span class="chip ${STAT[t.status][1]}">${STAT[t.status][0]}</span></div>
     <div style="font-weight:700;color:var(--ink)">${esc(t.title)}</div><div class="muted" style="font-size:12.5px">${lbl(t.date)} 숙제 · 제출 ${esc((t.subAt||'').slice(5))}</div>
     <div class="hwimgs">${t.photos.map(p=>`<img data-v src="${p}">`).join('')||'<span class="muted" style="font-size:13px">사진 없음</span>'}</div>
     ${t.note?`<div style="background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px">${esc(t.note)}</div>`:''}
+    ${t.kind==='voca'?vrKeyHTML(t,t.status==='sub'):''}
     ${t.status==='sub'?`<input class="inp" style="padding:9px 12px;font-size:14px" id="cm-${t.id}" placeholder="코멘트 (선택)"><div style="display:flex;gap:6px"><button class="btn btn-sage" style="flex:1" onclick="checkHW('${t.id}','ok')">✓ 확인</button><button class="btn btn-warn" style="flex:1" onclick="checkHW('${t.id}','redo')">↩ 다시 제출</button></div>`:''}</div>`;
 }
 function missTable(list){
@@ -3415,7 +3422,7 @@ function tQA(){
 function tPeople(){
   if(UI.pv&&stu(UI.pv))return tStuProfile(UI.pv);
   UI.pv=null;UI.pf=UI.pf||'all';
-  const all=myStudents(), ts=isOwner()?DB.T.filter(t=>all.some(s=>sTid(s)===t.id)):[];
+  const all=liveS(), ts=DB.T.filter(t=>all.some(s=>sTid(s)===t.id)); /* 강사도 담당이 아닌 학생까지 모두 볼 수 있어요 */
   const ss=all.filter(s=>UI.pf==='all'||(UI.pf==='risk'?risk(s.id).lv:sTid(s)===UI.pf)).sort((a,b)=>(risk(b.id).why.length-risk(a.id).why.length)||(a.name<b.name?-1:1));
   const rate=sid=>{const ts=DB.tasks.filter(t=>t.sid===sid&&t.date<=TODAY&&t.date>=addD(TODAY,-13));return ts.length?Math.round(ts.filter(t=>t.status==='ok'||t.status==='sub').length/ts.length*100):null};
   return `<div class="ph"><div><h2 class="jua">학생 관리</h2><p>학생 ${nReal(all)}명 · 이름을 누르면 플래너 · 숙제 · 채점 결과 · 단어 리포트 · 상담 일지를 한 페이지에서 봐요</p></div>
@@ -3747,7 +3754,7 @@ function stRes(q,sc,n,pct){const d=VS.sd||{};
 function vocaTodo(sid){return DB.tasks.filter(t=>t.sid===sid&&t.kind==='voca'&&(t.from||t.date)<=TODAY&&t.date>=TODAY&&(t.status==='todo'||t.status==='redo'))}
 function vocaNag(){if(!ME||ME.role!=='student'||!wInit())return;let k='';try{k=sessionStorage.getItem('fw-vnag')}catch(e){}if(k===TODAY)return;
   const L=vocaTodo(ME.id);if(!L.length)return;try{sessionStorage.setItem('fw-vnag',TODAY)}catch(e){}
-  setTimeout(()=>modal(`<div style="text-align:center"><div style="font-size:46px">📖</div><h3 class="jua" style="margin:4px 0">오늘 단어 외울 시간이에요!</h3><p class="muted" style="font-size:14px;margin:0 0 10px">다른 것보다 단어 먼저 끝내요 🐾</p></div>
+  setTimeout(()=>ME&&ME.role==='student'&&modal(`<div style="text-align:center"><div style="font-size:46px">📖</div><h3 class="jua" style="margin:4px 0">오늘 단어 외울 시간이에요!</h3><p class="muted" style="font-size:14px;margin:0 0 10px">다른 것보다 단어 먼저 끝내요 🐾</p></div>
     ${L.map(t=>`<div class="list-row"><div style="flex:1"><b>${t.cr?'🔁 ':t.lm==='study'?'📖 ':'✏️ '}${esc(t.title)}</b><div class="muted" style="font-size:12.5px">${t.lm==='study'?`${t.lmin||20}분 학습 → 다 맞힐 때까지 4지선다`:t.cr?'누적 복습 4지선다':'단어 시험'} · ${esc(lbl(t.date))}까지</div></div><button class="btn btn-navy btn-sm" onclick="closeModal();vocaGo('${t.id}')">시작</button></div>`).join('')}
     <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">조금 있다가</button></div>`),400)}
 function vocaGo(tid){const t=DB.tasks.find(x=>x.id===tid);if(!t)return;if(t.cr)return crStart(tid);if(t.lm==='study')return stStart(tid);openVocaFor(tid)}

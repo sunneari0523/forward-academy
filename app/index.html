@@ -1718,7 +1718,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214192535';
+const APP_VER='20261214192728';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1909,7 +1909,7 @@ function logout(){{const b=document.getElementById('lsbar');if(b){b.querySelecto
    학생 화면
    ========================================================= */
 let UI={};
-function render(){ ttTipHide(); if(ME&&ME.role==='parent'){if(!paOf(ME.id)){ME=null;return loginView()}parentView();navTrack();return} if(!ME||(ME.role==='student'&&!stu(ME.id))||(ME.role!=='student'&&!tch(ME.id))){ME=null;return loginView()} if(ME.role==='student'&&stu(ME.id).grad)return gradView(); if(ME.role==='student'){crEnsure(ME.id);vocaNag()} ME.role==='student'?studentView():staffView(); navTrack(); }
+function render(){ ttTipHide(); if(ME&&ME.role==='parent'){if(!paOf(ME.id)){ME=null;return loginView()}parentView();navTrack();return} if(!ME||(ME.role==='student'&&!stu(ME.id))||(ME.role!=='student'&&!tch(ME.id))){ME=null;return loginView()} if(ME.role==='student'&&stu(ME.id).grad)return gradView(); if(ME.role==='student'){crEnsure(ME.id);if(!newsPop())vocaNag()} ME.role==='student'?studentView():staffView(); navTrack(); }
 function gradView(){const s=stu(ME.id);$('#app').innerHTML=`<div class="login"><div class="login-box" style="text-align:center"><img class="logo" src="logo.png" alt="포워드 영어학원"><div style="font-size:56px;margin:8px 0">🎓</div><h1 class="jua" style="font-size:26px">${esc(s.name)}, 졸업 축하해요!</h1><p class="sub" style="margin:12px 0 22px;line-height:1.7">그동안 포워드에서 정말 수고 많았어요.<br>앞으로의 길도 늘 응원할게요 🐾</p><button class="btn btn-navy" onclick="logout()">닫기</button></div></div>`}
 function sTasks(sid,date){return DB.tasks.filter(t=>t.sid===sid&&(t.date===date||(t.from&&t.from<=date&&date<t.date)))}
 function unreadS(sid){return DB.Q.filter(q=>q.sid===sid&&q.uS).length}
@@ -3803,6 +3803,23 @@ function stRes(q,sc,n,pct){const d=VS.sd||{};
     <p style="text-align:center;font-weight:700;margin:8px 0">틀린 단어만 다시 풀어요. 다 맞혀야 끝나요 💪</p>
     <div class="vlist" style="margin:10px 0">${q.wrong.map(id=>WMAP[id]).map(x=>`<div><b>${esc(x.w)}</b><span>${esc(x.m)}</span><small>${uL(x.u,x.b)}</small></div>`).join('')}</div>
     <button class="btn btn-navy" style="width:100%;padding:15px" onclick="stNext()">틀린 ${q.wrong.length}개 다시 풀기 →</button>`}
+/* ----- 학생 공지 팝업: 새로 바뀐 것 (닫기 = 다음에 앱 열 때 또 / 다시 보지 않기 = 끝) ----- */
+const NEWS_V='2026-12-14';
+function newsPop(){if(!ME||ME.role!=='student')return false;let off='',ss='';try{off=localStorage.getItem('fw-news-off-'+ME.id);ss=sessionStorage.getItem('fw-news')}catch(e){}
+  if(off===NEWS_V||ss===NEWS_V)return false;try{sessionStorage.setItem('fw-news',NEWS_V)}catch(e){}
+  const it=(i,t,d)=>`<div style="display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line,#EEE7E0)"><span style="font-size:22px;line-height:1">${i}</span><div><b style="color:var(--ink);font-size:14.5px">${t}</b><div style="font-size:13px;line-height:1.6;color:#6b6370">${d}</div></div></div>`;
+  setTimeout(()=>ME&&ME.role==='student'&&modal(`<div style="text-align:center"><div style="font-size:40px">📢</div><h3 class="jua" style="margin:2px 0">단어 공부 방법이 바뀌었어요!</h3><p class="muted" style="font-size:13px;margin:0 0 6px">꼭 한 번 읽어보세요 🐾</p></div>
+  <div style="max-height:56vh;overflow:auto;padding-right:4px">
+  ${it('✅','오늘 할 일 순서','오늘 화면 맨 위에 해야 할 순서가 나와요. <b>지금 하기 →</b> 버튼만 따라가면 돼요.')}
+  ${it('📖','단어 학습 루틴','STEP 1: 타이머 동안 책에 모르는 단어 체크 + 읽고 쓰기 (<b>앱을 나가면 타이머가 멈춰요</b>, 모르는 단어를 1개 이상 체크해야 넘어가요)<br>STEP 2: 4지선다를 <b>다 맞힐 때까지</b> 틀린 단어만 다시 풀어요.')}
+  ${it('🔁','누적 복습','매일 <b>오늘 범위 + 틀렸던 단어 + 지난 범위</b>가 섞여서 나와요. 80점 넘으면 완료! 틀린 단어는 <b>다른 날 3번 연속</b> 맞혀야 오답에서 빠져요.')}
+  ${it('✍️','쓰기 문제','2번 이상 틀린 단어는 뜻을 보고 <b>영어 철자를 직접 써요</b>.')}
+  ${it('📸','종이 시험 · 사진 제출','숙제 범위로 종이 시험을 볼 땐 <b>4지선다 몸풀기</b>를 먼저 풀어요. 사진은 <b>80점을 넘은 다음에만</b> 올릴 수 있어요. 선생님이 시험지 사진과 정답을 하나하나 대조해요 👀')}
+  ${it('🏫','본수업 시험','학원에서 보는 진짜 시험이에요. 시험 중엔 정답이 안 보이고, <b>선생님 비밀번호</b>로만 결과를 열 수 있어요.')}
+  ${it('🔔','알림','<b>오후 4시 · 밤 8시</b>에 오늘 단어가 남아 있으면 알림이 와요. 아직 안 켰다면 위의 <b>🔔 알림 켜기</b>를 눌러주세요!')}
+  </div>
+  <div class="btns"><button class="btn btn-ghost" onclick="try{localStorage.setItem('fw-news-off-'+ME.id,NEWS_V)}catch(e){}closeModal();setTimeout(vocaNag,300)">다시 보지 않기</button><button class="btn btn-navy" onclick="closeModal();setTimeout(vocaNag,300)">닫기</button></div>`),300);
+  return true}
 /* 학생 앱을 열 때: 오늘 할 단어 숙제가 남아 있으면 바로 알려요 */
 function vocaTodo(sid){return DB.tasks.filter(t=>t.sid===sid&&t.kind==='voca'&&(t.from||t.date)<=TODAY&&t.date>=TODAY&&(t.status==='todo'||t.status==='redo'))}
 function vocaNag(){if(!ME||ME.role!=='student'||!wInit())return;let k='';try{k=sessionStorage.getItem('fw-vnag')}catch(e){}if(k===TODAY)return;

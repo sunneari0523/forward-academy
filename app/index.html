@@ -1971,6 +1971,7 @@ function taskCard(t){
   ${(t.vr||[]).length?`<div class="meta" style="margin-top:6px">${t.vr.slice(-3).map(vrLine).join('<br>')}${t.vr.length>3?` <span class="muted">외 ${t.vr.length-3}번</span>`:''}</div>`:''}
   ${tl.map((l,i)=>`<div class="note" style="cursor:pointer;display:flex;align-items:center;gap:8px" onclick="lsPlay('${l.id}')"><span class="btn ${LSP.id===l.id?'btn-navy':'btn-soft'} btn-sm" style="flex:0 0 auto">${LSP.id===l.id?'🔊':'▶'}</span><span style="flex:1;min-width:0">🎧 ${tl.length>1?(i+1)+'. ':''}${esc(l.title)}</span>${lsDone(l.id)?'<span class="chip c-ok">들었어요</span>':''}</div>`).join('')}
   ${t.photos.length?`<div class="thumbs">${t.photos.map(p=>`<img data-v src="${p}" alt="">`).join('')}</div>`:''}
+  ${t.status==='ok'&&t.okMsg?`<div class="note" style="background:var(--sage-soft);color:var(--sage-d);font-weight:700">✅ 선생님이 확인했어요 · ${esc(t.okMsg)}</div>`:''}
   ${t.note?`<div class="note">${t.status==='redo'?'↩️ ':t.kind==='voca'?'🎯 ':'💬 '}${esc(t.note)}</div>`:''}
   <div class="acts">${acts}</div></div>`;
 }
@@ -3184,6 +3185,7 @@ function taskSet(id,st){
   const was=t.status;t.status=st;if(cm)t.note=cm;else if(st==='ok'&&was==='redo')t.note='';if(d)t.date=d;
   if(st==='ok'&&!t.subAt)t.subAt=nowStr();
   if(st==='ok'&&was==='todo'){const r=pet(t.sid);if(r.last!==TODAY)feedPet(t.sid,t.kind==='voca'?20:30)}
+  if(st==='ok'&&was!=='ok')okMark([t]);
   save();if(st==='redo')notify([t.sid],'↩ 숙제 다시 제출',t.title+(cm?' · '+cm.slice(0,40):''));closeModal();render();toast(st==='ok'?'완료 ✓':st==='redo'?'다시 제출을 요청했어요':'완료를 취소했어요');
 }
 function togStu(id){const i=UI.ps.indexOf(id);if(i>=0)UI.ps.splice(i,1);else UI.ps.push(id);render()}
@@ -3359,12 +3361,16 @@ function missTable(list){
   if(!list.length)return `<div class="empty"><div class="e">👏</div>밀린 숙제가 없어요</div>`;
   return `<div class="tbwrap"><table class="tb"><tr><th>다음 수업</th><th>학생</th><th>담당</th><th>날짜</th><th>숙제</th><th>상태</th><th>콩떡이</th></tr>${list.map(t=>{const s=stu(t.sid),nc=nextClass(t.sid),n=nc?diffD(TODAY,nc):99;return `<tr><td><b style="color:${n<=1?'var(--red)':'var(--ink)'}">${n===0?'오늘':n===1?'내일':nc?lbl(nc):'-'}</b></td><td><b style="color:var(--ink)">${esc(s.name)}</b> ${riskBadge(t.sid)}${riskWhy(t.sid)}</td><td>${esc(sLabel(s))}</td><td>${lbl(t.date)}</td><td>${esc(t.title)}</td><td><span class="chip ${STAT[t.status][1]}">${STAT[t.status][0]}</span></td><td>${MOODICON[mood(petDays(s.id))]} ${petDays(s.id)}일</td></tr>`}).join('')}</table></div>`;
 }
+/* 쌤이 숙제 확인 → 학생에게 확인 알림 + 그날 수고 멘트 */
+const CHEER=['오늘도 고생 많았어! 푹 쉬어 🌙','오늘 하루도 정말 수고했어 👏','꾸준히 하는 게 제일 멋있어. 오늘도 잘했어 💪','오늘 숙제 깔끔했어! 고생했어 ✨','하루 마무리 잘했네! 내일도 같이 힘내자 🍀','오늘도 한 걸음 앞으로! 수고 많았어 🚶','이렇게만 하면 돼. 오늘도 고생했어 😊','오늘 하루도 열심히 한 거 다 보여. 수고했어 🌟','콩떡이도 박수 치는 중! 오늘도 고생했어 🐱','힘든 날도 해낸 너 최고야. 푹 자 💤'];
+function okMark(L){const by={};L.forEach(t=>{if(!t)return;t.okAt=nowStr();t.okMsg=CHEER[Math.floor(Math.random()*CHEER.length)];(by[t.sid]=by[t.sid]||[]).push(t)});
+  Object.keys(by).forEach(sid=>{const a=by[sid],m=a[a.length-1].okMsg;notify([sid],'✅ 선생님이 숙제를 확인했어요',(a.length>1?a[0].title+' 외 '+(a.length-1)+'개':a[0].title)+' · '+m)})}
 function checkHW(id,st){
   const t=DB.tasks.find(x=>x.id===id), cm=($('#cm-'+id)||{}).value||'';
   if(st==='redo'&&!cm.trim()){toast('다시 제출할 이유를 코멘트에 적어주세요');const e=$('#cm-'+id);if(e)e.focus();return}
-  t.status=st;t.note=cm.trim()?cm.trim():(st==='ok'?'':t.note);save();render();toast(st==='ok'?'확인 완료 ✓':'다시 제출을 요청했어요');
+  const was=t.status;t.status=st;t.note=cm.trim()?cm.trim():(st==='ok'?'':t.note);if(st==='ok'&&was!=='ok')okMark([t]);save();if(st==='redo')notify([t.sid],'↩ 숙제 다시 제출',t.title+(cm.trim()?' · '+cm.trim().slice(0,40):''));render();toast(st==='ok'?'확인 완료 ✓ 학생에게 알렸어요':'다시 제출을 요청했어요');
 }
-function okAll(){const ids=myStudents().map(s=>s.id);let n=0;DB.tasks.forEach(t=>{if(ids.includes(t.sid)&&t.status==='sub'){t.status='ok';n++}});save();render();toast(`${n}개 확인 완료 ✓`)}
+function okAll(){const ids=myStudents().map(s=>s.id),okL=[];let n=0;DB.tasks.forEach(t=>{if(ids.includes(t.sid)&&t.status==='sub'){t.status='ok';n++;okL.push(t)}});okMark(okL);save();render();toast(`${n}개 확인 완료 ✓`)}
 
 /* ----- 채점 · 성적 ----- */
 function tExam(){

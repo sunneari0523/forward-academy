@@ -315,7 +315,7 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:
 .vopts{display:grid;grid-template-columns:1fr;gap:8px}
 .vopts button{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px;font-size:15.5px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
 .vopts button:hover:not([disabled]){border-color:var(--sage)}
-.vopts button.right{background:var(--sage-soft);border-color:var(--sage);color:var(--sage-d)}.vopts button.wrong{background:var(--peach-soft);border-color:var(--peach);color:var(--red)}
+.vopts button.sel{background:var(--navy-soft);border-color:var(--navy);color:var(--navy)}.vopts button.right{background:var(--sage-soft);border-color:var(--sage);color:var(--sage-d)}.vopts button.wrong{background:var(--peach-soft);border-color:var(--peach);color:var(--red)}
 .assoc{display:flex;gap:10px;align-items:flex-start;background:var(--butter-soft);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13.5px;color:#6b5200;text-align:left;line-height:1.5}.assoc span{font-size:20px}
 .vres{display:flex;justify-content:center;gap:14px;margin:6px 0}.vres div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 26px;text-align:center}.vres b{font-size:34px;display:block}.vres small{color:var(--muted)}
 .vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
@@ -1168,11 +1168,13 @@ function vTestHome(){
   <label class="lb">시험 방식</label>
   <div class="vbig" style="margin-top:6px"><button class="${VS.tm==='mc'?'sel':''}" onclick="VS.tm='mc';render()"><span class="i">🔘</span><b>4지선다</b><small>화면에서 뜻을 골라요.<br>바로 채점돼요.</small></button>
   <button class="${VS.tm==='paper'?'sel':''}" onclick="VS.tm='paper';render()"><span class="i">✍️</span><b>종이 시험</b><small>범위에서 랜덤 50개 · 4초 보고<br>3초 안에 종이에 뜻을 적어요.</small></button></div>
+  <button class="vbook" style="width:100%;margin-top:8px;${VS.tm==='cls'?'border-color:var(--navy);background:var(--navy-soft)':''}" onclick="VS.tm='cls';render()"><span>🏫 <b>본수업 시험</b> <small class="muted">학원에서 치는 진짜 시험 · 끝나고 선생님 비밀번호로 결과 확인</small></span><span class="muted">${VS.tm==='cls'?'✔':'›'}</span></button>
   ${VS.tm==='paper'&&warmNeed()&&!warmDone()?`<div class="onebox" style="margin-top:14px">🔘 종이 시험 전에 <b>4지선다 몸풀기 ${Math.min(WARM_N,n)}문제</b>를 먼저 풀어요. 몸풀기 결과는 선생님이 볼 수 있어요.</div><button class="btn btn-navy" style="width:100%;margin-top:10px;padding:15px" onclick="warmStart()">몸풀기 4지선다 먼저 →</button>`
   :`<button class="btn btn-navy" style="width:100%;margin-top:16px;padding:15px" onclick="vStartTest()">${vRangeL()} 시험 시작 →</button>`}`;
 }
 function vStartTest(){
   let ids=shuf(vRange().map(x=>x.id));if(VS.tn)ids=ids.slice(0,VS.tn);
+  if(VS.tm==='cls'){vStartQuiz(ids,'cls',vRangeL()+' 본수업 시험');return}
   if(VS.tm==='paper'&&warmNeed()&&!warmDone()){warmStart();return}
   if(VS.tm==='paper'){const pids=shuf(vRange().map(x=>x.id)).slice(0,50);VS.paper={ids:pids,show:false,title:vRangeL()+' 종이 시험',phase:'ready',i:0};vGo('paper')}
   else vStartQuiz(ids,'test',vRangeL()+' 단어 테스트');
@@ -1183,13 +1185,13 @@ function vStartQuiz(ids,kind,title){if(!ids.length){toast('단어가 없어요')
 function vQuiz(){
   const q=VS.q,x=WMAP[q.ids[q.i]],n=q.ids.length;
   if(vTyped(q))return vTypeQ(q,x,n);
-  return `<div class="vqtop"><button class="backlink" onclick="if(confirmLeave())vGo('${q.kind==='test'||q.kind==='warm'?'test':q.kind==='cr'||q.kind==='study'?'home':'learn'}')">✕ 그만하기</button><span class="muted">${q.i+1} / ${n}</span></div>
+  return `<div class="vqtop"><button class="backlink" onclick="if(confirmLeave())vGo('${q.kind==='test'||q.kind==='warm'||q.kind==='cls'?'test':q.kind==='cr'||q.kind==='study'?'home':'learn'}')">✕ 그만하기</button><span class="muted">${q.i+1} / ${n}</span></div>
   <div class="prog" style="margin-bottom:14px"><i style="width:${q.i/n*100}%"></i></div>
   ${qTimed(q)?(q.ans===null?(qtArm(q),`<div class="qt"><div class="qt-bar"><i id="qt-bar"></i></div><b id="qt-s">4</b></div>`):(q.to?'<div class="qt"><b style="color:var(--red,#d06060)">⏰ 시간 초과!</b></div>':'')):''}
   <div class="vq"><div class="u">${esc(bkOf(x.b).name)} · ${uL(x.u,x.b)}</div><div class="w">${esc(x.w)}</div><button class="say" onclick="vSay('${esc(x.w).replace(/'/g,"\\'")}')">🔊</button></div>
-  <div class="vopts">${q.ch.map((c,i)=>{let cl='';if(q.ans!==null){if(c.id===x.id)cl='right';else if(i===q.ans)cl='wrong'}return `<button class="${cl}" ${q.ans!==null?'disabled':''} onclick="vAns(${i})">${esc(c.m)}</button>`}).join('')}</div>
+  <div class="vopts">${q.ch.map((c,i)=>{let cl='';if(q.ans!==null){if(q.kind==='cls'){if(i===q.ans)cl='sel'}else if(c.id===x.id)cl='right';else if(i===q.ans)cl='wrong'}return `<button class="${cl}" ${q.ans!==null?'disabled':''} onclick="vAns(${i})">${esc(c.m)}</button>`}).join('')}</div>
   ${q.kind==='split'&&q.ans===null?`<button class="btn btn-ghost" style="width:100%;margin-top:10px" onclick="vAns(-1)">🤔 모르겠어요</button>`:''}
-  ${q.ans!==null&&!q.ok?`<div class="vfb">${x.a?`<div class="assoc"><span>${x.a[0]}</span>${esc(x.a[1])}</div>`:''}<button class="btn btn-navy" style="width:100%;margin-top:10px" onclick="vNext()">다음 →</button></div>`:''}`;
+  ${q.ans!==null&&!q.ok&&q.kind!=='cls'?`<div class="vfb">${x.a?`<div class="assoc"><span>${x.a[0]}</span>${esc(x.a[1])}</div>`:''}<button class="btn btn-navy" style="width:100%;margin-top:10px" onclick="vNext()">다음 →</button></div>`:''}`;
 }
 const QSEC=4;function qTimed(q){return q.kind!=='split'&&!vTyped(q)}
 const QT={t:null,key:'',end:0};
@@ -1198,11 +1200,12 @@ function qtTick(){const q=VS.q;if(!q||VS.view!=='quiz'||q.ans!==null||!qTimed(q)
   const left=Math.max(0,QT.end-Date.now()),b=$('#qt-bar'),sEl=$('#qt-s');if(b)b.style.width=(left/(QSEC*1000)*100)+'%';if(sEl)sEl.textContent=Math.ceil(left/1000);
   if(left<=0){clearInterval(QT.t);QT.t=null;q.to=true;vAns(-1)}}
 let vLeaveArm=0;function confirmLeave(){if(Date.now()-vLeaveArm<2500)return true;vLeaveArm=Date.now();toast('한 번 더 누르면 그만해요 (기록은 저장 안 돼요)');return false}
-function vAns(i){const q=VS.q;if(q.ans!==null)return;if(i>=0)q.to=false;const x=WMAP[q.ids[q.i]];q.ans=i;q.ok=i>=0&&q.ch[i].id===x.id;(q.ok?q.right:q.wrong).push(x.id);vSay(x.w);render();if(q.ok)setTimeout(()=>{if(VS.q===q&&q.ans!==null)vNext()},650)}
+function vAns(i){const q=VS.q;if(q.ans!==null)return;if(i>=0)q.to=false;const x=WMAP[q.ids[q.i]];q.ans=i;q.ok=i>=0&&q.ch[i].id===x.id;(q.ok?q.right:q.wrong).push(x.id);if(q.kind!=='cls')vSay(x.w);render();if(q.ok||q.kind==='cls')setTimeout(()=>{if(VS.q===q&&q.ans!==null)vNext()},q.kind==='cls'?350:650)}
 function vNext(){const q=VS.q;q.i++;q.ans=null;q.ok=false;q.to=false;if(q.i>=q.ids.length){vFinish();return}q.ch=vChoices(WMAP[q.ids[q.i]]);render()}
 function vFinish(){
   const q=VS.q,n=q.ids.length,sc=q.right.length,pct=Math.round(sc/n*100);
-  q.added=wbAdd(q.wrong)||0;
+  q.added=q.kind==='cls'?0:(wbAdd(q.wrong)||0);
+  if(q.kind==='cls')clsReport(q,sc,n,pct);
   if(q.kind!=='split'&&!(q.kind==='study'&&VS.sd&&VS.sd.round>1))q.grad=crTrack(q.right,q.wrong);
   if(q.kind==='cr')crReport(q,sc,n,pct);
   if(q.kind==='study')stRound(q);
@@ -1234,8 +1237,9 @@ function vPaperPhoto(id){submitHW(id)}
 function vQRes(){
   const q=VS.q,n=q.ids.length,sc=q.right.length,pct=Math.round(sc/n*100);
   const wl=q.wrong.map(id=>WMAP[id]);
-  const back=q.kind==='test'||q.kind==='warm'?'test':q.kind==='cr'?'home':'learn';
+  const back=q.kind==='test'||q.kind==='warm'||q.kind==='cls'?'test':q.kind==='cr'?'home':'learn';
   let head='';
+  if(q.kind==='cls'&&!q.open)return clsLock(q);
   if(q.kind==='study')return stRes(q,sc,n,pct);
   if(q.kind==='cr'||q.kind==='warm'){const ok=pct>=80;head=`<h2 class="jua vh">${q.kind==='warm'?'몸풀기 끝! 🙆':ok?'누적 복습 통과! 🎉':'조금만 더! 💪'}</h2><div class="vres"><div><b style="color:${ok?'var(--sage-d)':'var(--red)'}">${pct}점</b><small>${sc} / ${n}</small></div></div>
     ${q.kind==='warm'?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">몸풀기 결과를 저장했어요. 이제 같은 범위로 종이 시험을 봐요 ✍️</p><button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="VS.tm='paper';vStartTest()">✍️ 종이 시험 시작하기 →</button>`
@@ -1250,7 +1254,7 @@ function vQRes(){
       :(q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">${pct>=80?'통과! 이 결과 화면을 캡처하거나 찍어서 올리면 제출돼요 📸 · 콩떡이가 간식을 받았어요 🍤':'결과를 단어 숙제에 저장했어요. 80점 넘을 때까지 다시 도전!'}</p>${pct>=80?`<button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="vPaperPhoto('${q.tid}')">📸 결과 사진 올리기</button>`:''}`:(pct>=80?'<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">콩떡이가 간식을 받았어요 🍤</p>':''))):''}
     ${q.wrong.length?`<p class="muted" style="text-align:center;margin:6px 0 12px">틀린 단어 ${q.wrong.length}개는 나만의 단어장에 저장했어요.</p>`:''}
     ${q.kind==='unk'&&q.right.length?`<button class="btn btn-soft" style="width:100%;margin-bottom:8px" onclick="wbDel(VS.q.right);VS.unk=(VS.unk||[]).filter(i=>!VS.q.right.includes(i));toast('맞힌 ${q.right.length}단어를 단어장에서 뺐어요');this.disabled=true">✓ 맞힌 단어 ${q.right.length}개 단어장에서 빼기</button>`:''}
-    ${q.wrong.length?`<button class="btn btn-navy" style="width:100%" onclick="vStartQuiz(VS.q.wrong.slice(),'${q.kind==='test'?'unk':q.kind}','틀린 단어 다시 풀기')">틀린 단어만 다시 풀기</button>`:''}`;
+    ${q.wrong.length?`<button class="btn btn-navy" style="width:100%" onclick="vStartQuiz(VS.q.wrong.slice(),'${q.kind==='test'||q.kind==='cls'?'unk':q.kind}','틀린 단어 다시 풀기')">틀린 단어만 다시 풀기</button>`:''}`;
   return `${vBack(back)}${head}
   ${wl.length?`<h3 class="sec" style="margin-top:18px">${q.kind==='split'?'모르는 단어':'틀린 단어'}</h3><div class="vlist">${wl.map(x=>`<div><b>${esc(x.w)}</b><span>${esc(x.m)}</span><small>${esc(bkOf(x.b).name)} ${uL(x.u,x.b)}</small></div>`).join('')}</div>`:''}`;
 }
@@ -1707,7 +1711,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214191123';
+const APP_VER='20261214192325';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3964,6 +3968,17 @@ function bulkRep(){const L=liveS().filter(s=>(UI.pf==='all'||(UI.pf==='risk'?ris
   modal(`<h3 class="jua">📋 학부모 리포트 한꺼번에 · ${L.length}명</h3><p class="muted" style="font-size:13px;margin-top:4px">지금 목록에 보이는 학생들이에요. 복사 → 카톡 붙여넣기를 차례로 하면 돼요. 복사한 학생은 ✔ 표시돼요.</p>
   ${L.map(s=>{const al=vgAlert(s.id).length;return `<details class="list-row" style="display:block"><summary style="display:flex;align-items:center;gap:8px;cursor:pointer"><b style="flex:1;color:var(--ink)">${UI.bc[s.id]?'✔ ':''}${esc(s.name)} <span class="muted" style="font-weight:400;font-size:12.5px">${esc([s.school,s.grade].filter(Boolean).join(' '))}</span>${al?' <span class="chip c-redo">집중 관리</span>':''}${wkPraise(s.id)?' <span class="chip c-ok">👏 칭찬</span>':''}</b><button class="btn ${UI.bc[s.id]?'btn-ghost':'btn-navy'} btn-sm" onclick="event.preventDefault();copyText(vgMsg('${s.id}'));UI.bc['${s.id}']=1;bulkRep()">📋 복사</button></summary><pre class="kakao" style="margin-top:8px;max-height:260px;overflow:auto">${esc(vgMsg(s.id))}</pre></details>`}).join('')}
   <div class="btns"><button class="btn btn-ghost" onclick="UI.bc={};bulkRep()">✔ 표시 지우기</button><button class="btn btn-navy" onclick="closeModal()">닫기</button></div>`)}
+/* ----- 🏫 본수업 시험: 끝나도 바로 정답이 안 나오고, 선생님 비밀번호를 넣어야 결과가 보여요 ----- */
+const CLS_PW='9162';
+function clsReport(q,sc,n,pct){if(!ME||ME.role!=='student')return;
+  DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+q.title,value:sc+'/'+n,date:TODAY,voca:1,cls:1,wrong:q.wrong.slice()},vrCur()));
+  const t=vTask(ME.id);if(t)(t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:'cls',sc,n,title:q.title,pass:pct>=80},vrCur()));
+  save();notify([sTid(stu(ME.id))],'🏫 본수업 단어 시험 제출',stu(ME.id).name+' · '+q.title+' · '+sc+'/'+n)}
+function clsLock(q){return `<div class="card" style="text-align:center;padding:28px 18px;margin-top:20px"><div style="font-size:46px">🏫</div><h2 class="jua" style="margin:6px 0">시험 끝! 수고했어요</h2>
+  <p style="font-size:15px;line-height:1.7;margin:0 0 14px">${q.ids.length}문제 답안을 저장했어요.<br><b>선생님께 보여드리면</b> 비밀번호로 결과를 열어 주세요.</p>
+  <input class="inp" id="cls-pw" type="password" inputmode="numeric" autocomplete="off" placeholder="선생님 비밀번호" style="max-width:220px;margin:0 auto;text-align:center;font-size:20px;letter-spacing:6px" onkeydown="if(event.key==='Enter')clsOpen()">
+  <button class="btn btn-navy" style="display:block;margin:12px auto 0;padding:12px 30px" onclick="clsOpen()">결과 보기</button></div>`}
+function clsOpen(){const e=$('#cls-pw');if(!e||e.value!==CLS_PW){toast('비밀번호가 달라요');if(e){e.value='';e.focus()}return}const q=VS.q;q.open=true;q.added=wbAdd(q.wrong)||0;render()}
 /* ----- 쌤: 종이 시험 점수 고치기 ----- */
 function vrFix(tid){const t=DB.tasks.find(x=>x.id===tid);if(!t)return;const v=(t.vr||[]).slice().reverse().find(x=>x.m==='paper'&&x.ids&&x.ids.length);if(!v)return;
   const e=$('#vf-'+tid),sc=Math.max(0,Math.min(v.n,parseInt(e&&e.value,10)));if(isNaN(sc)){toast('맞은 개수를 넣어주세요');return}
@@ -4021,7 +4036,7 @@ function vrBody(sid,per){const s=stu(sid),D=vrData(sid,per),rows=D.tasks.map(vrR
     <div class="vr-u">${B.all.map(u=>{const c=B.cnt(u);return `<i class="${c>=3?'c3':c?'c'+c:''}" title="${esc(uL(u,B.b))} · ${c}회독${B.m[u]?' · 마지막 '+B.m[u].last:''}">${u}</i>`}).join('')}</div></div>`).join('')+`<div class="vr-lg"><span><i style="background:#EEF0F2"></i>아직</span><span><i style="background:#D4E6D7"></i>1회독</span><span><i style="background:#8FB39A"></i>2회독</span><span><i style="background:#4F7A5A"></i>3회독↑</span></div>`:'<p class="vr-p">아직 통과한 단어 시험이 없어요</p>'}
   ${D.due.length?`<p class="vr-p vr-due" style="margin-top:8px">⏰ <b>회독할 때예요</b> — ${D.due.map(g=>esc(bkOf(g.b).name+' '+runL(g.b,g.rs))+' (마지막 확인 '+esc(lbl(g.old))+')').join(' · ')}</p>`:''}
   ${crHtml(sid)}
-  <h4>✏️ 시험 기록</h4>${D.res.length?`<table class="vr-t"><tr><th>날짜</th><th>시험</th><th>방식</th><th>점수</th></tr>${D.res.slice(0,40).map(r=>{const p=numScore(r.value);return `<tr><td style="white-space:nowrap">${esc(lbl(r.date))}</td><td class="l">${esc(String(r.title).replace('단어 · ',''))}</td><td>${r.paper?'종이':r.warm?'몸풀기':r.cr?'누적 복습':'4지선다'}</td><td><b style="color:${p===null?'#22303F':p>=80?'#5C7F64':'#C96B6B'}">${esc(r.value)}</b>${p!==null?` <small style="color:#889">${p}점</small>`:''}</td></tr>`}).join('')}</table>${D.res.length>40?`<p style="font-size:12px;color:#889">… 외 ${D.res.length-40}번</p>`:''}`:'<p class="vr-p">이 기간에 본 단어 시험이 없어요</p>'}
+  <h4>✏️ 시험 기록</h4>${D.res.length?`<table class="vr-t"><tr><th>날짜</th><th>시험</th><th>방식</th><th>점수</th></tr>${D.res.slice(0,40).map(r=>{const p=numScore(r.value);return `<tr><td style="white-space:nowrap">${esc(lbl(r.date))}</td><td class="l">${esc(String(r.title).replace('단어 · ',''))}</td><td>${r.paper?'종이':r.cls?'🏫 본수업':r.warm?'몸풀기':r.cr?'누적 복습':'4지선다'}</td><td><b style="color:${p===null?'#22303F':p>=80?'#5C7F64':'#C96B6B'}">${esc(r.value)}</b>${p!==null?` <small style="color:#889">${p}점</small>`:''}</td></tr>`}).join('')}</table>${D.res.length>40?`<p style="font-size:12px;color:#889">… 외 ${D.res.length-40}번</p>`:''}`:'<p class="vr-p">이 기간에 본 단어 시험이 없어요</p>'}
   ${D.wr.length?`<h4>📒 아직 헷갈리는 단어 <span style="font-weight:400;font-size:12px;color:#889">${D.wr.length}개</span></h4><p class="vr-p">${D.wr.slice(0,60).map(x=>`<b>${esc(x.w)}</b> ${esc(x.m)}`).join(' · ')}${D.wr.length>60?' …':''}</p>`:''}
   <div class="vr-f">Forward, For the World. · 포워드 영어학원 053-716-0859</div></div>`}
 function vrMsg(sid,per){return vgMsg(sid)}

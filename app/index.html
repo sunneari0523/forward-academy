@@ -910,19 +910,26 @@ function exS(e){return (e.sids?e.sids.map(stu):liveS().filter(s=>s.cid===e.cid))
 function nextClass(sid){const ds=sDays(stu(sid));if(!ds.length)return null;for(let i=0;i<7;i++){const d=addD(TODAY,i);if(ds.includes(pd(d).getDay()))return d}return null}
 function classLabel(d){if(!d)return '수업 요일 미정';const n=diffD(TODAY,d);return n===0?'오늘 수업':n===1?'내일 수업':lbl(d)+' 수업'}
 /* 위험 학생 판단 */
-function risk(sid){
-  const why=[], d=petDays(sid);
-  if(d>=3)why.push(d+'일째 미제출');
-  const over=DB.tasks.filter(t=>t.sid===sid&&t.date<TODAY&&(t.status==='todo'||t.status==='redo')).length;
+/* ⚠️ 주의·위험 표시: 2026-12-14(월)부터 2주마다 새로 시작해요. 지난 기간 기록은 학생 페이지에 남아요 */
+const RISK_START='2026-12-14';
+function rStart(d){const k=Math.max(0,Math.floor(diffD(RISK_START,d)/14));return addD(RISK_START,k*14)}
+function riskAt(sid,s0,E,live){
+  const why=[];
+  if(live){const d=Math.min(petDays(sid),diffD(s0,E));if(d>=3)why.push(d+'일째 미제출')}
+  const over=DB.tasks.filter(t=>t.sid===sid&&t.date>=s0&&t.date<E&&(live?(t.status==='todo'||t.status==='redo'):t.status!=='ok'&&t.status!=='sub')).length;
   if(over>=3)why.push('밀린 숙제 '+over+'개');
-  const ts=DB.tasks.filter(t=>t.sid===sid&&t.date<=TODAY&&t.date>=addD(TODAY,-13));
+  const ts=DB.tasks.filter(t=>t.sid===sid&&t.date>=s0&&t.date<=E);
   if(ts.length>=3){const r=Math.round(ts.filter(t=>t.status==='ok'||t.status==='sub').length/ts.length*100);if(r<60)why.push('2주 제출률 '+r+'%')}
-  const ex=DB.E.filter(e=>e.res[sid]).sort((a,b)=>a.date<b.date?1:-1)[0];
+  const ex=DB.E.filter(e=>e.res&&e.res[sid]&&e.date>=s0&&e.date<=E).sort((a,b)=>a.date<b.date?1:-1)[0];
   if(ex){const p=examScore(ex,sid).pct;if(p<60)why.push('최근 시험 '+p+'점')}
   const redo=ts.filter(t=>t.status==='redo').length;if(redo>=2)why.push('다시 제출 '+redo+'회');
-  if(ME&&ME.role!=='student'&&pcLate(sid))why.push('학부모 연락 '+pcDays(sid)+'일째 없음');
+  if(live&&ME&&ME.role!=='student'&&pcLate(sid))why.push('학부모 연락 '+pcDays(sid)+'일째 없음');
   return {why,lv:why.length>=2?'danger':why.length?'warn':''};
 }
+function risk(sid){return riskAt(sid,rStart(TODAY),TODAY,true)}
+/* 지난 2주 기간들의 위험 기록 (최근 순) */
+function riskHist(sid){const out=[],cur=rStart(TODAY);for(let s0=RISK_START;s0<cur;s0=addD(s0,14)){const E=addD(s0,13),r=riskAt(sid,s0,E,false);if(r.lv)out.unshift({s0,E,r})}return out}
+function riskHistHTML(sid){const H=riskHist(sid);if(!H.length)return '';return `<div class="kv"><span>📁 지난 주의 기록</span><b style="font-weight:500;font-size:13px">${H.slice(0,6).map(h=>`${esc(lbl(h.s0))}~${esc(lbl(h.E))} <span class="risk ${h.r.lv}">${h.r.lv==='danger'?'위험':'주의'}</span> <span class="muted">${esc(h.r.why.join(' · '))}</span>`).join('<br>')}</b></div>`}
 function riskBadge(sid){const r=risk(sid);return r.lv?`<span class="risk ${r.lv}" title="${esc(r.why.join(' · '))}">⚠️ ${r.lv==='danger'?'위험':'주의'}</span>`:''}
 function riskWhy(sid){const r=risk(sid);return r.lv?`<div class="rwhy ${r.lv}">${esc(r.why.join(' · '))}</div>`:''}
 function byNextClass(a,b){const na=nextClass(a.sid)||'9999',nb=nextClass(b.sid)||'9999';if(na!==nb)return na<nb?-1:1;const ra=risk(a.sid).why.length,rb=risk(b.sid).why.length;if(ra!==rb)return rb-ra;return a.date<b.date?-1:1}
@@ -1699,7 +1706,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261214181455';
+const APP_VER='20261214181802';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3459,6 +3466,7 @@ function tStuProfile(sid){
       <div class="kv"><span>학생 연락처</span><b>${esc(s.phone||'-')}</b></div>
       <div class="kv"><span>학부모 연락처</span><b>${esc(s.parent||'-')}</b></div>
       ${paCell(sid)}
+      ${riskHistHTML(sid)}
       <div class="kv"><span>숙제 제출률</span><b>${st.rate===null?'-':st.rate+'%'} <span class="muted" style="font-weight:400">(누적 ${st.done}/${st.total})</span></b></div>
     </div>
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 class="sec" style="margin-top:0">📝 상세 정보</h3><button class="btn btn-soft btn-sm" onclick="editCInfo('${sid}')">수정</button></div>

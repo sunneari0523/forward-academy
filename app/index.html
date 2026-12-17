@@ -1412,7 +1412,7 @@ function kioskGo(){const k=UI.kiosk,d=k.d;if(d.length<4)return;const L=liveS().f
   k.d='';if(!L.length){k.msg={kind:'err',text:'등록된 번호가 없어요. 다시 눌러주세요'};render();kioskTimer();return}
   if(L.length>1){k.msg={kind:'pick',pick:L};render();return}kioskDo(L[0].id)}
 function kioskDo(sid){const r=atToggle(sid,'kiosk');UI.kiosk.msg={kind:r.kind,name:r.name,t:r.t,mins:atMins(r.a)};render();kioskTimer();
-  const s=stu(sid);notify([sTid(s)],r.kind==='in'?'🏫 '+s.name+' 등원':'🏠 '+s.name+' 하원',r.t+(r.kind==='out'?' · '+fmtMin(atMins(r.a)):''))}
+  const s=stu(sid);notify([sTid(s)],r.kind==='in'?'🏫 '+s.name+' 등원':'🏠 '+s.name+' 하원',r.t+(r.kind==='out'?' · '+fmtMin(atMins(r.a)):''),{tv:'people',pv:s.id})}
 function kioskTimer(){clearTimeout(UI.kt2);UI.kt2=setTimeout(()=>{if(UI.kiosk){UI.kiosk.msg=null;render()}},3500)}
 function kioskClose(){const p=prompt('닫기 비밀번호 4자리');let ok=false;try{ok=p===sessionStorage.getItem('fw_kpin')}catch(e){}if(!ok){if(p!==null)toast('비밀번호가 달라요');return}UI.kiosk=null;try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}render()}
 setInterval(()=>{const c=document.getElementById('kclock');if(c)c.textContent=hm()},10000);
@@ -1719,7 +1719,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261217105515';
+const APP_VER='20261217110102';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1753,7 +1753,7 @@ function sNoteTab(s){
 }
 function sendKStu(){const t=(($('#mtext')||{}).value||'').trim(),img=UI.mimg||'';if(!t&&!img)return;const tid=UI.kt;if(!tid)return;
   DB.K=DB.K||[];DB.K.push({id:'k'+uid(),sid:ME.id,tid,from:'s',by:ME.id,text:t,img,at:nowStr()});UI.mdraft='';UI.mimg='';save();
-  notify([tid],'✉️ '+(stu(ME.id)||{}).name+' 학생 쪽지',(t||'📷 사진').slice(0,80));render();msgScroll()}
+  notify([tid],'✉️ '+(stu(ME.id)||{}).name+' 학생 쪽지',(t||'📷 사진').slice(0,80),{tv:'msg',mr:'k:'+ME.id});render();msgScroll()}
 function sNoteBanner(s){const n=kUnreadStu(s.id);return n?`<div class="prbanner" onclick="UI.st='note';UI.kt=null;render();scrollTo(0,0)">✉️ 선생님 쪽지가 <b>${n}개</b> 왔어요 <span>확인하기 ›</span></div>`:''}
 /* 선생님 화면: 쌤톡 안 학생 쪽지 */
 function kStaffList(){
@@ -1770,7 +1770,7 @@ function kStaffPane(sid){const s=stu(sid);kMarkSeen(sid,ME.id);
   return chatPane({title:s.name+' 학생',sub:[s.school,s.grade].filter(Boolean).join(' ')+' · 1:1 쪽지',rows:kRows(sid,ME.id),mine:k=>kFrom(k)==='t',back:"UI.mr=null;render()",send:`sendKStaff('${sid}')`,empty:'학생에게 첫 쪽지를 보내보세요 ✉️',extra:`<button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="UI.tv='plan';UI.pmode=null;UI.ws='${sid}';UI.pw=wkStart(TODAY);render();scrollTo(0,0)">플래너</button>`})}
 function sendKStaff(sid){const t=(($('#mtext')||{}).value||'').trim(),img=UI.mimg||'';if(!t&&!img)return;
   DB.K=DB.K||[];DB.K.push({id:'k'+uid(),sid,tid:ME.id,from:'t',by:ME.id,text:t,img,at:nowStr()});UI.mdraft='';UI.mimg='';save();
-  notify([sid],'✉️ '+((tch(ME.id)||{}).name||'')+' 선생님 쪽지',(t||'📷 사진').slice(0,80));render();msgScroll()}
+  notify([sid],'✉️ '+((tch(ME.id)||{}).name||'')+' 선생님 쪽지',(t||'📷 사진').slice(0,80),{st:'note'});render();msgScroll()}
 /* 여러 명에게 한 번에 */
 function kCompose(sids){
   UI.kd={sids:(sids||[]).slice(),q:'',img:''};
@@ -1787,7 +1787,7 @@ function kdList(){const box=$('#kd-list');if(!box)return;const L=myStudents().sl
   const c=$('#kd-cnt');if(c)c.textContent=UI.kd.sids.length+'명'}
 function kSend(){const t=$('#kd-t').value.trim();if(!t&&!UI.kd.img){toast('내용을 적어주세요');return}if(!UI.kd.sids.length){toast('받는 학생을 골라주세요');return}
   DB.K=DB.K||[];const at=nowStr();UI.kd.sids.forEach(sid=>DB.K.push({id:'k'+uid(),sid,tid:ME.id,from:'t',by:ME.id,text:t,img:UI.kd.img||'',at}));
-  save();notify(UI.kd.sids,'✉️ '+((tch(ME.id)||{}).name||'')+' 선생님 쪽지',(t||'📷 사진').slice(0,80));closeModal();render();toast(`${UI.kd.sids.length}명에게 쪽지를 보냈어요 ✉️`)}
+  save();notify(UI.kd.sids,'✉️ '+((tch(ME.id)||{}).name||'')+' 선생님 쪽지',(t||'📷 사진').slice(0,80),{st:'note'});closeModal();render();toast(`${UI.kd.sids.length}명에게 쪽지를 보냈어요 ✉️`)}
 /* ----- 쌤톡 (선생님끼리 메신저) ----- */
 function staffList(){return DB.T.filter(t=>t.role==='owner'||t.role==='teacher')}
 function roomOf(a,b){return 'dm:'+[a,b].sort().join('|')}
@@ -1824,14 +1824,21 @@ function sendStaffMsg(){
   const t=(($('#mtext')||{}).value||'').trim(),img=UI.mimg||'';if(!t&&!img)return;
   const room=UI.mr;if(!room)return;const to=room==='all'?[]:room.slice(3).split('|').filter(x=>x!==ME.id);
   DB.M=DB.M||[];DB.M.push({id:'m'+uid(),room,by:ME.id,to,text:t,img,at:nowStr()});UI.mdraft='';UI.mimg='';save();
-  const name=(tch(ME.id)||{}).name||'';notify(room==='all'?staffList().map(x=>x.id):to,room==='all'?'💌 쌤톡 전체방':'💌 '+name+' 선생님',(room==='all'?name+': ':'')+(t||'📷 사진').slice(0,80));
+  const name=(tch(ME.id)||{}).name||'';notify(room==='all'?staffList().map(x=>x.id):to,room==='all'?'💌 쌤톡 전체방':'💌 '+name+' 선생님',(room==='all'?name+': ':'')+(t||'📷 사진').slice(0,80),{tv:'msg',mr:room});
   render();msgScroll();
 }
 setInterval(()=>{if(typeof ONLINE!=='undefined'&&ONLINE&&TOKEN&&ME&&ME.role!=='student'&&UI.tv==='msg'&&document.visibilityState==='visible')refresh()},6000);
 /* ----- 알림(웹 푸시) ----- */
 const FN_URL=SB_URL?SB_URL+'/functions/v1/notify':'';
 async function fnCall(op,o){const r=await fetch(FN_URL,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op},o||{}))});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j}
-function notify(to,title,body){if(!ONLINE||!TOKEN||!FN_URL)return;to=[...new Set((to||[]).filter(x=>x&&x!==ME.id))];if(!to.length)return;const tk=TOKEN;pushNow();queue(()=>fnCall('send',{token:tk,to,title,body}).catch(()=>{}))}
+/* go = 알림을 눌렀을 때 바로 열 화면 (예: {tv:'people',pv:학생id} / {st:'today'}) */
+function notify(to,title,body,go){if(!ONLINE||!TOKEN||!FN_URL)return;to=[...new Set((to||[]).filter(x=>x&&x!==ME.id))];if(!to.length)return;const tk=TOKEN;const tag=go?'go|'+JSON.stringify(go)+'|'+Math.random().toString(36).slice(2,8):undefined;pushNow();queue(()=>fnCall('send',{token:tk,to,title,body,tag}).catch(()=>{}))}
+/* 알림을 눌러서 들어왔을 때: 그 화면으로 바로 이동 */
+let PENDING_GO=null;try{const m=location.hash.match(/^#go=(.+)$/);if(m){PENDING_GO=decodeURIComponent(m[1]);history.replaceState(history.state,'',location.pathname+location.search)}}catch(e){}
+function fwGo(g){try{const o=typeof g==='string'?JSON.parse(g):g;if(!o||!ME||ME.role==='parent')return false;
+  if(ME.role==='student'){if(!o.st)return false;UI.st=o.st;UI.q=null;UI.kt=null;if(o.st==='voca')VS.view='home'}
+  else{if(!o.tv)return false;if(o.pv&&!stu(o.pv))return false;try{csLeave()}catch(e){}UI.tv=o.tv;UI.q=null;UI.exam=null;UI.fx=null;UI.pv=o.pv||null;if(o.mr)UI.mr=o.mr}
+  if($('#modal').classList.contains('on'))closeModal();render();scrollTo(0,0);if(o.sec)[200,700].forEach(t=>setTimeout(()=>{const e=document.getElementById('sp-'+o.sec);if(e)e.scrollIntoView({block:'start'})},t));return true}catch(e){return false}}
 function pushOn(){try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('fw_push')===String(ME&&ME.id)}catch(e){return false}}
 function pushBtn(cls){return pushOn()?'':`<button class="btn ${cls||'btn-ghost'} btn-sm" onclick="pushSetup()">🔔 알림 켜기</button>`}
 function b64u(x){const p='='.repeat((4-x.length%4)%4),r=atob((x+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
@@ -1903,7 +1910,7 @@ async function pushResync(){try{if(!ONLINE||!TOKEN||!ME||!('serviceWorker' in na
   if(!sub){const {key}=await fnCall('key');sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)})}
   await fnCall('sub',{token:TOKEN,sub:sub.toJSON()})}catch(e){}}
 function pushOff(tk){try{localStorage.removeItem('fw_push')}catch(e){}if(!('serviceWorker' in navigator)||!FN_URL)return;navigator.serviceWorker.getRegistration('/app/').then(r=>r&&r.pushManager.getSubscription()).then(sub=>{if(!sub)return;fnCall('unsub',{token:tk,endpoint:sub.endpoint}).catch(()=>{}).then(()=>sub.unsubscribe())}).catch(()=>{})}
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.fwPush&&typeof pullNow==='function')pullNow()});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(!(e.data&&e.data.fwPush))return;const go=e.data.go;if(go){Promise.resolve(typeof pullNow==='function'&&pullNow()).catch(()=>{}).then(()=>fwGo(go))}else if(typeof pullNow==='function')pullNow()});
 function logout(){{const b=document.getElementById('lsbar');if(b){b.querySelector('audio').pause();b.style.display='none';document.body.style.paddingBottom=''}LSP.id=null}if(ONLINE&&TOKEN){const t=TOKEN;pushNow().then(()=>rpc('fw_logout',{p_token:t}).catch(()=>{}));TOKEN=null;DB=emptyDB();SNAP={};SINCE=null}ME=null;store.del(SKEY);LG.err='';render()}
 
 /* =========================================================
@@ -1936,7 +1943,7 @@ function hwAckCard(s){const L=hwUnack(s.id);if(!L.length)return '';
   <div class="meta" style="margin-top:6px;line-height:1.7">${L.slice(0,8).map(t=>`· ${esc(lbl(t.date))} ${t.kind==='voca'?'✏️ ':''}${esc(t.title)}`).join('<br>')}${L.length>8?`<br><span class="muted">외 ${L.length-8}개</span>`:''}</div>
   <div class="acts"><button class="btn btn-navy" style="width:100%;padding:13px" onclick="hwAck()">✅ 숙제 확인했어요</button></div></div>`}
 function hwAck(){if(!ME||ME.role!=='student')return;const L=hwUnack(ME.id);if(!L.length)return;const at=nowStr();L.forEach(t=>t.ack=at);save();
-  notify([sTid(stu(ME.id))],'👀 숙제 확인',stu(ME.id).name+' · 새 숙제 '+L.length+'개 확인했어요');render();toast('숙제 확인 완료! 선생님께 알려드렸어요 👍')}
+  notify([sTid(stu(ME.id))],'👀 숙제 확인',stu(ME.id).name+' · 새 숙제 '+L.length+'개 확인했어요',{tv:'people',pv:ME.id,sec:'plan'});render();toast('숙제 확인 완료! 선생님께 알려드렸어요 👍')}
 function sToday(s){
   UI.day=UI.day||TODAY;
   const ws=wkStart(UI.day), days=wkDays(ws), list=sTasks(s.id,UI.day);
@@ -1997,10 +2004,10 @@ function confirmHW(){
     t.photos=(t.photos||[]).concat(UI.up.imgs).slice(-12);
     t.note=[vn||t.note,memo?'나: '+memo:''].filter(Boolean).join(' · ');
     t.status='sub';t.subAt=nowStr();t.addN=(t.addN||0)+1;
-    save();closeModal();render();notify([sTid(stu(ME.id))],'📸 추가 제출',stu(ME.id).name+' · '+t.title+(vn?' · '+vn:''));
+    save();closeModal();render();notify([sTid(stu(ME.id))],'📸 추가 제출',stu(ME.id).name+' · '+t.title+(vn?' · '+vn:''),{tv:'people',pv:ME.id,sec:'plan'});
     toast('추가로 올렸어요 📸 선생님이 다시 확인해요');return}
   t.photos=UI.up.imgs;t.status='sub';t.subAt=nowStr();t.note=[vn,memo?'나: '+memo:''].filter(Boolean).join(' · ');
-  const r=feedPet(ME.id,30); save(); closeModal(); render();notify([sTid(stu(ME.id))],t.kind==='voca'?'📸 단어 시험 결과 제출':'📸 숙제 제출',stu(ME.id).name+' · '+t.title+(vn?' · '+vn:''));
+  const r=feedPet(ME.id,30); save(); closeModal(); render();notify([sTid(stu(ME.id))],t.kind==='voca'?'📸 단어 시험 결과 제출':'📸 숙제 제출',stu(ME.id).name+' · '+t.title+(vn?' · '+vn:''),{tv:'people',pv:ME.id,sec:'plan'});
   setTimeout(()=>petCelebrate(r,'🐟','냠냠! 숙제 고마워냥! 🐟'),60);
   toast('제출 완료! 콩떡이에게 생선을 줬어요 🐟');
 }
@@ -2062,7 +2069,7 @@ function sendMsg(){
   q.msgs.push({f,text:tx.trim(),img,at:nowStr()});
   if(UI.cimg&&UI.cimg[1])q.msgs.push({f,text:'',img:UI.cimg[1],at:nowStr()});
   q.last=nowStr(); if(f==='s')q.uT=1;else q.uS=1;
-  UI.cimg=[];save();if(f==='s')notify([q.tid,q.by],'💬 질문 답장',(stu(q.sid)||{}).name+' · '+q.title);else notify([q.sid],'💬 선생님 답변','"'+q.title+'" 질문에 답이 왔어요');render();setTimeout(()=>{const b=$('#chatbody');if(b)b.scrollTop=b.scrollHeight;window.scrollTo(0,document.body.scrollHeight)},30);
+  UI.cimg=[];save();if(f==='s')notify([q.tid,q.by],'💬 질문 답장',(stu(q.sid)||{}).name+' · '+q.title,{tv:'people',pv:q.sid});else notify([q.sid],'💬 선생님 답변','"'+q.title+'" 질문에 답이 왔어요',{st:'note'});render();setTimeout(()=>{const b=$('#chatbody');if(b)b.scrollTop=b.scrollHeight;window.scrollTo(0,document.body.scrollHeight)},30);
 }
 function askAbout(tid){const t=DB.tasks.find(x=>x.id===tid);newQ(t.title)}
 function newQ(title,tid){const s0=stu(ME.id);UI.st='note';UI.q=null;UI.kt=tid||sTid(s0);UI.mdraft=title?title+' — ':'';UI.mimg='';render();scrollTo(0,0);msgScroll();return;
@@ -2080,7 +2087,7 @@ function sendQ(){
   const at=nowStr(), msgs=[{f:'s',text:body,img:UI.nq.imgs[0]||'',at}];
   if(UI.nq.imgs[1])msgs.push({f:'s',text:'',img:UI.nq.imgs[1],at});
   const q={id:uid(),sid:s.id,tid:UI.nq.tid||sTid(s),title,msgs,uS:0,uT:1,last:at};
-  DB.Q.push(q);save();notify([q.tid,ownerId()],'💬 새 질문',s.name+' · '+title);closeModal();UI.st='qa';UI.q=q.id;render();toast('질문을 보냈어요! 답이 오면 알려줄게요');
+  DB.Q.push(q);save();notify([q.tid,ownerId()],'💬 새 질문',s.name+' · '+title,{tv:'people',pv:s.id});closeModal();UI.st='qa';UI.q=q.id;render();toast('질문을 보냈어요! 답이 오면 알려줄게요');
 }
 
 /* =========================================================
@@ -2429,7 +2436,7 @@ function lsAll(){const seen=new Set();return (DB.LS||[]).filter(x=>!x.url||!seen
 /* 선생님 앱이 열릴 때·mp3를 올릴 때, 아직 🎧 듣기에 없는 F:OCUS 듣기를 자동으로 추가 (새로 추가된 것만 알림) */
 function fxLsSync(){if(!ME||ME.role==='student'||ME.role==='parent')return [];fxExpire();DB.LS=DB.LS||[];const seen=new Set(DB.LS.map(x=>x.url)),add=[];
   (DB.FX||[]).forEach(x=>{const u=x.files&&x.files.mp3;if(!u||seen.has(u)||fxOld(x))return;seen.add(u);const o={id:'LS_'+uid(),title:(x.title||'F:OCUS')+' 듣기',gr:fxLsGr(x.gr)||'전체',url:u,at:nowStr(),by:ME.id,fx:x.id};DB.LS.push(o);add.push(o)});
-  if(add.length){add.forEach(o=>notify(liveS().filter(s=>lsFor(s).some(y=>y.id===o.id)).map(s=>s.id),'🎧 새 듣기가 올라왔어요',o.title));save()}
+  if(add.length){add.forEach(o=>notify(liveS().filter(s=>lsFor(s).some(y=>y.id===o.id)).map(s=>s.id),'🎧 새 듣기가 올라왔어요',o.title,{st:'listen'}));save()}
   return add}
 /* 듣기는 학년 상관없이 모든 학생에게 보여요 */
 const lsFor=s=>lsAll().sort((a,b)=>(a.at||'')<(b.at||'')?1:-1);
@@ -2453,7 +2460,7 @@ async function lsSave(){const t=$('#la-t').value.trim(),f=UI.la.file;if(!t){toas
   const b=$('#la-go');b.disabled=true;b.textContent='올리는 중… 잠시만요';
   let url;try{url=await upAudio(f)}catch(e){b.disabled=false;b.textContent='올리기';toast('파일 올리기에 실패했어요. 다시 시도해 주세요');return}
   DB.LS=DB.LS||[];const x={id:'LS_'+uid(),title:t,gr:UI.la.gr,url,at:nowStr(),by:ME.id,size:f.size};DB.LS.push(x);
-  if($('#la-n').checked)notify(liveS().filter(s=>lsFor(s).some(y=>y.id===x.id)).map(s=>s.id),'🎧 새 듣기가 올라왔어요',t);
+  if($('#la-n').checked)notify(liveS().filter(s=>lsFor(s).some(y=>y.id===x.id)).map(s=>s.id),'🎧 새 듣기가 올라왔어요',t,{st:'listen'});
   save();closeModal();render();toast('듣기를 올렸어요 🎧')}
 async function upAudio(file){
   if(!ONLINE)return URL.createObjectURL(file);
@@ -2766,7 +2773,7 @@ async function friSubmit(id){const a=UI.fra.ans,empty=a.filter(v=>!v).length,s=s
   let r;try{r=await rpc('fw_focus_submit',{p_token:TOKEN,p_fx:id,p_ans:a.map(v=>v===''?0:+v)})}
   catch(e){b.disabled=false;b.textContent='✅ 제출하고 채점 받기';if(e.auth)return forceLogout();toast(e.message||'제출이 안 됐어요. 다시 눌러 주세요');return}
   DB.FR=DB.FR||[];DB.FR.push(r);SNAP['FR'+SEP+r.id]=JSON.stringify(r);store.del(friKey(id));UI.fri=null;UI.fra=null;UI.frv=r.id;
-  notify([sTid(s)||ownerId(),ownerId()],'🎯 '+s.name+' '+(x?x.title:'F:OCUS')+' 제출',r.score+'점 · '+r.grd+'등급');
+  notify([sTid(s)||ownerId(),ownerId()],'🎯 '+s.name+' '+(x?x.title:'F:OCUS')+' 제출',r.score+'점 · '+r.grd+'등급',{tv:'people',pv:s.id,sec:'score'});
   render();scrollTo(0,0);toast(`${r.score}점 · ${r.grd}등급! 리포트를 확인해 보세요 🎯`);
   pullNow(false).then(ch=>{if(ch&&!busyTyping())render()})}
 function sFocus(s){const L=(DB.FR||[]).filter(r=>r.sid===s.id).sort((a,b)=>a.date<b.date?1:-1),O=frOpen(s);if(!L.length&&!O.length)return '';
@@ -2955,7 +2962,7 @@ function saveVideo(){
   if(!UI.vd.sids.length){toast('볼 수 있는 학생을 골라주세요');return}
   const bid='b'+uid(),at=nowStr();
   rows.forEach((r,k)=>{const vid='v'+uid()+k,title=vdTitle(book,r.u,r.p);UI.vd.sids.forEach(sid=>DB.V.push({id:vid+'_'+sid,vid,bid,sid,title,book,unit:r.u,part:r.p,url:r.url,date,by:ME.id,at,seen:''}))});
-  save();notify(UI.vd.sids,'📺 보충 영상',book+' 영상 '+rows.length+'개가 올라왔어요');closeModal();render();toast(`${UI.vd.sids.length}명에게 보충 영상 ${rows.length}개를 올렸어요 📺`);
+  save();notify(UI.vd.sids,'📺 보충 영상',book+' 영상 '+rows.length+'개가 올라왔어요',{st:'today'});closeModal();render();toast(`${UI.vd.sids.length}명에게 보충 영상 ${rows.length}개를 올렸어요 📺`);
 }
 function vSort(a,b){return a.date<b.date?1:a.date>b.date?-1:((+a.unit||0)-(+b.unit||0))||((+a.part||0)-(+b.part||0))||(a.title<b.title?-1:1)}
 function videoAdmin(){
@@ -3025,7 +3032,7 @@ function prSend(){
   if(!ch.length){toast('바꾼 내용이 없어요. 양을 고치거나 요일을 옮겨주세요');return}
   if(!reason){toast('선생님께 이유를 짧게 적어주세요');$('#pr-r').focus();return}
   DB.PR.push({id:'pr'+uid(),sid:ME.id,week:UI.pr.ws,items:ch,reason,status:'wait',at:nowStr()});
-  save();notify([sTid(stu(ME.id)),ownerId()],'📝 플랜 수정 요청',stu(ME.id).name+' · '+reason.slice(0,40));closeModal();render();toast('선생님께 플랜 수정 요청을 보냈어요 📝');
+  save();notify([sTid(stu(ME.id)),ownerId()],'📝 플랜 수정 요청',stu(ME.id).name+' · '+reason.slice(0,40),{tv:'people',pv:ME.id,sec:'plan'});closeModal();render();toast('선생님께 플랜 수정 요청을 보냈어요 📝');
 }
 function prStaffCard(r){
   return `<div class="card prcard"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h3 class="sec" style="margin:0">📝 플랜 수정 요청 <span class="muted" style="font-size:12.5px;font-weight:400">${lbl(r.week)} 주 · ${esc(r.at.slice(5))}</span></h3></div>
@@ -3038,7 +3045,7 @@ function prStaffCard(r){
 function prDecide(id,st){
   const r=DB.PR.find(x=>x.id===id),cm=($('#prc-'+id)||{}).value||'';
   if(st==='ok'){r.items.forEach(it=>{const t=DB.tasks.find(x=>x.id===it.tid);if(!t)return;if(it.del){DB.tasks=DB.tasks.filter(x=>x.id!==it.tid);return}t.title=it.title;t.date=it.date;t.note=(t.note?t.note+' · ':'')+'플랜 수정됨'})}
-  r.status=st;r.reply=cm.trim();r.by=ME.id;r.done=nowStr();save();notify([r.sid],st==='ok'?'✅ 플랜 수정 승인':'↩ 플랜 수정 반려',st==='ok'?'요청한 대로 플래너가 바뀌었어요':'선생님 답을 확인해 보세요');render();toast(st==='ok'?'플래너를 바꿨어요 ✓':'반려했어요');
+  r.status=st;r.reply=cm.trim();r.by=ME.id;r.done=nowStr();save();notify([r.sid],st==='ok'?'✅ 플랜 수정 승인':'↩ 플랜 수정 반려',st==='ok'?'요청한 대로 플래너가 바뀌었어요':'선생님 답을 확인해 보세요',{st:'today'});render();toast(st==='ok'?'플래너를 바꿨어요 ✓':'반려했어요');
 }
 
 /* ----- 플래너·숙제 (학생별) ----- */
@@ -3186,7 +3193,7 @@ function taskSet(id,st){
   if(st==='ok'&&!t.subAt)t.subAt=nowStr();
   if(st==='ok'&&was==='todo'){const r=pet(t.sid);if(r.last!==TODAY)feedPet(t.sid,t.kind==='voca'?20:30)}
   if(st==='ok'&&was!=='ok')okMark([t]);
-  save();if(st==='redo')notify([t.sid],'↩ 숙제 다시 제출',t.title+(cm?' · '+cm.slice(0,40):''));closeModal();render();toast(st==='ok'?'완료 ✓':st==='redo'?'다시 제출을 요청했어요':'완료를 취소했어요');
+  save();if(st==='redo')notify([t.sid],'↩ 숙제 다시 제출',t.title+(cm?' · '+cm.slice(0,40):''),{st:'today'});closeModal();render();toast(st==='ok'?'완료 ✓':st==='redo'?'다시 제출을 요청했어요':'완료를 취소했어요');
 }
 function togStu(id){const i=UI.ps.indexOf(id);if(i>=0)UI.ps.splice(i,1);else UI.ps.push(id);render()}
 function addPlan(d){
@@ -3224,7 +3231,7 @@ function savePlan(){
   if(!UI.ad.days.length){toast('날짜를 골라주세요');return}
   let n=0;UI.ad.days.forEach(d=>UI.ps.forEach(sid=>{DB.tasks.push(Object.assign({id:uid(),sid,date:d,title,kind:UI.ad.kind,status:'todo',photos:[],note:'',subAt:'',by:ME.id,made:TODAY,na:1},UI.ad.ls.length?{ls:UI.ad.ls.slice()}:{},vx));n++}));
   if($('#adtpl').checked&&!DB.TPL.includes(title))DB.TPL.unshift(title);
-  save();notify(UI.ps,'📚 선생님이 숙제를 등록했어요!',title+' · '+UI.ad.days.map(d=>lbl(d)).join(', '));closeModal();render();toast(`숙제 ${n}개를 내줬어요 ✅`);
+  save();notify(UI.ps,'📚 선생님이 숙제를 등록했어요!',title+' · '+UI.ad.days.map(d=>lbl(d)).join(', '),{st:'today'});closeModal();render();toast(`숙제 ${n}개를 내줬어요 ✅`);
 }
 function delGroup(i){
   const {d,title,kind}=UI.pg[i];
@@ -3240,7 +3247,7 @@ function copyWeek(){
   if(!src.length){toast('지난주에 낸 숙제가 없어요');return}
   const seen=new Set();let n=0;
   src.forEach(t=>{const nd=addD(t.date,7),k=t.sid+nd+t.title;if(seen.has(k)||DB.tasks.some(x=>x.sid===t.sid&&x.date===nd&&x.title===t.title))return;seen.add(k);DB.tasks.push(Object.assign({id:uid(),sid:t.sid,date:nd,title:t.title,kind:t.kind,status:'todo',photos:[],note:'',subAt:'',by:ME.id,made:TODAY,na:1},t.ls?{ls:Array.isArray(t.ls)?t.ls.slice():[t.ls]}:{}));n++});
-  save();if(n)notify([...new Set(src.map(t=>t.sid))],'📚 선생님이 숙제를 등록했어요!','이번 주 숙제가 올라왔어요. 플래너를 확인해 주세요');render();toast(n?`지난주 숙제 ${n}개를 이번 주로 복사했어요`:'이미 똑같이 들어가 있어요');
+  save();if(n)notify([...new Set(src.map(t=>t.sid))],'📚 선생님이 숙제를 등록했어요!','이번 주 숙제가 올라왔어요. 플래너를 확인해 주세요',{st:'today'});render();toast(n?`지난주 숙제 ${n}개를 이번 주로 복사했어요`:'이미 똑같이 들어가 있어요');
 }
 
 /* ----- 🔁 자동 숙제: 학생별로 한 번 정해두면 매주 다음 범위로 알아서 들어가요 -----
@@ -3271,7 +3278,7 @@ function rtGen(only){if(!ME||ME.role==='student'||ME.role==='parent'||!(DB.RT||[
         if(it.from)o.from=it.from;if(it.vb)Object.assign(o,{vb:it.vb,vf:it.vf,vt:it.vt});DB.tasks.push(o);n++;who.add(r.sid)});
       r.made=(r.made||[]).concat(w).slice(-40)})});
   const d=rtDedupe();
-  if(n||d)save();if(n)notify([...who],'📚 숙제가 올라왔어요!','이번 주·다음 주 숙제를 플래너에서 확인해 주세요');
+  if(n||d)save();if(n)notify([...who],'📚 숙제가 올라왔어요!','이번 주·다음 주 숙제를 플래너에서 확인해 주세요',{st:'today'});
   return n}
 /* 쌤 두 분이 동시에 열어서 똑같은 숙제가 두 번 생기면 하나만 남겨요 */
 function rtDedupe(){const seen=new Set(),drop=new Set();DB.tasks.filter(t=>t.rt).sort((a,b)=>a.id<b.id?-1:1).forEach(t=>{const k=t.rt+'|'+t.rk;if(seen.has(k)){if(rtUntouched(t))drop.add(t.id)}else seen.add(k)});if(drop.size)DB.tasks=DB.tasks.filter(t=>!drop.has(t.id));return drop.size}
@@ -3364,11 +3371,11 @@ function missTable(list){
 /* 쌤이 숙제 확인 → 학생에게 확인 알림 + 그날 수고 멘트 */
 const CHEER=['오늘도 고생 많았어! 푹 쉬어 🌙','오늘 하루도 정말 수고했어 👏','꾸준히 하는 게 제일 멋있어. 오늘도 잘했어 💪','오늘 숙제 깔끔했어! 고생했어 ✨','하루 마무리 잘했네! 내일도 같이 힘내자 🍀','오늘도 한 걸음 앞으로! 수고 많았어 🚶','이렇게만 하면 돼. 오늘도 고생했어 😊','오늘 하루도 열심히 한 거 다 보여. 수고했어 🌟','콩떡이도 박수 치는 중! 오늘도 고생했어 🐱','힘든 날도 해낸 너 최고야. 푹 자 💤'];
 function okMark(L){const by={};L.forEach(t=>{if(!t)return;t.okAt=nowStr();t.okMsg=CHEER[Math.floor(Math.random()*CHEER.length)];(by[t.sid]=by[t.sid]||[]).push(t)});
-  Object.keys(by).forEach(sid=>{const a=by[sid],m=a[a.length-1].okMsg;notify([sid],'✅ 선생님이 숙제를 확인했어요',(a.length>1?a[0].title+' 외 '+(a.length-1)+'개':a[0].title)+' · '+m)})}
+  Object.keys(by).forEach(sid=>{const a=by[sid],m=a[a.length-1].okMsg;notify([sid],'✅ 선생님이 숙제를 확인했어요',(a.length>1?a[0].title+' 외 '+(a.length-1)+'개':a[0].title)+' · '+m,{st:'today'})})}
 function checkHW(id,st){
   const t=DB.tasks.find(x=>x.id===id), cm=($('#cm-'+id)||{}).value||'';
   if(st==='redo'&&!cm.trim()){toast('다시 제출할 이유를 코멘트에 적어주세요');const e=$('#cm-'+id);if(e)e.focus();return}
-  const was=t.status;t.status=st;t.note=cm.trim()?cm.trim():(st==='ok'?'':t.note);if(st==='ok'&&was!=='ok')okMark([t]);save();if(st==='redo')notify([t.sid],'↩ 숙제 다시 제출',t.title+(cm.trim()?' · '+cm.trim().slice(0,40):''));render();toast(st==='ok'?'확인 완료 ✓ 학생에게 알렸어요':'다시 제출을 요청했어요');
+  const was=t.status;t.status=st;t.note=cm.trim()?cm.trim():(st==='ok'?'':t.note);if(st==='ok'&&was!=='ok')okMark([t]);save();if(st==='redo')notify([t.sid],'↩ 숙제 다시 제출',t.title+(cm.trim()?' · '+cm.trim().slice(0,40):''),{st:'today'});render();toast(st==='ok'?'확인 완료 ✓ 학생에게 알렸어요':'다시 제출을 요청했어요');
 }
 function okAll(){const ids=myStudents().map(s=>s.id),okL=[];let n=0;DB.tasks.forEach(t=>{if(ids.includes(t.sid)&&t.status==='sub'){t.status='ok';n++;okL.push(t)}});okMark(okL);save();render();toast(`${n}개 확인 완료 ✓`)}
 
@@ -3643,7 +3650,7 @@ function rdAssign(sid){const d=rdDue(sid);if(!d.length){toast('회독할 범위�
 function rdSave(){const x=UI.rda;if(!x)return;const el=document.querySelector('input[name=rdb]:checked'),g=x.d[el?+el.value:0],d=$('#rd-d').value||TODAY;
   const title=rngL(g)+' 회독 시험';
   DB.tasks.push({id:uid(),sid:x.sid,date:d,title,kind:'voca',status:'todo',photos:[],note:'',subAt:'',by:ME.id,made:TODAY,na:1,vb:g.b,vf:g.f,vt:g.t,rd:1});
-  save();notify([x.sid],'🔁 회독할 시간이에요!',title+' · '+lbl(d)+'까지');closeModal();render();toast('회독 숙제를 내줬어요 ✅')}
+  save();notify([x.sid],'🔁 회독할 시간이에요!',title+' · '+lbl(d)+'까지',{st:'today'});closeModal();render();toast('회독 숙제를 내줬어요 ✅')}
 /* ----- 학생: 회독 알림 ----- */
 function rdBanner(s){const d=rdDue(s.id);if(!d.length)return '';const g=d[0],open=rdOpen(s.id);
   return `<div class="task" style="border-color:var(--sage);background:var(--sage-soft)"><b style="color:var(--sage-d)">🔁 한 달 지난 단어가 있어요!</b><div class="meta">${esc(bkOf(g.b).name)} ${esc(runL(g.b,g.rs))} — 마지막으로 통과한 날이 ${esc(lbl(g.old))}이에요. 회독 시험으로 다시 확인해요${open?' · 선생님이 회독 숙제를 내줬어요 ('+esc(lbl(open.date))+'까지)':''}</div><div class="acts"><button class="btn btn-navy btn-sm" onclick="rdGo('${g.b}',${g.f},${g.t})">회독 시험 보기 →</button></div></div>`}
@@ -3808,7 +3815,7 @@ function stRound(q){const d=VS.sd;if(!d)return;const t=DB.tasks.find(x=>x.id===d
     t.sl={at:nowStr(),min:mins,set:d.min,rounds:d.round,unk:d.unk.length,none:!!d.none,first:d.first};
     DB.R.push({id:uid(),sid:ME.id,title:'단어 · '+rngL({b:t.vb,f:t.vf,t:t.vt})+' 학습',value:d.first.sc+'/'+d.first.n,date:TODAY,voca:1,study:1,vb:t.vb,vf:t.vf,vt:t.vt});
     if(t.status!=='ok'){t.status='ok';t.subAt=nowStr();t.note=`📖 학습 완료 · ${mins}분 · 4지선다 ${d.round}라운드 만에 다 맞힘 (첫 판 ${d.first.sc}/${d.first.n})`;feedPet(ME.id,30)}
-    save();notify([sTid(stu(ME.id))],'📖 단어 학습 완료',stu(ME.id).name+' · '+t.title)}
+    save();notify([sTid(stu(ME.id))],'📖 단어 학습 완료',stu(ME.id).name+' · '+t.title,{tv:'people',pv:ME.id,sec:'voca'})}
   q.studyDone=true}
 function stNext(){const d=VS.sd,q=VS.q;d.round++;stSave();vStartQuiz(shuf(q.wrong.slice()),'study',q.title.replace(/\d+라운드$/,d.round+'라운드'))}
 function stRes(q,sc,n,pct){const d=VS.sd||{};
@@ -4015,7 +4022,7 @@ const CLS_PW='9162';
 function clsReport(q,sc,n,pct){if(!ME||ME.role!=='student')return;
   DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+q.title,value:sc+'/'+n,date:TODAY,voca:1,cls:1,wrong:q.wrong.slice()},vrCur()));
   const t=vTask(ME.id);if(t)(t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:'cls',sc,n,title:q.title,pass:vOK(sc,n)},vrCur()));
-  save();notify([sTid(stu(ME.id))],'🏫 본수업 단어 시험 제출',stu(ME.id).name+' · '+q.title+' · '+sc+'/'+n)}
+  save();notify([sTid(stu(ME.id))],'🏫 본수업 단어 시험 제출',stu(ME.id).name+' · '+q.title+' · '+sc+'/'+n,{tv:'people',pv:ME.id,sec:'voca'})}
 function clsLock(q){return `<div class="card" style="text-align:center;padding:28px 18px;margin-top:20px"><div style="font-size:46px">🏫</div><h2 class="jua" style="margin:6px 0">시험 끝! 수고했어요</h2>
   <p style="font-size:15px;line-height:1.7;margin:0 0 14px">${q.ids.length}문제 답안을 저장했어요.<br><b>선생님께 보여드리면</b> 비밀번호로 결과를 열어 주세요.</p>
   <input class="inp" id="cls-pw" type="password" inputmode="numeric" autocomplete="off" placeholder="선생님 비밀번호" style="max-width:220px;margin:0 auto;text-align:center;font-size:20px;letter-spacing:6px" onkeydown="if(event.key==='Enter')clsOpen()">
@@ -4397,7 +4404,7 @@ function pmAdd(sid,ref,kind,ctx){
   pmRows().push(Object.assign({id:'pm'+uid(),sid,ref,kind,ctx:ctx||'',text:t.slice(0,1000),by:ME.id,role:par?'parent':'staff',at:nowStr(),seen:par?0:1},par?{name:(paOf(ME.id)||{}).name||'학부모님'}:{}));
   if(!par)pmRows().forEach(m=>{if(m.ref===ref&&m.role==='parent')m.seen=1});
   save();if(e){e.value='';e.blur()}
-  if(par)notify([sTid(s),ownerId(),pmRefTid(ref)],'👪 학부모 댓글 · '+(s?s.name:''),t.slice(0,80));
+  if(par)notify([sTid(s),ownerId(),pmRefTid(ref)],'👪 학부모 댓글 · '+(s?s.name:''),t.slice(0,80),{tv:'people',pv:s.id});
   else notify([...new Set(pmFor(ref).filter(m=>m.role==='parent').map(m=>m.by))],'💬 선생님 답글 · '+(s?s.name:''),t.slice(0,80));
   toast(par?'선생님께 댓글을 남겼어요 💌':'답글을 남겼어요');
   pmReopen();
@@ -4551,7 +4558,7 @@ function visitCard(){
 function afterLoad(){
   try{rtGen()}catch(e){console.error(e)}
   const got=processEvents();
-  clearTimeout(window.__bootT);try{navRestoreOnLoad();render()}catch(e){console.error(e);UI={};VS.view='home';render()}setTimeout(()=>{pushResync();if(sunPop())return;if(!(got&&ME&&ME.role==='student'))pushPrompt()},1200);trackVisit();loadHits().then(()=>{if(UI.tv==='home'&&!busyTyping())render()});
+  clearTimeout(window.__bootT);try{navRestoreOnLoad();if(PENDING_GO){const g=PENDING_GO;PENDING_GO=null;fwGo(g)}render()}catch(e){console.error(e);UI={};VS.view='home';render()}setTimeout(()=>{pushResync();if(sunPop())return;if(!(got&&ME&&ME.role==='student'))pushPrompt()},1200);trackVisit();loadHits().then(()=>{if(UI.tv==='home'&&!busyTyping())render()});
   if(got&&ME&&ME.role==='student'){setTimeout(()=>petCelebrate(got.r,'🍤',`단어 시험 ${got.e.score}/${got.e.n} 통과! 간식 맛있다냥 🍤`),300);toast('단어 시험 통과! 플래너가 체크되고 콩떡이에게 간식을 줬어요 🍤')}
 }
 load();

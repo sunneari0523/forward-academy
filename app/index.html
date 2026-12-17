@@ -1719,7 +1719,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261217110102';
+const APP_VER='20261217131625';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -4018,7 +4018,7 @@ function bulkRep(){const L=liveS().filter(s=>(UI.pf==='all'||(UI.pf==='risk'?ris
   ${L.map(s=>{const al=vgAlert(s.id).length;return `<details class="list-row" style="display:block"><summary style="display:flex;align-items:center;gap:8px;cursor:pointer"><b style="flex:1;color:var(--ink)">${UI.bc[s.id]?'✔ ':''}${esc(s.name)} <span class="muted" style="font-weight:400;font-size:12.5px">${esc([s.school,s.grade].filter(Boolean).join(' '))}</span>${al?' <span class="chip c-redo">집중 관리</span>':''}${wkPraise(s.id)?' <span class="chip c-ok">👏 칭찬</span>':''}</b><button class="btn ${UI.bc[s.id]?'btn-ghost':'btn-navy'} btn-sm" onclick="event.preventDefault();copyText(vgMsg('${s.id}'));UI.bc['${s.id}']=1;bulkRep()">📋 복사</button></summary><pre class="kakao" style="margin-top:8px;max-height:260px;overflow:auto">${esc(vgMsg(s.id))}</pre></details>`}).join('')}
   <div class="btns"><button class="btn btn-ghost" onclick="UI.bc={};bulkRep()">✔ 표시 지우기</button><button class="btn btn-navy" onclick="closeModal()">닫기</button></div>`)}
 /* ----- 🏫 본수업 시험: 끝나도 바로 정답이 안 나오고, 선생님 비밀번호를 넣어야 결과가 보여요 ----- */
-const CLS_PW='9162';
+const CLS_PW='0326';
 function clsReport(q,sc,n,pct){if(!ME||ME.role!=='student')return;
   DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+q.title,value:sc+'/'+n,date:TODAY,voca:1,cls:1,wrong:q.wrong.slice()},vrCur()));
   const t=vTask(ME.id);if(t)(t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:'cls',sc,n,title:q.title,pass:vOK(sc,n)},vrCur()));

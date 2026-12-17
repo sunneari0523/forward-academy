@@ -1719,7 +1719,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261217131625';
+const APP_VER='20261217131635';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1897,14 +1897,26 @@ function sunMark(){try{localStorage.setItem('fw_sun_'+ME.id,'1')}catch(e){}if(ME
 function sunDone(){closeModal()}
 function sunPop(){if(!sunWho()||sunSeen())return false;setTimeout(sunMark,0);
   modal(`<div class="sunletter"><div class="sl-top">✉️</div><div class="sl-to jua">To. 2027 수능 전 마지막 포워드를 켠 고3에게</div><div class="sl-body">${esc(SUN_MSG).replace(/\n/g,'<br>')}</div><div class="sl-sign">— 포워드 영어학원</div><button class="btn btn-navy" style="width:100%;justify-content:center;margin-top:16px;font-size:16px" onclick="sunDone()">🍀 수능 대박나기</button></div>`);return true}
+/* 학생은 알림을 켤 때까지 앱을 열 때마다 + 1시간 넘게 있다가 다시 들어올 때마다 떠요. 다른 팝업이 떠 있으면 닫힐 때까지 기다려요 */
+let PP_LAST=0,PP_WAIT=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ME&&ME.role==='student'&&PP_LAST&&Date.now()-PP_LAST>3600e3)pushPrompt()});
 function pushPrompt(){
-  if(!ONLINE||!ME||pushOn())return;try{if(sessionStorage.getItem('fw_pp'))return;sessionStorage.setItem('fw_pp','1')}catch(e){}
-  if('Notification' in window&&Notification.permission==='denied'){return}
+  if(!ONLINE||!ME||pushOn())return;const isStu=ME.role==='student';
+  if($('#modal').classList.contains('on')){pushPrompt.ok=0;if(isStu&&PP_WAIT<600){PP_WAIT++;setTimeout(pushPrompt,1500)}return}
+  if(isStu&&pushPrompt.ok!==2){if(pushPrompt.ok!==1){pushPrompt.ok=1;setTimeout(()=>{pushPrompt.ok=2;pushPrompt()},900)}return} /* 팝업이 이어서 뜨는 경우가 있어서 한 번 더 확인 */
+  pushPrompt.ok=0;PP_WAIT=0;
+  if(!isStu){try{if(sessionStorage.getItem('fw_pp'))return;sessionStorage.setItem('fw_pp','1')}catch(e){}}
+  PP_LAST=Date.now();
+  if('Notification' in window&&Notification.permission==='denied'){if(!isStu)return;
+    modal(`<h3 class="jua">🔕 알림이 막혀 있어요!</h3><p style="font-size:14.5px;line-height:1.7">숙제·단어 알림을 받으려면 <b>알림을 허용</b>으로 바꿔주세요. 켤 때까지 이 창이 계속 떠요 🐾</p>
+    <div class="pp-steps"><ol>${isIOS()?'<li>아이폰 <b>설정</b> 앱 열기</li><li><b>알림</b> → 아래에서 <b>포워드</b> 찾기</li><li><b>알림 허용</b> 켜기</li>':'<li>주소창 왼쪽 <b>🔒(자물쇠) 또는 ⚙</b> 누르기</li><li><b>권한 → 알림</b> 누르기</li><li><b>허용</b>으로 바꾸고 새로고침</li>'}</ol><p class="muted" style="font-size:12px;margin:4px 0 0">홈 화면 앱이면 휴대폰 설정 → 앱 → 포워드(또는 크롬) → 알림에서도 바꿀 수 있어요</p></div>
+    <div class="btns"><button class="btn btn-navy" onclick="closeModal()">알겠어요</button></div>`);return}
   const ios=isIOS(),inApp=ios&&!isStandalone(),who=ME.role==='student'?'숙제 확인, 선생님 쪽지·답변':ME.role==='parent'?'선생님 답글':'숙제 제출, 질문, 쌤톡, 상담 신청';
   modal(`<h3 class="jua">🔔 알림을 꼭 켜주세요!</h3><p style="font-size:14.5px;line-height:1.7">${who} 알림을 휴대폰으로 바로 받을 수 있어요. <b>한 번만 켜두면 계속 켜져 있어요.</b></p>
   ${inApp?`<div class="pp-steps"><b>아이폰은 이렇게 해주세요</b><ol><li>사파리 아래쪽 <b>공유 버튼(□↑)</b> 누르기</li><li><b>홈 화면에 추가</b> 누르기</li><li>홈 화면에 생긴 <b>포워드</b> 아이콘으로 열고 로그인</li><li>뜨는 창에서 <b>알림 켜기 → 허용</b></li></ol><p class="muted" style="font-size:12px;margin:4px 0 0">iOS 16.4 이상에서 돼요 · 앞으로도 홈 화면 아이콘으로 들어오면 편해요</p></div>`
   :`<div class="pp-steps"><ol><li>아래 <b>🔔 지금 알림 켜기</b> 누르기</li><li>휴대폰에서 묻는 창에서 <b>허용</b> 누르기</li></ol>${ios?'':'<p class="muted" style="font-size:12px;margin:4px 0 0">안드로이드는 크롬에서 열어 주세요. 홈 화면에 추가해두면 앱처럼 쓸 수 있어요 (메뉴 ⋮ → 홈 화면에 추가)</p>'}</div>`}
-  <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">나중에</button>${inApp?'<button class="btn btn-navy" onclick="closeModal()">알겠어요</button>':'<button class="btn btn-navy" onclick="closeModal();pushSetup()">🔔 지금 알림 켜기</button>'}</div>`)}
+  ${isStu?'<p style="font-size:13px;color:#C8372D;font-weight:700;margin:8px 0 0">⚠️ 알림을 켤 때까지 앱을 열 때마다 이 창이 떠요!</p>':''}
+  <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">${isStu?'닫기':'나중에'}</button>${inApp?'<button class="btn btn-navy" onclick="closeModal()">알겠어요</button>':'<button class="btn btn-navy" onclick="closeModal();pushSetup()">🔔 지금 알림 켜기</button>'}</div>`)}
 async function pushResync(){try{if(!ONLINE||!TOKEN||!ME||!('serviceWorker' in navigator)||!('Notification' in window)||Notification.permission!=='granted')return;if(localStorage.getItem('fw_push')!==String(ME.id))return;
   const reg=await navigator.serviceWorker.register('/app/push-sw.js',{scope:'/app/'});await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
   if(!sub){const {key}=await fnCall('key');sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)})}
@@ -4558,7 +4570,7 @@ function visitCard(){
 function afterLoad(){
   try{rtGen()}catch(e){console.error(e)}
   const got=processEvents();
-  clearTimeout(window.__bootT);try{navRestoreOnLoad();if(PENDING_GO){const g=PENDING_GO;PENDING_GO=null;fwGo(g)}render()}catch(e){console.error(e);UI={};VS.view='home';render()}setTimeout(()=>{pushResync();if(sunPop())return;if(!(got&&ME&&ME.role==='student'))pushPrompt()},1200);trackVisit();loadHits().then(()=>{if(UI.tv==='home'&&!busyTyping())render()});
+  clearTimeout(window.__bootT);try{navRestoreOnLoad();if(PENDING_GO){const g=PENDING_GO;PENDING_GO=null;fwGo(g)}render()}catch(e){console.error(e);UI={};VS.view='home';render()}setTimeout(()=>{pushResync();if(sunPop())return;pushPrompt()},1200);trackVisit();loadHits().then(()=>{if(UI.tv==='home'&&!busyTyping())render()});
   if(got&&ME&&ME.role==='student'){setTimeout(()=>petCelebrate(got.r,'🍤',`단어 시험 ${got.e.score}/${got.e.n} 통과! 간식 맛있다냥 🍤`),300);toast('단어 시험 통과! 플래너가 체크되고 콩떡이에게 간식을 줬어요 🍤')}
 }
 load();

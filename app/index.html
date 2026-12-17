@@ -1719,7 +1719,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261217131635';
+const APP_VER='20261217131957';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1956,7 +1956,7 @@ function hwAckCard(s){const L=hwUnack(s.id);if(!L.length)return '';
   <div class="acts"><button class="btn btn-navy" style="width:100%;padding:13px" onclick="hwAck()">✅ 숙제 확인했어요</button></div></div>`}
 function hwAck(){if(!ME||ME.role!=='student')return;const L=hwUnack(ME.id);if(!L.length)return;const at=nowStr();L.forEach(t=>t.ack=at);save();
   notify([sTid(stu(ME.id))],'👀 숙제 확인',stu(ME.id).name+' · 새 숙제 '+L.length+'개 확인했어요',{tv:'people',pv:ME.id,sec:'plan'});render();toast('숙제 확인 완료! 선생님께 알려드렸어요 👍')}
-function sToday(s){
+function sToday(s){try{if(ME&&ME.role==='student')pokeSeen(s.id)}catch(e){}
   UI.day=UI.day||TODAY;
   const ws=wkStart(UI.day), days=wkDays(ws), list=sTasks(s.id,UI.day);
   const done=list.filter(t=>t.status==='ok'||t.status==='sub').length;
@@ -3178,7 +3178,7 @@ function tStuPlan(sid){
   <div class="board">${cols}</div>
   <!--P:hist--><h3 class="sec" style="margin-top:22px">📚 누적 숙제 기록</h3>
   <div class="tabs2"><button class="${UI.lf==='all'?'on':''}" onclick="UI.lf='all';render()">전체</button><button class="${UI.lf==='miss'?'on':''}" onclick="UI.lf='miss';render()">미제출 ${st.miss}</button><button class="${UI.lf==='sub'?'on':''}" onclick="UI.lf='sub';render()">확인 대기 ${st.sub}</button><button class="${UI.lf==='redo'?'on':''}" onclick="UI.lf='redo';render()">다시 제출</button><button class="${UI.lf==='ok'?'on':''}" onclick="UI.lf='ok';render()">완료</button></div>
-  ${hist.length?`<div class="tbwrap"><table class="tb htab"><tr><th>날짜</th><th>숙제</th><th>상태</th><th>제출</th><th>사진</th><th></th></tr>${hist.map(t=>`<tr><td style="white-space:nowrap">${lbl(t.date)}</td><td><b style="color:var(--ink)">${t.kind==='voca'?'✏️ ':''}${esc(t.title)}</b>${t.note?`<div class="muted" style="font-size:12.5px">💬 ${esc(t.note)}</div>`:''}</td><td><span class="chip ${STAT[t.status][1]}">${t.status==='todo'&&t.date<TODAY?'미제출':STAT[t.status][0]}</span>${t.na?(t.ack?`<div class="muted" style="font-size:11px;margin-top:3px;color:var(--sage-d)">👀 확인 ${esc(t.ack.slice(5,16))}</div>`:`<div style="font-size:11px;margin-top:3px;color:var(--red)">👀 아직 안 봄</div>`):''}</td><td class="muted" style="font-size:12.5px;white-space:nowrap">${esc((t.subAt||'-').slice(5))}</td><td>${t.photos.slice(0,3).map(p=>`<img data-v src="${p}" style="width:34px;height:34px;border-radius:8px;object-fit:cover;margin-right:3px">`).join('')||'<span class="muted">-</span>'}</td><td><button class="btn btn-ghost btn-sm" onclick="openTask('${t.id}')">열기</button></td></tr>`).join('')}</table></div>`:'<div class="empty" style="padding:24px">해당하는 숙제가 없어요</div>'}`;
+  ${hist.length?`<div class="tbwrap"><table class="tb htab"><tr><th>날짜</th><th>숙제</th><th>상태</th><th>제출</th><th>사진</th><th></th></tr>${hist.map(t=>`<tr><td style="white-space:nowrap">${lbl(t.date)}</td><td><b style="color:var(--ink)">${t.kind==='voca'?'✏️ ':''}${esc(t.title)}</b>${t.note?`<div class="muted" style="font-size:12.5px">💬 ${esc(t.note)}</div>`:''}</td><td><span class="chip ${STAT[t.status][1]}">${t.status==='todo'&&t.date<TODAY?'미제출':STAT[t.status][0]}</span>${t.na?(t.ack?`<div class="muted" style="font-size:11px;margin-top:3px;color:var(--sage-d)">👀 확인 ${esc(t.ack.slice(5,16))}</div>`:`<div style="font-size:11px;margin-top:3px;color:var(--red)">👀 아직 안 봄</div>`):''}</td><td class="muted" style="font-size:12.5px;white-space:nowrap">${esc((t.subAt||'-').slice(5))}</td><td>${t.photos.slice(0,3).map(p=>`<img data-v src="${p}" style="width:34px;height:34px;border-radius:8px;object-fit:cover;margin-right:3px">`).join('')||'<span class="muted">-</span>'}</td><td><div style="display:flex;gap:4px;align-items:flex-start;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="openTask('${t.id}')">열기</button><div>${pokeBtn(t)}</div></div></td></tr>`).join('')}</table></div>`:'<div class="empty" style="padding:24px">해당하는 숙제가 없어요</div>'}`;
 }
 function openTask(id){
   const t=DB.tasks.find(x=>x.id===id);if(!t)return;const s=stu(t.sid);
@@ -3378,8 +3378,21 @@ function hwCard(t){const s=stu(t.sid),rk=risk(t.sid);return `<div class="hwcard 
 }
 function missTable(list){
   if(!list.length)return `<div class="empty"><div class="e">👏</div>밀린 숙제가 없어요</div>`;
-  return `<div class="tbwrap"><table class="tb"><tr><th>다음 수업</th><th>학생</th><th>담당</th><th>날짜</th><th>숙제</th><th>상태</th><th>콩떡이</th></tr>${list.map(t=>{const s=stu(t.sid),nc=nextClass(t.sid),n=nc?diffD(TODAY,nc):99;return `<tr><td><b style="color:${n<=1?'var(--red)':'var(--ink)'}">${n===0?'오늘':n===1?'내일':nc?lbl(nc):'-'}</b></td><td><b style="color:var(--ink)">${esc(s.name)}</b> ${riskBadge(t.sid)}${riskWhy(t.sid)}</td><td>${esc(sLabel(s))}</td><td>${lbl(t.date)}</td><td>${esc(t.title)}</td><td><span class="chip ${STAT[t.status][1]}">${STAT[t.status][0]}</span></td><td>${MOODICON[mood(petDays(s.id))]} ${petDays(s.id)}일</td></tr>`}).join('')}</table></div>`;
+  return `<div class="tbwrap"><table class="tb"><tr><th>다음 수업</th><th>학생</th><th>담당</th><th>날짜</th><th>숙제</th><th>상태</th><th>콩떡이</th><th></th></tr>${list.map(t=>{const s=stu(t.sid),nc=nextClass(t.sid),n=nc?diffD(TODAY,nc):99;return `<tr><td><b style="color:${n<=1?'var(--red)':'var(--ink)'}">${n===0?'오늘':n===1?'내일':nc?lbl(nc):'-'}</b></td><td><b style="color:var(--ink)">${esc(s.name)}</b> ${riskBadge(t.sid)}${riskWhy(t.sid)}</td><td>${esc(sLabel(s))}</td><td>${lbl(t.date)}</td><td>${esc(t.title)}</td><td><span class="chip ${STAT[t.status][1]}">${STAT[t.status][0]}</span></td><td>${MOODICON[mood(petDays(s.id))]} ${petDays(s.id)}일</td><td>${pokeBtn(t)}</td></tr>`}).join('')}</table></div>`;
 }
+/* 👉 콕 찌르기: 숙제 안 낸 학생한테 알림 (같은 숙제는 10분에 한 번) */
+function pokeBtn(t){if(!(t.status==='todo'||t.status==='redo')||t.date>TODAY)return '';const P=t.poke||[],l=P[P.length-1];
+  return `<button class="btn btn-soft btn-sm" style="white-space:nowrap" onclick="event.stopPropagation();pokeHW('${t.id}')">👉 콕 찌르기</button>${P.length?`<div class="muted" style="font-size:11px;margin-top:3px;white-space:nowrap">${P.length}번 · ${esc(l.at.slice(5,16))}</div>`:''}`}
+function pokeHW(id){const t=DB.tasks.find(x=>x.id===id);if(!t)return;const P=t.poke=t.poke||[],l=P[P.length-1];
+  if(l&&Date.now()-new Date(l.at.replace(' ','T')).getTime()<10*60e3){toast('방금 찔렀어요! 10분 뒤에 다시 찌를 수 있어요');return}
+  const tn=(DB.T.find(x=>x.id===ME.id)||{}).name||'선생님';P.push({at:nowStr(),by:ME.id});save();
+  notify([t.sid],'👉 '+tn+'쌤이 콕 찔렀어요!','\''+t.title+'\' 숙제 아직 안 냈어요! 얼른 올려줘 🙏',{st:'today'});
+  toast('👉 '+(stu(t.sid)||{}).name+' 학생한테 콕! 알림 보냈어요');render()}
+/* 학생: 새로 찔린 게 있으면 앱 열 때 알려줘요 (알림 안 켠 학생도 보게) */
+function pokeSeen(sid){let seen='';try{seen=localStorage.getItem('fw-poke-'+sid)||''}catch(e){}
+  const L=DB.tasks.filter(t=>t.sid===sid&&(t.status==='todo'||t.status==='redo')&&t.poke&&t.poke.length&&t.poke[t.poke.length-1].at>seen);if(!L.length)return;
+  const last=L.map(t=>t.poke[t.poke.length-1].at).sort().pop();try{localStorage.setItem('fw-poke-'+sid,last)}catch(e){}
+  setTimeout(()=>toast('👉 선생님이 콕 찔렀어요! '+(L.length>1?L[0].title+' 외 '+(L.length-1)+'개':L[0].title)+' 얼른 올려줘요'),900)}
 /* 쌤이 숙제 확인 → 학생에게 확인 알림 + 그날 수고 멘트 */
 const CHEER=['오늘도 고생 많았어! 푹 쉬어 🌙','오늘 하루도 정말 수고했어 👏','꾸준히 하는 게 제일 멋있어. 오늘도 잘했어 💪','오늘 숙제 깔끔했어! 고생했어 ✨','하루 마무리 잘했네! 내일도 같이 힘내자 🍀','오늘도 한 걸음 앞으로! 수고 많았어 🚶','이렇게만 하면 돼. 오늘도 고생했어 😊','오늘 하루도 열심히 한 거 다 보여. 수고했어 🌟','콩떡이도 박수 치는 중! 오늘도 고생했어 🐱','힘든 날도 해낸 너 최고야. 푹 자 💤'];
 function okMark(L){const by={};L.forEach(t=>{if(!t)return;t.okAt=nowStr();t.okMsg=CHEER[Math.floor(Math.random()*CHEER.length)];(by[t.sid]=by[t.sid]||[]).push(t)});

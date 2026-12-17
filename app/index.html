@@ -1719,7 +1719,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261217133722';
+const APP_VER='20261217133929';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2186,6 +2186,20 @@ function mtSave(id){const v=k=>$('#mt-'+k).value.trim(),date=v('d')||TODAY;
   save();closeModal();render();toast('회의록을 저장했어요')}
 function mtTodo(id,i){const m=DB.MT.find(x=>x.id===id);if(!m||!m.todo[i])return;m.todo[i].done=!m.todo[i].done;save();render()}
 function mtDel(id){DB.MT=DB.MT.filter(x=>x.id!==id);save();render();toast('삭제했어요')}
+/* ⏰ 수업 끝나고 2일이 지났는데 쌤이 새 숙제를 안 올린 학생 */
+function lastClassBefore(sid){const ds=sDays(stu(sid));if(!ds.length)return null;for(let i=1;i<=7;i++){const d=addD(TODAY,-i);if(ds.includes(pd(d).getDay()))return d}return null}
+function hwLateStaff(){const mine=isOwner()?liveS():liveS().filter(s=>sTid(s)===ME.id);
+  return mine.filter(s=>!isTestS(s)).map(s=>{const L=lastClassBefore(s.id);if(!L||diffD(L,TODAY)<2)return null;
+    const ok=DB.tasks.some(t=>t.sid===s.id&&!t.cr&&t.by!==s.id&&((t.made||t.date)>=L||t.date>=TODAY));
+    return ok?null:{s,L,d:diffD(L,TODAY)}}).filter(Boolean).sort((a,b)=>b.d-a.d)}
+function hwLateBanner(){if(!ME||ME.role==='student'||ME.role==='parent')return '';const L=hwLateStaff();if(!L.length)return '';
+  return `<div class="card" style="border:2px solid #E2574C;background:#FFF1EF;margin-bottom:12px"><b style="color:#C8372D;font-size:15.5px">⏰ 수업 후 2일 넘게 숙제를 안 올린 학생 ${L.length}명</b>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${L.map(x=>`<button class="btn btn-soft btn-sm" onclick="fwGo({tv:'people',pv:'${x.s.id}',sec:'plan'})">${esc(x.s.name)} <span class="muted">· ${lbl(x.L)} 수업${isOwner()?' · '+esc((tch(sTid(x.s))||{}).name||''):''}</span></button>`).join('')}</div></div>`}
+function hwLateNag(){if(!ME||ME.role==='student'||ME.role==='parent')return;let k='fw-hwlate-'+ME.id,seen='';try{seen=localStorage.getItem(k)}catch(e){}if(seen===TODAY)return;
+  const L=hwLateStaff();if(!L.length)return;if($('#modal').classList.contains('on')){setTimeout(hwLateNag,2000);return}try{localStorage.setItem(k,TODAY)}catch(e){}
+  modal(`<div style="text-align:center"><div style="font-size:40px">⏰</div><h3 class="jua" style="margin:2px 0">숙제를 아직 안 올린 학생이 있어요</h3><p class="muted" style="font-size:13px;margin:0 0 8px">수업 끝나고 2일이 지났어요</p></div>
+  <div style="max-height:50vh;overflow:auto">${L.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line,#EEE7E0)"><div><b>${esc(x.s.name)}</b> <small class="muted">${esc(x.s.school||'')} ${esc(x.s.grade||'')}</small><div class="muted" style="font-size:12.5px">${lbl(x.L)} 수업 · ${x.d}일째${isOwner()?' · 담당 '+esc((tch(sTid(x.s))||{}).name||''):''}</div></div><button class="btn btn-navy btn-sm" onclick="closeModal();fwGo({tv:'people',pv:'${x.s.id}',sec:'plan'})">숙제 내기 ›</button></div>`).join('')}</div>
+  <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button></div>`)}
 function tHome(){
   const ss=myStudents(), ids=ss.map(s=>s.id);
   const alerts=ss.map(s=>({s,r:risk(s.id),nc:nextClass(s.id)})).filter(x=>x.r.lv).sort((a,b)=>(b.r.why.length-a.r.why.length)||((a.nc||'9')<(b.nc||'9')?-1:1));
@@ -2193,7 +2207,7 @@ function tHome(){
   const vtoday=DB.tasks.filter(t=>ids.includes(t.sid)&&t.kind==='voca'&&t.date===TODAY), vdone=vtoday.filter(t=>t.status==='ok');
   const vres=DB.R.filter(r=>r.voca&&ids.includes(r.sid)&&r.date>=addD(TODAY,-2)).slice(-8).reverse();
   const toGrade=DB.E.filter(e=>exS(e).some(s=>ids.includes(s.id))).map(e=>({e,miss:exS(e).filter(s=>ids.includes(s.id)&&!e.res[s.id]).length})).filter(x=>x.miss).sort((a,b)=>a.e.date<b.e.date?1:-1);
-  return `<div class="ph" style="margin-bottom:10px"><div><h2 class="jua">안녕하세요, ${esc(tch(ME.id).name)}${isOwner()?'님':' 선생님'} 👋</h2><p>${lbl(TODAY)}</p></div></div>${inqBanner()}${pmBanner()}
+  return `<div class="ph" style="margin-bottom:10px"><div><h2 class="jua">안녕하세요, ${esc(tch(ME.id).name)}${isOwner()?'님':' 선생님'} 👋</h2><p>${lbl(TODAY)}</p></div></div>${inqBanner()}${pmBanner()}${hwLateBanner()}
   ${visitCard()}
   ${prepCard()}${renewCard()}
   ${pendingPR().map(r=>`<div class="prbanner" onclick="UI.tv='plan';UI.pmode=null;UI.ws='${r.sid}';UI.pw='${r.week}';UI.lf='all';render();scrollTo(0,0)">📝 <b>${esc((stu(r.sid)||{}).name||'')}</b> 학생이 ${lbl(r.week)} 주 플랜 수정을 요청했어요 <span>확인하기 ›</span></div>`).join('')}
@@ -4583,7 +4597,7 @@ function visitCard(){
 function afterLoad(){
   try{rtGen()}catch(e){console.error(e)}
   const got=processEvents();
-  clearTimeout(window.__bootT);try{navRestoreOnLoad();if(PENDING_GO){const g=PENDING_GO;PENDING_GO=null;fwGo(g)}render()}catch(e){console.error(e);UI={};VS.view='home';render()}setTimeout(()=>{pushResync();if(sunPop())return;pushPrompt()},1200);trackVisit();loadHits().then(()=>{if(UI.tv==='home'&&!busyTyping())render()});
+  clearTimeout(window.__bootT);try{setTimeout(hwLateNag,2500);navRestoreOnLoad();if(PENDING_GO){const g=PENDING_GO;PENDING_GO=null;fwGo(g)}render()}catch(e){console.error(e);UI={};VS.view='home';render()}setTimeout(()=>{pushResync();if(sunPop())return;pushPrompt()},1200);trackVisit();loadHits().then(()=>{if(UI.tv==='home'&&!busyTyping())render()});
   if(got&&ME&&ME.role==='student'){setTimeout(()=>petCelebrate(got.r,'🍤',`단어 시험 ${got.e.score}/${got.e.n} 통과! 간식 맛있다냥 🍤`),300);toast('단어 시험 통과! 플래너가 체크되고 콩떡이에게 간식을 줬어요 🍤')}
 }
 load();

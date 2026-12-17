@@ -1719,7 +1719,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261217133929';
+const APP_VER='20261217175414';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3174,7 +3174,7 @@ function tStuPlan(sid){
   const hist=DB.tasks.filter(t=>t.sid===sid&&(UI.lf==='all'||(UI.lf==='miss'?(t.date<TODAY&&(t.status==='todo'||t.status==='redo')):t.status===UI.lf))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   const subs=DB.tasks.filter(t=>t.sid===sid&&t.status==='sub').sort((a,b)=>a.date<b.date?-1:1);
   return `<button class="backlink" onclick="UI.ws=null;render();scrollTo(0,0)">← 학생 목록으로</button>
-  <div class="ph"><div><h2 class="jua">${esc(s.name)} ${riskBadge(sid)}</h2><p>${esc(s.school)} ${esc(s.grade)} · ${esc(sLabel(s))} · <b style="color:${nc&&diffD(TODAY,nc)<=1?'var(--red)':'inherit'}">${classLabel(nc)}</b> · 콩떡이 ${MOODICON[mood(petDays(sid))]} Lv.${pet(sid).lv}</p>${riskWhy(sid)}</div>
+  <div class="ph"><div><h2 class="jua">${esc(s.name)} ${riskBadge(sid)}${pokeBig(sid)}</h2><p>${esc(s.school)} ${esc(s.grade)} · ${esc(sLabel(s))} · <b style="color:${nc&&diffD(TODAY,nc)<=1?'var(--red)':'inherit'}">${classLabel(nc)}</b> · 콩떡이 ${MOODICON[mood(petDays(sid))]} Lv.${pet(sid).lv}</p>${riskWhy(sid)}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="UI.tv='people';UI.pv='${sid}';render();scrollTo(0,0)">📋 상담 일지</button><button class="btn btn-ghost" onclick="UI.tv='msg';UI.mr='k:${sid}';UI.mdraft='';render();msgScroll()">✉️ 쪽지</button><button class="btn btn-navy" onclick="addPlan('${TODAY>=days[0]&&TODAY<=days[6]?TODAY:days[0]}')">+ 숙제 내주기</button></div></div>
   <!--P:tiles--><div class="tiles">
     <div class="tile" onclick="UI.lf='all';render()"><small>누적 숙제</small><b>${st.total}</b><span class="muted" style="font-size:13px">오늘까지 낸 숙제</span></div>
@@ -3402,6 +3402,15 @@ function pokeHW(id){const t=DB.tasks.find(x=>x.id===id);if(!t)return;const P=t.p
   const tn=(DB.T.find(x=>x.id===ME.id)||{}).name||'선생님';P.push({at:nowStr(),by:ME.id});save();
   notify([t.sid],'👉 '+tn+'쌤이 콕 찔렀어요!','\''+t.title+'\' 숙제 아직 안 냈어요! 얼른 올려줘 🙏',{st:'today'});
   toast('👉 '+(stu(t.sid)||{}).name+' 학생한테 콕! 알림 보냈어요');render()}
+/* 학생 이름 옆 큰 콕 찌르기: 밀린 숙제 전부 한 번에 */
+const pokeList=sid=>DB.tasks.filter(t=>t.sid===sid&&(t.status==='todo'||t.status==='redo')&&t.date<=TODAY).sort((a,b)=>a.date<b.date?-1:1);
+function pokeBig(sid){const L=pokeList(sid);if(!L.length)return '';const last=L.flatMap(t=>t.poke||[]).map(x=>x.at).sort().pop();
+  return `<button onclick="pokeAll('${sid}')" style="vertical-align:middle;margin-left:10px;font-family:inherit;cursor:pointer;border:0;border-radius:99px;background:#E2574C;color:#fff;font-size:17px;font-weight:800;padding:9px 18px;box-shadow:0 3px 10px rgba(226,87,76,.3)">👉 콕 찌르기 <span style="background:#fff;color:#C8372D;border-radius:99px;padding:1px 8px;font-size:13px;margin-left:4px">${L.length}</span></button>${last?`<span class="muted" style="font-size:12px;margin-left:8px;font-family:inherit;font-weight:400">마지막 ${esc(last.slice(5,16))}</span>`:''}`}
+function pokeAll(sid){const L=pokeList(sid);if(!L.length)return;const last=L.flatMap(t=>t.poke||[]).map(x=>x.at).sort().pop();
+  if(last&&Date.now()-new Date(last.replace(' ','T')).getTime()<10*60e3){toast('방금 찔렀어요! 10분 뒤에 다시 찌를 수 있어요');return}
+  const at=nowStr(),tn=(DB.T.find(x=>x.id===ME.id)||{}).name||'선생님';L.forEach(t=>{(t.poke=t.poke||[]).push({at,by:ME.id})});save();
+  notify([sid],'👉 '+tn+'쌤이 콕 찔렀어요!',(L.length>1?'\''+L[0].title+'\' 외 '+(L.length-1)+'개':'\''+L[0].title+'\'')+' 숙제 아직 안 냈어요! 얼른 올려줘 🙏',{st:'today'});
+  toast('👉 '+(stu(sid)||{}).name+' 학생한테 콕! 밀린 숙제 '+L.length+'개 알림 보냈어요');render()}
 /* 학생: 새로 찔린 게 있으면 앱 열 때 알려줘요 (알림 안 켠 학생도 보게) */
 function pokeSeen(sid){let seen='';try{seen=localStorage.getItem('fw-poke-'+sid)||''}catch(e){}
   const L=DB.tasks.filter(t=>t.sid===sid&&(t.status==='todo'||t.status==='redo')&&t.poke&&t.poke.length&&t.poke[t.poke.length-1].at>seen);if(!L.length)return;
@@ -3550,7 +3559,7 @@ function tStuProfile(sid){
   const s=stu(sid), n=cnote(sid), st=stuStats(sid), nc=nextClass(sid);
   const logs=n.logs.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at<b.at?1:-1));
   return `<button class="backlink" onclick="UI.pv=null;render();scrollTo(0,0)">← 학생 목록으로</button>
-  <div class="ph"><div><h2 class="jua">${esc(s.name)} ${riskBadge(sid)}</h2><p>${esc(s.school)} ${esc(s.grade)} · ${esc(sLabel(s))} · <b style="color:${nc&&diffD(TODAY,nc)<=1?'var(--red)':'inherit'}">${classLabel(nc)}</b> · 코드 <span style="font-family:monospace">${esc(s.code)}</span></p></div>
+  <div class="ph"><div><h2 class="jua">${esc(s.name)} ${riskBadge(sid)}${pokeBig(sid)}</h2><p>${esc(s.school)} ${esc(s.grade)} · ${esc(sLabel(s))} · <b style="color:${nc&&diffD(TODAY,nc)<=1?'var(--red)':'inherit'}">${classLabel(nc)}</b> · 코드 <span style="font-family:monospace">${esc(s.code)}</span></p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-navy" onclick="UI.rm=TODAY.slice(0,7);monthReport('${sid}')">📄 월간 리포트</button><button class="btn btn-ghost" onclick="crSet('${sid}')">🔁 누적 복습 ${((stu(sid)||{}).cr||{}).on?'ON':'설정'}</button><button class="btn btn-ghost" onclick="editStu('${sid}')">기본 정보 수정</button></div></div>
   ${spJump(sid,logs.length)}
   <div id="sp-info" class="spsec"><div class="grid2">

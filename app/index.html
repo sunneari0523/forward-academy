@@ -1249,12 +1249,12 @@ function vrLine(r){return `${r.m==='paper'?'✍️ 종이':'🔘 4지선다'} ${
 function vReport(sc,n,title,pct,mode){
   if(ME.role!=='student')return;
   const paper=mode==='paper',pass=vOK(sc,n);
-  DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+title,value:sc+'/'+n,date:TODAY,voca:1},paper?{paper:1}:{},vrCur()));
+  DB.R.push(Object.assign({id:uid(),sid:ME.id,title:'단어 · '+title,value:sc+'/'+n,date:TODAY,voca:1},paper?{paper:1}:pass?{warm:1}:{},vrCur()));
   const t=vTask(ME.id);
   if(t){
     (t.vr=t.vr||[]).push(Object.assign({at:nowStr(),m:paper?'paper':'mc',sc,n,title,pass},paper&&VS.q&&VS.q.ids?{ids:VS.q.ids.slice()}:{},vrCur()));
     if(paper)t.note=pass?`종이 시험 ${sc}/${n} · ${title} · 시험지 사진을 올리면 제출돼요`:`종이 시험 ${sc}/${n} · 4개 이상 틀려서 다시 도전해요 (${title})`;
-    else if(pass){t.note=`4지선다 ${sc}/${n} 통과 · ${title} · 결과 화면을 찍어 올리면 제출돼요`}
+    else if(pass){t.note=`4지선다 ${sc}/${n} 통과 · ${title} · 이제 종이 시험을 보고 시험지 사진을 올려야 제출돼요 ✍️`}
     else t.note=`4지선다 ${sc}/${n} · 4개 이상 틀려서 다시 도전해요 (${title})`;
   }
   VS.q.tid=t?t.id:null;VS.q.mode=paper?'paper':'mc';
@@ -1280,7 +1280,7 @@ function vQRes(){
   else head=`<h2 class="jua vh">${vOK(sc,n)?'통과! 🎉':'조금만 더! 💪'}</h2><div class="vres"><div><b style="color:${vOK(sc,n)?'var(--sage-d)':'var(--red)'}">${pct}점</b><small>${sc} / ${n}</small></div></div>
     ${q.kind==='test'&&ME.role==='student'?(q.mode==='paper'
       ?(q.tid&&!vOK(sc,n)?`<p style="text-align:center;color:var(--red);font-weight:700;margin:8px 0">4개 이상 틀려서 제출할 수 없어요. 결과는 저장했어요. 다시 도전해요! 💪</p>`:q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">점수를 단어 숙제에 저장했어요. 시험 본 종이를 찍어서 올리면 제출돼요 📸</p><button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="vPaperPhoto('${q.tid}')">📸 시험지 사진 찍어 올리기</button>`:'<p class="muted" style="text-align:center;margin:8px 0">지금 남은 단어 숙제가 없어서 점수만 기록했어요.</p>')
-      :(q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">${vOK(sc,n)?'통과! 이 결과 화면을 캡처하거나 찍어서 올리면 제출돼요 📸 · 콩떡이가 간식을 받았어요 🍤':'결과를 단어 숙제에 저장했어요. 4개 이상 틀려서 제출할 수 없어요. 3개 이하로 틀릴 때까지 다시 도전!'}</p>${vOK(sc,n)?`<button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="vPaperPhoto('${q.tid}')">📸 결과 사진 올리기</button>`:''}`:(vOK(sc,n)?'<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">콩떡이가 간식을 받았어요 🍤</p>':''))):''}
+      :(q.tid?`<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">${vOK(sc,n)?'4지선다 통과! 이제 같은 범위로 종이 시험을 봐요. 종이 시험까지 봐야 숙제가 제출돼요 ✍️':'결과를 단어 숙제에 저장했어요. 4개 이상 틀려서 다음 단계로 못 가요. 3개 이하로 틀릴 때까지 다시 도전!'}</p>${vOK(sc,n)?`<button class="btn btn-navy" style="width:100%;padding:15px;margin-bottom:8px" onclick="VS.tm='paper';vStartTest()">✍️ 종이 시험 보러 가기 →</button>`:''}`:(vOK(sc,n)?'<p style="text-align:center;color:var(--sage-d);font-weight:700;margin:8px 0">콩떡이가 간식을 받았어요 🍤</p>':''))):''}
     ${q.wrong.length?`<p class="muted" style="text-align:center;margin:6px 0 12px">틀린 단어 ${q.wrong.length}개는 나만의 단어장에 저장했어요.</p>`:''}
     ${q.kind==='unk'&&q.right.length?`<button class="btn btn-soft" style="width:100%;margin-bottom:8px" onclick="wbDel(VS.q.right);VS.unk=(VS.unk||[]).filter(i=>!VS.q.right.includes(i));toast('맞힌 ${q.right.length}단어를 단어장에서 뺐어요');this.disabled=true">✓ 맞힌 단어 ${q.right.length}개 단어장에서 빼기</button>`:''}
     ${q.wrong.length?`<button class="btn btn-navy" style="width:100%" onclick="vStartQuiz(VS.q.wrong.slice(),'${q.kind==='test'||q.kind==='cls'?'unk':q.kind}','틀린 단어 다시 풀기')">틀린 단어만 다시 풀기</button>`:''}`;
@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221213154';
+const APP_VER='20261221224007';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2025,7 +2025,8 @@ function taskCard(t){
   if(t.kind==='voca'&&t.lm==='study'&&!t.cr) acts+=t.status==='ok'?`<button class="btn btn-ghost btn-sm" onclick="openVocaFor('${t.id}')">✏️ 단어 시험 보기</button>`:`<button class="btn btn-navy" onclick="stStart('${t.id}')">📖 단어 학습 시작 (${t.lmin||20}분)</button>`;
   else if(t.kind==='voca'&&t.cr) acts+=`<button class="btn ${t.status==='ok'?'btn-ghost btn-sm':'btn-navy'}" onclick="crStart('${t.id}')">${t.status==='ok'?'🔁 한 번 더 풀기':'🔁 누적 복습 시작'}</button>`;
   else if(t.kind==='voca'&&(t.status==='sub'||t.status==='ok')) acts+=`<button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 사진 더 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVocaFor('${t.id}')">✏️ 단어 시험 또 보기</button>`;
-  else if(t.kind==='voca'&&lastV&&lastV.pass) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 결과 사진 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVoca()">다시 시험</button>`;
+  else if(t.kind==='voca'&&lastV&&lastV.pass&&lastV.m==='paper') acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 시험지 사진 올리기</button><button class="btn btn-ghost btn-sm" onclick="openVoca()">다시 시험</button>`;
+  else if(t.kind==='voca'&&lastV&&lastV.pass) acts+=`<button class="btn btn-navy" onclick="openVocaFor('${t.id}');VS.tm='paper';render()">✍️ 종이 시험 보러 가기</button>`;
   else if(t.kind==='voca') acts+=`<button class="btn btn-navy" onclick="openVocaFor('${t.id}')">✏️ 단어 시험 보러 가기</button>`;
   else if(t.kind==='hw'&&(t.status==='todo'||t.status==='redo')) acts+=`<button class="btn btn-navy" onclick="submitHW('${t.id}')">📸 사진 찍어 제출</button>`;
   else if(t.kind==='hw'&&(t.status==='sub'||t.status==='ok')) acts+=`<button class="btn btn-soft" onclick="submitHW('${t.id}')">📸 사진 더 올리기</button>`;
@@ -2039,7 +2040,7 @@ function taskCard(t){
   <div class="acts">${acts}</div></div>`;
 }
 function submitHW(id){
-  {const t0=DB.tasks.find(x=>x.id===id);if(t0&&t0.kind==='voca'&&ME.role==='student'&&t0.status!=='sub'&&t0.status!=='ok'&&!(t0.vr||[]).some(v=>v.n&&vOK(v.sc,v.n))){toast('먼저 단어 시험을 보고 틀린 게 3개 이하여야 사진을 올릴 수 있어요 ✏️');return}}
+  {const t0=DB.tasks.find(x=>x.id===id);if(t0&&t0.kind==='voca'&&ME.role==='student'&&t0.status!=='sub'&&t0.status!=='ok'&&!(t0.vr||[]).some(v=>v.m==='paper'&&v.n&&vOK(v.sc,v.n))){toast('먼저 종이 시험을 보고 틀린 게 3개 이하여야 사진을 올릴 수 있어요 ✍️');return}}
   pickFiles(imgs=>{
     if(!imgs.length)return;
     UI.up={id,imgs};

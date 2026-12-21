@@ -1744,7 +1744,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221173823';
+const APP_VER='20261221181438';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2306,7 +2306,7 @@ function ttView(){
   }
   list.forEach(c=>{const di=TDAYS.indexOf(c.day),ri=ROOMS.findIndex(r=>r[0]===c.room);if(di<0||ri<0)return;const a=Math.max(rowOf(toMin(c.start)),3),b=Math.min(rowOf(toMin(c.end)),nSlots+3);if(b<=a)return;
     const t=tch(c.tid)||{name:'-'},col=tcolor(c.tid),n=(c.sids||[]).length;
-    const tag=c._off==='cancel'?'휴강':c._off==='move'?'이 주 변경됨':c.kind==='extra'?'보충':c.kind==='move'?'변경':'';
+    const tag=c._off==='cancel'?'휴강':c._off==='move'?'이 주 변경됨':c.kind==='extra'?'보충':c.kind==='move'?'변경':typTag(c);
     cells+=`<div class="tt-blk ${c._off?'off':''} ${c.kind?'one':''}" style="grid-row:${a}/${b};grid-column:${2+di*3+ri};--c:${col}" onclick="editSess('${c.id}')" onmouseenter="ttTip(event,'${c.id}','${ws}')" onmouseleave="ttTipHide()">${tag?`<i class="tag">${tag}</i>`:''}<b>${esc(c.name)}</b><span>${esc(t.name)}</span><span>${c.start}~${c.end}</span><span>👥 ${n}</span></div>`});
   return `<div class="card tt-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 class="sec" style="margin:0">🗓️ ${UI.ttf==='all'?'전체 시간표':esc((tch(UI.ttf)||{}).name||'')+' 선생님 시간표'}</h3>
     <div class="wk-nav"><button onclick="UI.ttw=addD(UI.ttw,-7);render()">‹</button><span>${isThis?'이번 주 · ':addD(ws,7)===wkStart(TODAY)?'지난주 · ':ws===addD(wkStart(TODAY),7)?'다음 주 · ':''}${lbl(wd[0])} ~ ${lbl(wd[6])}</span><button onclick="UI.ttw=addD(UI.ttw,7);render()">›</button></div>${isThis?'':`<button class="btn btn-ghost btn-sm" onclick="UI.ttw=wkStart(TODAY);render()">이번 주로</button>`}
@@ -2319,7 +2319,7 @@ function ttView(){
 function ttTip(ev,id,ws){
   const c=weekSess(ws).find(x=>x.id===id);if(!c)return;const t=tch(c.tid)||{name:'-'},room=ROOMS.find(r=>r[0]===c.room)||['','-'];
   const st=(c.sids||[]).map(i=>stu(i)).filter(Boolean);
-  const tag=c._off==='cancel'?'🚫 이 주 휴강':c._off==='move'?'🔁 이 주는 다른 시간으로 옮겨짐':c.kind==='extra'?'➕ 이 주만 보충':c.kind==='move'?'🔁 이 주만 변경된 시간':'';
+  const tag=c._off==='cancel'?'🚫 이 주 휴강':c._off==='move'?'🔁 이 주는 다른 시간으로 옮겨짐':c.kind==='extra'?'➕ 이 주만 보충':c.kind==='move'?'🔁 이 주만 변경된 시간':typTag(c,1);
   let el=document.getElementById('tttip');if(!el){el=document.createElement('div');el.id='tttip';document.body.appendChild(el)}
   el.style.setProperty('--c',tcolor(c.tid));
   el.innerHTML=`${tag?`<div class="tg">${tag}</div>`:''}<b>${esc(c.name)}</b><div>🕒 ${WD[c.day]} ${c.start}~${c.end}</div><div>🧑‍🏫 ${esc(t.name)} · 🚪 ${room[1]}</div><div>👥 ${st.length}명${st.length?': '+st.map(x=>esc(x.name)+(x.school?` <span>${esc(x.school)} ${esc(x.grade||'')}</span>`:'')).join(', '):''}</div>${c.memo?`<div>💬 ${esc(c.memo)}</div>`:''}<small>눌러서 수정</small>`;
@@ -2334,12 +2334,61 @@ function ttMobile(ws,list){
   const wd=wkDays(ws);if(UI.ttd===undefined||UI.ttd===null)UI.ttd=ws===wkStart(TODAY)?new Date().getDay():1;
   const d=UI.ttd, ds=wd[TDAYS.indexOf(d)], items=list.filter(c=>c.day===d).sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:ROOMS.findIndex(r=>r[0]===a.room)-ROOMS.findIndex(r=>r[0]===b.room));
   return `<div class="tt-mob"><div class="tmdays">${TDAYS.map((x,i)=>{const dd=wd[i],n=list.filter(c=>c.day===x&&!c._off).length;return `<button class="${x===d?'on':''} ${dd===TODAY?'td':''}" onclick="UI.ttd=${x};render()"><b>${WD[x]}</b><small>${pd(dd).getDate()}</small>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div>
-  ${items.map(c=>{const t=tch(c.tid)||{name:'-'},room=ROOMS.find(r=>r[0]===c.room)||['','-','#999'],tag=c._off==='cancel'?'휴강':c._off==='move'?'옮겨짐':c.kind==='extra'?'보충':c.kind==='move'?'변경':'';
+  ${items.map(c=>{const t=tch(c.tid)||{name:'-'},room=ROOMS.find(r=>r[0]===c.room)||['','-','#999'],tag=c._off==='cancel'?'휴강':c._off==='move'?'옮겨짐':c.kind==='extra'?'보충':c.kind==='move'?'변경':typTag(c);
     const st=(c.sids||[]).map(i=>stu(i)).filter(Boolean);
     return `<button class="tmcard ${c._off?'off':''} ${c.kind?'one':''}" style="--c:${tcolor(c.tid)}" onclick="editSess('${c.id}')"><div class="tm-t"><b>${c.start}</b><small>${c.end}</small></div><div class="tm-b"><div><b>${esc(c.name)}</b>${tag?` <i class="tag2">${tag}</i>`:''}</div><div class="muted" style="font-size:12.5px"><span class="rm" style="color:${room[2]}">${room[1]}</span> · ${esc(t.name)} · 👥 ${st.length}명</div>${st.length?`<div class="tm-s">${st.map(x=>esc(x.name)).join(', ')}</div>`:''}</div></button>`}).join('')||`<div class="empty" style="padding:18px">${lbl(ds)} 수업이 없어요</div>`}
   <button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="editSess(null,${d},'${fromMin(openFrom(d)+(d===0||d===6?0:120))}','green')">+ ${WD[d]}요일 반 개설 · 보충</button></div>`;
 }
 const timesList=()=>{const t=[];for(let m=11*60;m<=TT_END*60;m+=SLOT)t.push(fromMin(m));return t};
+/* ----- 학생별 수업 요일·시간 (학생 관리에서 바로 수정 → 시간표 자동 반영) ----- */
+const TYP={cls:['📚','수업'],test:['📝','테스트'],mock:['📄','모의고사']};
+function typTag(c,long){const y=c&&c.typ&&TYP[c.typ];return y?(long?y[0]+' ':'')+y[1]:''}
+function schSum(s){const L=sessOf(s.id).sort((a,b)=>TDAYS.indexOf(a.day)-TDAYS.indexOf(b.day)||(a.start<b.start?-1:1));return L.length?L.map(c=>`${WD[c.day]} ${c.start}${c.typ?' '+TYP[c.typ][1]:''}`).join(' · '):sDaysL(s)}
+function scRowOf(c){return {cid:c.id,day:c.day,start:c.start,end:c.end,typ:c.typ||'cls',tid:c.tid,room:c.room}}
+function stuSched(sid){const s=stu(sid);if(!s)return;
+  UI.sc={sid,tid:sTid(s),rows:sessOf(sid).sort((a,b)=>TDAYS.indexOf(a.day)-TDAYS.indexOf(b.day)||(a.start<b.start?-1:1)).map(scRowOf)};
+  if(!UI.sc.rows.length&&Array.isArray(s.days))s.days.forEach(d=>UI.sc.rows.push({day:d,start:d===0||d===6?'11:00':'16:00',end:d===0||d===6?'12:30':'17:30',typ:'cls',tid:UI.sc.tid,room:'green'}));
+  scDraw()}
+function scDraw(){const sc=UI.sc,s=stu(sc.sid),times=timesList();
+  const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${l}</option>`).join('');
+  const row=(r,i)=>{const c=r.cid&&DB.C.find(x=>x.id===r.cid),others=c?(c.sids||[]).filter(x=>x!==sc.sid).length:0;
+    return `<div class="card" style="padding:10px 12px;margin-bottom:8px;border-left:4px solid ${tcolor(r.tid)}">
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><div class="chips-sel" style="flex:1">${Object.entries(TYP).map(([k,[ic,l]])=>`<button style="padding:5px 10px;font-size:13px" class="${r.typ===k?'on':''}" onclick="scSet(${i},'typ','${k}')">${ic} ${l}</button>`).join('')}</div><button class="btn btn-ghost btn-sm" style="color:#C8372D" onclick="UI.sc.rows.splice(${i},1);scDraw()">삭제</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+      <select class="inp" onchange="scSet(${i},'day',+this.value)">${opt(TDAYS.map(d=>[d,WD[d]+'요일']),r.day)}</select>
+      <select class="inp" onchange="scSet(${i},'start',this.value)">${opt(times.map(t=>[t,t+' 시작']),r.start)}</select>
+      <select class="inp" onchange="scSet(${i},'end',this.value)">${opt(times.map(t=>[t,t+' 끝']),r.end)}</select>
+      <select class="inp" style="grid-column:span 2" onchange="scSet(${i},'tid',this.value)">${opt(DB.T.map(t=>[t.id,'담당 '+t.name+(t.role==='owner'?' (원장)':'')]),r.tid)}</select>
+      <select class="inp" onchange="scSet(${i},'room',this.value)">${opt(ROOMS.map(([k,n])=>[k,n+' 강의실']),r.room)}</select></div>
+    ${c&&others?`<div class="muted" style="font-size:12px;margin-top:6px">👥 「${esc(c.name)}」 반 · 같이 듣는 학생 ${others}명 — 바꾸면 이 학생만 따로 옮겨요</div>`:''}</div>`};
+  modal(`<h3 class="jua">🗓 ${esc(s.name)} 수업 요일</h3><p class="muted" style="font-size:13px;margin-top:2px">여기서 바꾸면 <b>시간표에도 바로 반영</b>돼요. 수업 · 테스트 · 모의고사를 따로 넣을 수 있어요.</p>
+  <label class="lb">담당 선생님 (학생)</label><select class="inp" onchange="UI.sc.tid=this.value">${tchOpts(sc.tid)}</select>
+  <label class="lb">매주 일정 <span class="muted">${sc.rows.length}개</span></label>
+  ${sc.rows.map(row).join('')||'<div class="empty" style="padding:14px">아직 일정이 없어요. 아래에서 추가해 주세요.</div>'}
+  <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.entries(TYP).map(([k,[ic,l]])=>`<button class="btn btn-soft btn-sm" onclick="scAdd('${k}')">+ ${ic} ${l}</button>`).join('')}</div>
+  <div class="btns"><button class="btn btn-ghost" onclick="tryCloseModal()">취소</button><button class="btn btn-navy" onclick="scSave()">저장</button></div>`);UI.mdirty=!!UI.sc.dirty}
+function scSet(i,k,v){const r=UI.sc.rows[i],dur=Math.max(toMin(r.end)-toMin(r.start),30);r[k]=v;UI.sc.dirty=1;
+  if(k==='start')r.end=fromMin(Math.min(toMin(v)+dur,TT_END*60));
+  if(k==='typ'&&v!=='cls'&&r.room!=='test'&&!r.cid)r.room='test';scDraw()}
+function scAdd(typ){const sc=UI.sc,used=sc.rows.map(r=>r.day),last=sc.rows[sc.rows.length-1];
+  const day=typ==='cls'?([1,2,3,4,5,6,0].find(d=>!used.includes(d))??1):(last?last.day:1),st=last&&typ!=='cls'?last.end:(day===0||day===6?'11:00':'16:00');
+  sc.rows.push({day,start:st,end:fromMin(Math.min(toMin(st)+(typ==='test'?60:90),TT_END*60)),typ,tid:typ==='cls'?sc.tid:(last?last.tid:sc.tid),room:typ==='cls'?'green':'test'});sc.dirty=1;scDraw()}
+function scSave(){const sc=UI.sc,s=stu(sc.sid),sid=sc.sid,rn=k=>(ROOMS.find(r=>r[0]===k)||['',''])[1];
+  for(const r of sc.rows){if(toMin(r.end)<=toMin(r.start)){toast(`${WD[r.day]}요일: 끝나는 시간이 시작보다 늦어야 해요`);return}
+    if(toMin(r.start)<openFrom(r.day)){toast(`${WD[r.day]}요일: ${(r.day===0||r.day===6)?'주말은 11시부터예요':'평일은 14시부터예요'}`);return}}
+  const same=(c,r)=>c.day===r.day&&c.start===r.start&&c.end===r.end&&c.room===r.room&&c.tid===r.tid&&(c.typ||'cls')===r.typ;
+  const keep=new Set(sc.rows.filter(r=>{const c=r.cid&&DB.C.find(x=>x.id===r.cid);return c&&same(c,r)}).map(r=>r.cid));
+  const leave=sessOf(sid).filter(c=>!keep.has(c.id)),gone=new Set(leave.filter(c=>(c.sids||[]).every(x=>x===sid)).map(c=>c.id));
+  const todo=sc.rows.filter(r=>!keep.has(r.cid)),plan=[];
+  for(const r of todo){const join=sessions().find(c=>!gone.has(c.id)&&same(c,r));if(join){plan.push([r,join]);continue}
+    const clash=sessions().concat(plan.filter(p=>!p[1]).map(p=>p[0])).find(c=>!gone.has(c.id)&&c!==r&&c.day===r.day&&c.room===r.room&&toMin(c.start)<toMin(r.end)&&toMin(r.start)<toMin(c.end));
+    if(clash){toast(`${WD[r.day]} ${r.start} ${rn(r.room)} 강의실엔 이미 「${clash.name||'일정'}」이 있어요 (${clash.start}~${clash.end}) · 강의실이나 시간을 바꿔주세요`);return}
+    plan.push([r,null])}
+  leave.forEach(c=>{if(gone.has(c.id)){DB.C=DB.C.filter(x=>x.id!==c.id&&x.of!==c.id)}else c.sids=(c.sids||[]).filter(x=>x!==sid)});
+  plan.forEach(([r,join])=>{if(join){join.sids=[...new Set((join.sids||[]).concat(sid))];return}
+    const o={id:'c'+uid(),name:s.name,tid:r.tid,day:r.day,start:r.start,end:r.end,room:r.room,sids:[sid]};if(r.typ!=='cls')o.typ=r.typ;DB.C.push(o)});
+  s.tid=sc.tid;delete s.cid;s.days=[...new Set(sc.rows.map(r=>r.day))];
+  UI.sc=null;save();closeModal();render();toast('저장했어요 · 시간표에도 반영됐어요 🗓')}
 function editSess(id,day,start,room){
   const ws=UI.ttw||wkStart(TODAY), wd=wkDays(ws);
   const c=id?DB.C.find(x=>x.id===id):{name:'',tid:ME.id,day,start,end:fromMin(Math.min(toMin(start)+90,TT_END*60)),room,sids:[]};
@@ -2351,6 +2400,7 @@ function editSess(id,day,start,room){
     :c.week?`<div class="onebox">${c.kind==='extra'?'➕ 보충':'🔁 수업 변경'} · <b>${lbl(c.week)} 주에만</b> 있는 수업이에요</div>`:'';
   modal(`<h3 class="jua">${id?(c.week?(c.kind==='extra'?'보충 수정':'이 주 변경 수정'):'반 수정'):'반 개설 · 보충'}</h3>${kindSel}
   ${isReg?`<div class="onebox">이 주(${lbl(wd[0])} ~ ${lbl(wd[6])})만 바꾸기 ${over?`<span class="chip c-redo" style="margin-left:6px">${over.kind==='cancel'?'휴강 처리됨':'시간 변경됨'}</span>`:''}<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${over?`<button class="btn btn-ghost btn-sm" onclick="DB.C=DB.C.filter(x=>x.id!=='${over.id}');save();closeModal();render();toast('원래 시간표로 되돌렸어요')">↩ 원래대로 되돌리기</button>`:`<button class="btn btn-soft btn-sm" onclick="moveSess('${id}')">🔁 이 주만 시간·강의실 변경</button><button class="btn btn-warn btn-sm" onclick="cancelSess('${id}')">🚫 이 주만 휴강</button>`}</div></div><p class="muted" style="font-size:12.5px;margin-top:10px">아래를 바꾸면 <b>매주 정규 시간표</b>가 바뀌어요.</p>`:''}
+  <label class="lb">종류</label><div class="chips-sel" id="ss-y">${Object.entries(TYP).map(([k,[i,l]])=>`<button class="${(c.typ||'cls')===k?'on':''}" data-y="${k}" onclick="[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${i} ${l}</button>`).join('')}</div>
   <label class="lb">반 이름</label><input class="inp" id="ss-n" value="${esc(c.name)}" placeholder="예) 사대부고3 / FORM 1">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="lb">담당 선생님</label><select class="inp" id="ss-t">${DB.T.map(t=>`<option value="${t.id}" ${t.id===c.tid?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
   <div><label class="lb">강의실</label><select class="inp" id="ss-r">${ROOMS.map(([k,n])=>`<option value="${k}" ${k===c.room?'selected':''}>${n}</option>`).join('')}</select></div></div>
@@ -2366,7 +2416,7 @@ function editSess(id,day,start,room){
 }
 function moveSess(id){
   const o=DB.C.find(x=>x.id===id),ws=UI.ttw||wkStart(TODAY);
-  const n={id:'c'+uid(),kind:'move',of:id,week:ws,name:o.name,tid:o.tid,day:o.day,start:o.start,end:o.end,room:o.room,sids:(o.sids||[]).slice()};
+  const n={id:'c'+uid(),kind:'move',of:id,week:ws,name:o.name,tid:o.tid,day:o.day,start:o.start,end:o.end,room:o.room,sids:(o.sids||[]).slice()};if(o.typ)n.typ=o.typ;
   DB.C.push(n);save();closeModal();render();editSess(n.id);toast('이 주에만 바뀔 요일·시간·강의실을 고르고 저장하세요');
 }
 function cancelSess(id){const ws=UI.ttw||wkStart(TODAY);DB.C.push({id:'c'+uid(),kind:'cancel',of:id,week:ws});save();closeModal();render();toast(`${lbl(ws)} 주만 휴강으로 바꿨어요`)}
@@ -2385,6 +2435,7 @@ function saveSess(id){
   const clash=pool.find(x=>x.id!==id&&x.id!==(cur&&cur.of)&&x.day===day&&x.room===room&&toMin(x.start)<toMin(end)&&toMin(start)<toMin(x.end));
   if(clash){toast(`${ROOMS.find(r=>r[0]===room)[1]} 강의실에 이미 「${clash.name}」 수업이 있어요 (${clash.start}~${clash.end})`);return}
   const o={name,tid:$('#ss-t').value,day,start,end,room,sids:UI.ss.sids.slice()};
+  const yb=document.querySelector('#ss-y button.on'),yv=yb?yb.dataset.y:'cls';if(yv==='cls'){if(cur)delete cur.typ}else o.typ=yv;
   const m=$('#ss-m');if(m)o.memo=m.value.trim();
   if(id)Object.assign(cur,o);else if(UI.ss.kind==='extra')DB.C.push(Object.assign({id:'c'+uid(),kind:'extra',week:ws},o));else DB.C.push(Object.assign({id:'c'+uid()},o));
   save();closeModal();render();toast(id?'저장했어요':UI.ss.kind==='extra'?`${lbl(ws)} 주에 「${name}」 보충을 넣었어요`:`「${name}」 반을 개설했어요`);
@@ -3595,7 +3646,7 @@ function tPeople(){
   UI.pg2=UI.pg2||'all';UI.pq=UI.pq||'';
   const ss=all.filter(s=>(UI.pf==='all'||(UI.pf==='risk'?risk(s.id).lv:sTid(s)===UI.pf))&&stuMatch(s,UI.pq)).sort(stuSort);
   const rate=sid=>{const ts=DB.tasks.filter(t=>t.sid===sid&&t.date<=TODAY&&t.date>=addD(TODAY,-13));return ts.length?Math.round(ts.filter(t=>t.status==='ok'||t.status==='sub').length/ts.length*100):null};
-  const pRow=s=>{const r=rate(s.id),d=petDays(s.id),n=cnote(s.id);return `<tr><td><button class="linkb" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">${esc(s.name)}</button>${n.logs.length?`<div class="muted" style="font-size:11.5px">상담 ${n.logs.length}회</div>`:''}</td><td>${riskBadge(s.id)||'<span class="muted">-</span>'}${riskWhy(s.id)}</td><td>${esc(s.school)} ${esc(s.grade)}</td><td style="font-size:13px">${esc(sLabel(s))}</td><td style="font-family:monospace">${esc(s.code)}</td><td>${r===null?'-':`<div style="display:flex;align-items:center;gap:8px"><div class="prog" style="width:70px;flex:none"><i style="width:${r}%;background:${r>=80?'var(--sage)':r>=50?'var(--butter)':'var(--peach)'}"></i></div>${r}%</div>`}</td><td>${MOODICON[mood(d)]} Lv.${pet(s.id).lv}</td><td style="font-size:13px">${esc(s.phone||'-')}<br><span class="muted">${esc(s.parent||'-')}</span></td><td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">📋 학생 페이지</button> <button class="btn btn-ghost btn-sm" onclick="editStu('${s.id}')">수정</button></td></tr>`};
+  const pRow=s=>{const r=rate(s.id),d=petDays(s.id),n=cnote(s.id);return `<tr><td><button class="linkb" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">${esc(s.name)}</button>${n.logs.length?`<div class="muted" style="font-size:11.5px">상담 ${n.logs.length}회</div>`:''}</td><td>${riskBadge(s.id)||'<span class="muted">-</span>'}${riskWhy(s.id)}</td><td>${esc(s.school)} ${esc(s.grade)}</td><td style="font-size:13px">${esc(sLabel(s))}</td><td style="font-family:monospace">${esc(s.code)}</td><td>${r===null?'-':`<div style="display:flex;align-items:center;gap:8px"><div class="prog" style="width:70px;flex:none"><i style="width:${r}%;background:${r>=80?'var(--sage)':r>=50?'var(--butter)':'var(--peach)'}"></i></div>${r}%</div>`}</td><td>${MOODICON[mood(d)]} Lv.${pet(s.id).lv}</td><td style="font-size:13px">${esc(s.phone||'-')}<br><span class="muted">${esc(s.parent||'-')}</span></td><td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">📋 학생 페이지</button> <button class="btn btn-ghost btn-sm" onclick="stuSched('${s.id}')">🗓 수업 요일</button> <button class="btn btn-ghost btn-sm" onclick="editStu('${s.id}')">수정</button></td></tr>`};
   return `<div class="ph"><div><h2 class="jua">학생 관리</h2><p>학생 ${nReal(all)}명 · 가나다순 · 이름을 누르면 숙제 · 수업 일지 · 단어 리포트를 바로 봐요 (학생 정보는 이름 옆 버튼)</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${isOwner()?`<button class="btn btn-ghost" onclick="gradPick()">🎓 졸업 처리</button>`:''}<button class="btn btn-ghost" onclick="bulkAdd()">📋 여러 명 한 번에 등록</button><button class="btn btn-navy" onclick="editStu()">+ 학생 등록</button></div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${pendingHW().length?`<button class="btn btn-soft" onclick="UI.tv='plan';UI.pmode='review';render();scrollTo(0,0)">📸 확인할 숙제 ${pendingHW().length}개 한꺼번에 보기</button>`:''}<button class="btn btn-navy" onclick="UI.tv='plan';UI.pmode='class';UI.ps=[];render();scrollTo(0,0)">👥 여러 명에게 같은 숙제</button><button class="btn btn-soft" onclick="kCompose()">📢 단체 쪽지</button><button class="btn btn-soft" onclick="bulkRep()">📋 학부모 리포트 한꺼번에</button><button class="btn btn-soft" onclick="mrBulk()">🖼 월말 리포트 (이미지)</button><button class="btn btn-ghost" onclick="UI.tv='att';UI.am='study';render();scrollTo(0,0)">⏱️ 공부 시간${(()=>{const n=liveS().filter(x=>sdLive(x.id)).length;return n?` <span class="chip c-ok" style="margin-left:4px">지금 ${n}명</span>`:''})()}</button></div>
@@ -3635,7 +3686,7 @@ function tStuProfile(sid){
       <div class="kv"><span>등록일</span><b>${esc(s.reg||'-')}</b></div>
       <div class="kv"><span>학생코드</span><b style="font-family:monospace">${esc(s.code||'-')}</b></div>
       <div class="kv"><span>담당 선생님</span><b>${esc((tch(sTid(s))||{name:'-'}).name)}</b></div>
-      <div class="kv"><span>수업</span><b>${sessOf(sid).sort((a,b)=>TDAYS.indexOf(a.day)-TDAYS.indexOf(b.day)||(a.start<b.start?-1:1)).map(c=>`${WD[c.day]} ${c.start}~${c.end} · ${esc(c.name)} <span class="muted" style="font-weight:400">(${ROOMS.find(r=>r[0]===c.room)[1]} · ${esc((tch(c.tid)||{}).name||'')})</span>`).join('<br>')||esc(sDaysL(s))+(s.time?' · '+esc(s.time):'')}</b></div>
+      <div class="kv"><span>수업 <button class="btn btn-soft btn-sm" style="padding:2px 8px;margin-top:4px;display:block" onclick="stuSched('${sid}')">🗓 수정</button></span><b>${sessOf(sid).sort((a,b)=>TDAYS.indexOf(a.day)-TDAYS.indexOf(b.day)||(a.start<b.start?-1:1)).map(c=>`${WD[c.day]} ${c.start}~${c.end} · ${typTag(c)?TYP[c.typ][0]+' ':''}${esc(c.name)} <span class="muted" style="font-weight:400">(${ROOMS.find(r=>r[0]===c.room)[1]} · ${esc((tch(c.tid)||{}).name||'')})</span>`).join('<br>')||esc(sDaysL(s))+(s.time?' · '+esc(s.time):'')}</b></div>
       <div class="kv"><span>⏱️ 공부 시간</span><b style="cursor:pointer" onclick="UI.tv='att';UI.am='sdstu';UI.sds='${s.id}';render();scrollTo(0,0)">${sdLive(s.id)?'<span class="chip c-ok">지금 공부 중</span> ':''}오늘 ${fmtMin(sdDay(s.id,TODAY))}${sdStreak(s.id)>=2?' · 🔥'+sdStreak(s.id)+'일 연속':''} · 이번 주 ${fmtMin(sdWeek(s.id,wkStart(TODAY)))} ›</b></div>
       <div class="kv"><span>콩떡이</span><b>${MOODICON[mood(petDays(sid))]} Lv.${pet(sid).lv}</b></div>
       <div class="kv"><span>학생 연락처</span><b>${esc(s.phone||'-')}</b></div>
@@ -4554,7 +4605,7 @@ function editStu(id,pre){
   <label class="lb">이름</label><input class="inp" id="es-n" value="${esc(s.name)}">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="lb">학교</label><input class="inp" id="es-s" value="${esc(s.school)}" placeholder="경북예고"></div><div><label class="lb">학년</label><input class="inp" id="es-g" value="${esc(s.grade)}" placeholder="고1"></div></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="lb">담당 선생님</label><select class="inp" id="es-t">${tchOpts(sTid(s)||ME.id)}</select></div><div><label class="lb">등록일</label><input class="inp" type="date" id="es-r" value="${esc(s.reg||'')}"></div></div>
-  <label class="lb">수업 요일</label>${dayPick('es-days',sDays(s))}
+  ${id?`<label class="lb">수업 요일 · 시간</label><div class="onebox" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">${esc(schSum(s))}</span><button class="btn btn-soft btn-sm" onclick="stuSched('${id}')">🗓 수업 요일 수정</button></div>`:`<label class="lb">수업 요일</label>${dayPick('es-days',sDays(s))}`}
   <label class="lb">수업 시간 (선택)</label><input class="inp" id="es-tm" value="${esc(s.time||'')}" placeholder="예) 월 7시 / 수 8시">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="lb">학생 휴대폰</label><input class="inp" id="es-ph" value="${esc(s.phone||'')}" placeholder="010-" oninput="if(!this.dataset.lock){const l=last4(this.value);$('#es-code').value=l?codeYear()+l:''}"></div><div><label class="lb">학부모 휴대폰</label><input class="inp" id="es-p" value="${esc(s.parent)}" placeholder="010-"></div></div>
   <label class="lb">학생코드 (로그인용 · 등록 연도 ${codeYear()} + 학생 휴대폰 뒷번호 4자리 자동)</label><input class="inp" id="es-code" value="${esc(s.code)}" style="font-family:monospace;letter-spacing:2px" oninput="$('#es-ph').dataset.lock=1">
@@ -4567,7 +4618,7 @@ function saveStu(id){
   if(!name||!code){toast('이름과 학생코드는 꼭 필요해요');return}
   const dup=DB.S.find(s=>s.code===code&&s.id!==id);
   if(dup){toast(`${dup.name} 학생과 코드가 같아요 (휴대폰 뒷번호가 같음). 코드를 조금 바꿔주세요`);return}
-  const o={name,school:v('s'),grade:v('g'),tid:$('#es-t').value,days:readDays('es-days'),time:v('tm'),reg:v('r'),code,parent:v('p'),phone:v('ph')};
+  const o={name,school:v('s'),grade:v('g'),tid:$('#es-t').value,days:$('#es-days')?readDays('es-days'):((stu(id)||{}).days||[]),time:v('tm'),reg:v('r'),code,parent:v('p'),phone:v('ph')};
   let nid=id;
   if(id){const s=stu(id);delete s.cid;Object.assign(s,o)}else{nid='s'+uid();DB.S.push(Object.assign({id:nid},o));if(UI.regInq){consultToStu(UI.regInq,nid);UI.regInq=null}}
   frLink();fcLink();save();closeModal();

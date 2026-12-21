@@ -3667,12 +3667,15 @@ function stuResults(sid,nv){
   ${all.length?`<div class="tbwrap" style="margin-top:10px"><table class="tb"><tr><th>날짜</th><th>종류</th><th>시험</th><th>결과</th></tr>${all.slice(0,30).map(x=>`<tr ${x.eid?`style="cursor:pointer" onclick="UI.tv='exam';UI.exam='${x.eid}';render()"`:x.qz?`style="cursor:pointer" onclick="qzView('${x.qz}')"`:''}><td style="white-space:nowrap">${esc(x.d)}</td><td style="white-space:nowrap;font-size:13px">${x.k}</td><td>${esc(x.t)}</td><td><b style="color:${x.p===null?'var(--ink)':x.p>=80?'var(--sage-d)':x.p>=60?'#946A0A':'var(--red)'}">${esc(x.v)}</b></td></tr>`).join('')}</table></div>`:'<div class="empty" style="padding:18px">아직 시험 기록이 없어요</div>'}</div>`;
 }
 /* =========================================================
-   📸 쪽지시험 (F:ORM · F:LOW) — 시험지 사진 올리고 선생님이 리포트 쓰기
+   📸 쪽지시험 — 시험지 사진 올리고 리포트 쓰기 (채점된 사진이면 AI가 리포트 초안)
    - 선생님: 학생 관리 > 채점 결과 > "📸 쪽지시험 올리기"
    - 학생 앱(성적)·학부모 화면에 사진과 리포트가 보여요
    ========================================================= */
-const QZ_BOOKS=[['FORM','F:ORM'],['FLOW','F:LOW']];
-const qzBook=b=>(QZ_BOOKS.find(x=>x[0]===b)||['', b||'쪽지시험'])[1];
+const QZ_OLD={FORM:'F:ORM',FLOW:'F:LOW'};
+const qzBook=b=>QZ_OLD[b]||b||'쪽지시험';
+const QZ_URL=SB_URL?SB_URL+'/functions/v1/quiz':'';
+/* 종류: 선생님이 직접 써요 (전에 쓴 이름은 자동 완성) */
+const qzKinds=()=>[...new Set(['F:ORM','F:LOW'].concat((DB.QZ||[]).map(r=>qzBook(r.book))))];
 const qzOf=sid=>(DB.QZ||[]).filter(r=>r.sid===sid).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at||'')<(b.at||'')?1:-1);
 /* 점수(선택): "8/10", "80", "80점" → 100점 환산, 없으면 null */
 function qzScore(r){return {p:r&&r.score?numScore(r.score):null}}
@@ -3698,41 +3701,60 @@ function qzView(id){const r=(DB.QZ||[]).find(x=>x.id===id);if(!r)return;
 
 /* ----- 학생 관리 > 채점 결과 안의 쪽지시험 칸 ----- */
 function qzBlock(sid){const L=qzOf(sid);
-  return `<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 class="sec" style="margin:0">📸 쪽지시험 <span class="muted" style="font-size:13px;font-weight:400">F:ORM · F:LOW 본수업</span></h3><button class="btn btn-navy btn-sm" onclick="qzNew('${sid}')">📸 쪽지시험 올리기</button></div>
-  ${L.length?`<div class="tbwrap" style="margin-top:10px"><table class="tb"><tr><th>날짜</th><th>교재</th><th>시험</th><th>점수</th><th>리포트</th></tr>${L.slice(0,20).map(r=>`<tr style="cursor:pointer" onclick="qzView('${r.id}')"><td style="white-space:nowrap">${esc(r.date)}</td><td style="white-space:nowrap;font-size:13px">${esc(qzBook(r.book))}</td><td>${esc(r.title)}</td><td><b>${esc(qzScTxt(r)||'-')}</b></td><td class="muted" style="font-size:12.5px">${esc((r.rep||'').replace(/\s+/g,' ').slice(0,30)||'-')}</td></tr>`).join('')}</table></div>`:'<p class="muted" style="font-size:13px;margin:8px 0 0">시험지 사진을 올리고 리포트를 쓰면 학생·학부모 화면에 같이 보여요.</p>'}</div>`}
+  return `<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 class="sec" style="margin:0">📸 쪽지시험 <span class="muted" style="font-size:13px;font-weight:400">본수업</span></h3><button class="btn btn-navy btn-sm" onclick="qzNew('${sid}')">📸 쪽지시험 올리기</button></div>
+  ${L.length?`<div class="tbwrap" style="margin-top:10px"><table class="tb"><tr><th>날짜</th><th>종류</th><th>시험</th><th>점수</th><th>리포트</th></tr>${L.slice(0,20).map(r=>`<tr style="cursor:pointer" onclick="qzView('${r.id}')"><td style="white-space:nowrap">${esc(r.date)}</td><td style="white-space:nowrap;font-size:13px">${esc(qzBook(r.book))}</td><td>${esc(r.title)}</td><td><b>${esc(qzScTxt(r)||'-')}</b></td><td class="muted" style="font-size:12.5px">${esc((r.rep||'').replace(/\s+/g,' ').slice(0,30)||'-')}</td></tr>`).join('')}</table></div>`:'<p class="muted" style="font-size:13px;margin:8px 0 0">시험지 사진을 올리고 리포트를 쓰면 학생·학부모 화면에 같이 보여요.</p>'}</div>`}
 
 /* ----- 올리기 · 리포트 쓰기 ----- */
 function qzNew(sid,id){const old=id&&(DB.QZ||[]).find(x=>x.id===id),s=stu(sid),last=qzOf(sid)[0];
-  UI.qz=old?JSON.parse(JSON.stringify(old)):{id:'',sid,date:TODAY,book:last?last.book:'FORM',title:'',score:'',rep:'',photos:[]};
+  UI.qz=old?JSON.parse(JSON.stringify(old)):{id:'',sid,date:TODAY,book:last?qzBook(last.book):'F:ORM',title:'',score:'',rep:'',photos:[]};
   UI.qz.np=[];
   modal(`<h3 class="jua">📸 ${esc(s?s.name:'')} · 쪽지시험 ${old?'수정':'올리기'}</h3>
-  <div class="chips-sel" style="margin-top:8px">${QZ_BOOKS.map(([k,l])=>`<button class="${UI.qz.book===k?'on':''}" onclick="UI.qz.book='${k}';[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${l}</button>`).join('')}</div>
+  <label class="lb">종류</label><input class="inp" id="qz-b" list="qz-bl" placeholder="예) F:ORM, F:LOW, 내신 문법" value="${esc(qzBook(UI.qz.book))}"><datalist id="qz-bl">${qzKinds().map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
   <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px"><div><label class="lb">시험 이름</label><input class="inp" id="qz-t" placeholder="예) 3강 5형식" value="${esc(UI.qz.title)}"></div><div><label class="lb">날짜</label><input class="inp" id="qz-d" type="date" value="${esc(UI.qz.date)}"></div><div><label class="lb">점수 <span class="muted" style="font-weight:400">(선택)</span></label><input class="inp" id="qz-s" placeholder="예) 8/10" value="${esc(UI.qz.score||'')}"></div></div>
   <label class="lb">시험지 사진</label>
   <label class="btn btn-soft" style="cursor:pointer;width:100%">📷 사진 찍기 · 고르기<input type="file" accept="image/*" multiple style="display:none" onchange="qzAdd(this.files);this.value=''"></label>
   <div id="qz-ph" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
-  <label class="lb">리포트</label><textarea class="inp" id="qz-r" rows="7" placeholder="예) 5형식 문장 구조는 잘 잡혀 있어요. 사역동사 뒤 목적격보어(동사원형)에서 실수가 있었어요. 다음 시간 전까지 워크북 12~13쪽 다시 풀어 오기!">${esc(UI.qz.rep||'')}</textarea>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px"><label class="lb">리포트</label><button class="btn btn-soft btn-sm" id="qz-ai" onclick="qzAI()">🤖 AI로 리포트 쓰기</button></div><div id="qz-st" class="muted" style="font-size:12.5px;margin-bottom:6px">채점한 시험지 사진을 올리면 AI가 리포트 초안을 써요. 쌤이 고친 뒤 저장하면 돼요.</div><textarea class="inp" id="qz-r" rows="7" placeholder="예) 5형식 문장 구조는 잘 잡혀 있어요. 사역동사 뒤 목적격보어(동사원형)에서 실수가 있었어요. 다음 시간 전까지 워크북 12~13쪽 다시 풀어 오기!">${esc(UI.qz.rep||'')}</textarea>
   <div class="btns">${old?`<button class="btn btn-warn" onclick="if(this.dataset.c){qzDel('${id}')}else{this.dataset.c=1;this.textContent='정말 삭제?'}">삭제</button>`:''}<button class="btn btn-ghost" onclick="tryCloseModal()">취소</button><button class="btn btn-navy" id="qz-sv" onclick="qzSave()">저장</button></div>`);
   qzPh()}
-async function qzAdd(files){for(const f of [...files].slice(0,8))UI.qz.np.push(await xImgToData(f,1400));UI.mdirty=true;qzPh()}
+async function qzAdd(files){for(const f of [...files].slice(0,8))UI.qz.np.push(await xImgToData(f,1600));UI.mdirty=true;qzPh();
+  /* 리포트 칸이 비어 있으면 사진 올리자마자 AI가 초안을 써요 */
+  const r=$('#qz-r');if(r&&!r.value.trim())qzAI()}
+const qzB64=du=>({type:du.slice(5,du.indexOf(';')),data:du.slice(du.indexOf(',')+1)});
+async function qzToData(u){if(u.startsWith('data:'))return u;const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
+async function qzAI(){const q=UI.qz;if(q.busy)return;const all=q.photos.concat(q.np),st=$('#qz-st'),bt=$('#qz-ai');
+  if(!all.length){toast('채점한 시험지 사진을 먼저 올려 주세요');return}
+  if(!ONLINE||!TOKEN||!QZ_URL){toast('시연 버전에서는 AI를 쓸 수 없어요');return}
+  q.busy=true;bt.disabled=true;bt.textContent='🤖 쓰는 중…';st.textContent='AI가 채점 표시를 읽고 리포트를 쓰고 있어요. 30초쯤 걸려요.';
+  try{const imgs=[];for(const u of all)imgs.push(qzB64(await qzToData(u)));
+    const prev=qzOf(q.sid).filter(r=>r.id!==q.id&&r.rep).slice(0,3).map(r=>r.rep);
+    const res=await fetch(QZ_URL,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,kind:$('#qz-b').value.trim(),title:$('#qz-t').value.trim(),score:$('#qz-s').value.trim(),prev,imgs})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||!j.ok)throw new Error(j.error==='nokey'?'AI 키가 아직 연결 안 됐어요':j.error==='auth'?'다시 로그인해 주세요':res.status===404?'AI 기능이 아직 서버에 설치 안 됐어요':(j.error||('서버 오류 '+res.status)));
+    const r=j.r||{};$('#qz-r').value=r.rep||'';const s=$('#qz-s');if(s&&!s.value.trim()&&r.score)s.value=r.score;UI.mdirty=true;
+    st.innerHTML='✅ 초안을 썼어요. 읽어 보고 고친 뒤 저장해 주세요.'+(r.warn?`<br><b style="color:#946A0A">⚠️ ${esc(r.warn)}</b>`:'')}
+  catch(e){st.innerHTML=`<b style="color:var(--red)">${esc(e.message||String(e))}</b> · 리포트는 직접 써도 돼요.`}
+  finally{q.busy=false;bt.disabled=false;bt.textContent='🤖 AI로 다시 쓰기'}}
 function qzPh(){const q=UI.qz,b=$('#qz-ph');if(!b)return;
   const th=(u,i,k)=>`<div style="position:relative"><img src="${esc(u)}" style="width:72px;height:92px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button onclick="UI.qz.${k}.splice(${i},1);UI.mdirty=true;qzPh()" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:12px;cursor:pointer">✕</button></div>`;
   b.innerHTML=q.photos.map((u,i)=>th(u,i,'photos')).join('')+q.np.map((u,i)=>th(u,i,'np')).join('')}
-async function qzSave(){const q=UI.qz;q.title=$('#qz-t').value.trim()||qzBook(q.book)+' 쪽지시험';q.date=$('#qz-d').value||TODAY;q.score=$('#qz-s').value.trim();q.rep=$('#qz-r').value.trim();
+async function qzSave(){const q=UI.qz;q.book=$('#qz-b').value.trim()||'쪽지시험';q.title=$('#qz-t').value.trim()||qzBook(q.book)+' 쪽지시험';q.date=$('#qz-d').value||TODAY;q.score=$('#qz-s').value.trim();q.rep=$('#qz-r').value.trim();
   if(!q.photos.length&&!q.np.length&&!q.rep){toast('사진이나 리포트를 넣어 주세요');return}
   const sv=$('#qz-sv');sv.disabled=true;sv.textContent='저장 중…';
-  try{let ph=q.photos.slice();if(ONLINE){for(const u of q.np)ph.push(await upPhoto(u))}else ph=ph.concat(q.np);
+  try{let ph=q.photos.slice();if(ONLINE){for(const u of q.np)ph.push(await upPhoto(await qzSmall(u)))}else ph=ph.concat(q.np);
     const isNew=!q.id,id=q.id||'QZ'+Date.now().toString(36)+uid();
     const rec={id,sid:q.sid,date:q.date,book:q.book,title:q.title,score:q.score,rep:q.rep,photos:ph,by:q.by||ME.id,at:q.at||nowStr()};
     DB.QZ=DB.QZ||[];const i=DB.QZ.findIndex(x=>x.id===id);if(i>=0)DB.QZ[i]=rec;else DB.QZ.push(rec);save();
     if(isNew)notify([q.sid],'📸 쪽지시험 리포트가 올라왔어요',rec.title,{st:'score'});
     UI.mdirty=false;closeModal();render();toast('저장했어요 📸')}
   catch(e){sv.disabled=false;sv.textContent='저장';toast('사진 저장에 실패했어요. 다시 눌러 주세요')}}
+/* 보관용 사진은 작게 */
+function qzSmall(du){return new Promise(res=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>res(du);im.src=du})}
 function qzDel(id){DB.QZ=(DB.QZ||[]).filter(x=>x.id!==id);save();UI.mdirty=false;closeModal();render();toast('삭제했어요')}
 
 /* ----- 학생 앱 · 학부모 화면 ----- */
 function sQuizList(sid){const L=qzOf(sid);if(!L.length)return '';
-  return `<div class="sec-t"><h3 class="jua">📸 쪽지시험</h3><span class="muted" style="font-size:13px">F:ORM · F:LOW</span></div>${L.slice(0,12).map(r=>`<button class="exam" onclick="UI.qzv='${r.id}';render();scrollTo(0,0)"><div style="flex:1"><b style="color:var(--ink)">${esc(r.title)}</b><div class="muted" style="font-size:12.5px">${esc(r.date)} · ${esc(qzBook(r.book))} · 리포트 보기 ›</div></div>${r.score?`<div class="sc" style="font-size:20px">${esc(qzScTxt(r))}</div>`:''}</button>`).join('')}`}
+  return `<div class="sec-t"><h3 class="jua">📸 쪽지시험</h3></div>${L.slice(0,12).map(r=>`<button class="exam" onclick="UI.qzv='${r.id}';render();scrollTo(0,0)"><div style="flex:1"><b style="color:var(--ink)">${esc(r.title)}</b><div class="muted" style="font-size:12.5px">${esc(r.date)} · ${esc(qzBook(r.book))} · 리포트 보기 ›</div></div>${r.score?`<div class="sc" style="font-size:20px">${esc(qzScTxt(r))}</div>`:''}</button>`).join('')}`}
 function sQuizView(sid,back){const r=(DB.QZ||[]).find(x=>x.id===UI.qzv&&x.sid===sid);if(!r){UI.qzv=null;return null}
   return `<style>${FR_CSS}</style><button class="btn btn-ghost btn-sm" onclick="UI.qzv=null;render()">← ${back}</button><div class="card" style="margin-top:12px">${qzReportBody(r)}</div>`}
 function pQuiz(s){const v=UI.qzv&&sQuizView(s.id,'쪽지시험으로');if(v)return v;return sQuizList(s.id)||'<div class="empty">아직 쪽지시험 리포트가 없어요.</div>'}
@@ -3853,7 +3875,9 @@ function crStart(tid){const t=DB.tasks.find(x=>x.id===tid);if(!t)return;const b=
 function crReport(q,sc,n,pct){if(ME.role!=='student')return;const t=DB.tasks.find(x=>x.id===q.tid),pass=vOK(sc,n);
   DB.R.push({id:uid(),sid:ME.id,title:'단어 · '+q.title,value:sc+'/'+n,date:TODAY,voca:1,cr:1,vb:t?t.vb:q.cri.b,vf:q.cri.f,vt:q.cri.t});
   if(t){(t.vr=t.vr||[]).push({at:nowStr(),m:'mc',sc,n,title:q.title,pass,vb:t.vb,vf:t.vf,vt:t.vt});
-    if(t.status!=='ok'){if(pass){t.status='ok';t.subAt=nowStr();t.note=`누적 복습 ${sc}/${n} 통과 ✅`;feedPet(ME.id,20);q.passed=true}else t.note=`누적 복습 ${sc}/${n} · 4개 이상 틀려서 다시 도전해요`}}
+    if(t.status!=='ok'){if(pass){t.status='ok';t.subAt=nowStr();t.note=`누적 복습 ${sc}/${n} 통과 ✅`;feedPet(ME.id,20);q.passed=true}else t.note=`누적 복습 ${sc}/${n} · 4개 이상 틀려서 다시 도전해요`}
+    /* 누적 복습은 범위가 같이 쌓이니, 오늘 통과하면 지난 날 못 끝낸 누적 복습도 같이 완료 */
+    if(pass)DB.tasks.filter(x=>x.sid===ME.id&&x.cr&&x.vb===t.vb&&x.id!==t.id&&x.status!=='ok'&&x.date<t.date).forEach(x=>{x.status='ok';x.subAt=nowStr();x.note=`${t.date.slice(5).replace('-','/')} 누적 복습 ${sc}/${n} 통과로 완료 ✅`})}
   save()}
 /* 학생 단어 화면: 오늘의 누적 복습 */
 function crCard(){if(!ME||ME.role!=='student')return '';const s=stu(ME.id);if(!s||!s.cr||!s.cr.on)return '';

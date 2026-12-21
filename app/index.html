@@ -1742,7 +1742,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221142937';
+const APP_VER='20261221143104';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3667,13 +3667,12 @@ function stuResults(sid,nv){
   ${all.length?`<div class="tbwrap" style="margin-top:10px"><table class="tb"><tr><th>날짜</th><th>종류</th><th>시험</th><th>결과</th></tr>${all.slice(0,30).map(x=>`<tr ${x.eid?`style="cursor:pointer" onclick="UI.tv='exam';UI.exam='${x.eid}';render()"`:x.qz?`style="cursor:pointer" onclick="qzView('${x.qz}')"`:''}><td style="white-space:nowrap">${esc(x.d)}</td><td style="white-space:nowrap;font-size:13px">${x.k}</td><td>${esc(x.t)}</td><td><b style="color:${x.p===null?'var(--ink)':x.p>=80?'var(--sage-d)':x.p>=60?'#946A0A':'var(--red)'}">${esc(x.v)}</b></td></tr>`).join('')}</table></div>`:'<div class="empty" style="padding:18px">아직 시험 기록이 없어요</div>'}</div>`;
 }
 /* =========================================================
-   📸 쪽지시험 — 시험지 사진 올리고 리포트 쓰기 (채점된 사진이면 AI가 리포트 초안)
+   📸 쪽지시험 — 시험지 사진 올리고 선생님이 리포트 쓰기
    - 선생님: 학생 관리 > 채점 결과 > "📸 쪽지시험 올리기"
    - 학생 앱(성적)·학부모 화면에 사진과 리포트가 보여요
    ========================================================= */
 const QZ_OLD={FORM:'F:ORM',FLOW:'F:LOW'};
 const qzBook=b=>QZ_OLD[b]||b||'쪽지시험';
-const QZ_URL=SB_URL?SB_URL+'/functions/v1/quiz':'';
 /* 종류: 선생님이 직접 써요 (전에 쓴 이름은 자동 완성) */
 const qzKinds=()=>[...new Set(['F:ORM','F:LOW'].concat((DB.QZ||[]).map(r=>qzBook(r.book))))];
 const qzOf=sid=>(DB.QZ||[]).filter(r=>r.sid===sid).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at||'')<(b.at||'')?1:-1);
@@ -3714,27 +3713,10 @@ function qzNew(sid,id){const old=id&&(DB.QZ||[]).find(x=>x.id===id),s=stu(sid),l
   <label class="lb">시험지 사진</label>
   <label class="btn btn-soft" style="cursor:pointer;width:100%">📷 사진 찍기 · 고르기<input type="file" accept="image/*" multiple style="display:none" onchange="qzAdd(this.files);this.value=''"></label>
   <div id="qz-ph" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px"><label class="lb">리포트</label><button class="btn btn-soft btn-sm" id="qz-ai" onclick="qzAI()">🤖 AI로 리포트 쓰기</button></div><div id="qz-st" class="muted" style="font-size:12.5px;margin-bottom:6px">채점한 시험지 사진을 올리면 AI가 리포트 초안을 써요. 쌤이 고친 뒤 저장하면 돼요.</div><textarea class="inp" id="qz-r" rows="7" placeholder="예) 5형식 문장 구조는 잘 잡혀 있어요. 사역동사 뒤 목적격보어(동사원형)에서 실수가 있었어요. 다음 시간 전까지 워크북 12~13쪽 다시 풀어 오기!">${esc(UI.qz.rep||'')}</textarea>
+  <label class="lb">리포트</label><textarea class="inp" id="qz-r" rows="7" placeholder="예) 5형식 문장 구조는 잘 잡혀 있어요. 사역동사 뒤 목적격보어(동사원형)에서 실수가 있었어요. 다음 시간 전까지 워크북 12~13쪽 다시 풀어 오기!">${esc(UI.qz.rep||'')}</textarea>
   <div class="btns">${old?`<button class="btn btn-warn" onclick="if(this.dataset.c){qzDel('${id}')}else{this.dataset.c=1;this.textContent='정말 삭제?'}">삭제</button>`:''}<button class="btn btn-ghost" onclick="tryCloseModal()">취소</button><button class="btn btn-navy" id="qz-sv" onclick="qzSave()">저장</button></div>`);
   qzPh()}
-async function qzAdd(files){for(const f of [...files].slice(0,8))UI.qz.np.push(await xImgToData(f,1600));UI.mdirty=true;qzPh();
-  /* 리포트 칸이 비어 있으면 사진 올리자마자 AI가 초안을 써요 */
-  const r=$('#qz-r');if(r&&!r.value.trim())qzAI()}
-const qzB64=du=>({type:du.slice(5,du.indexOf(';')),data:du.slice(du.indexOf(',')+1)});
-async function qzToData(u){if(u.startsWith('data:'))return u;const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
-async function qzAI(){const q=UI.qz;if(q.busy)return;const all=q.photos.concat(q.np),st=$('#qz-st'),bt=$('#qz-ai');
-  if(!all.length){toast('채점한 시험지 사진을 먼저 올려 주세요');return}
-  if(!ONLINE||!TOKEN||!QZ_URL){toast('시연 버전에서는 AI를 쓸 수 없어요');return}
-  q.busy=true;bt.disabled=true;bt.textContent='🤖 쓰는 중…';st.textContent='AI가 채점 표시를 읽고 리포트를 쓰고 있어요. 30초쯤 걸려요.';
-  try{const imgs=[];for(const u of all)imgs.push(qzB64(await qzToData(u)));
-    const prev=qzOf(q.sid).filter(r=>r.id!==q.id&&r.rep).slice(0,3).map(r=>r.rep);
-    const res=await fetch(QZ_URL,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,kind:$('#qz-b').value.trim(),title:$('#qz-t').value.trim(),score:$('#qz-s').value.trim(),prev,imgs})});
-    const j=await res.json().catch(()=>({}));
-    if(!res.ok||!j.ok)throw new Error(j.error==='nokey'?'AI 키가 아직 연결 안 됐어요':j.error==='auth'?'다시 로그인해 주세요':res.status===404?'AI 기능이 아직 서버에 설치 안 됐어요':(j.error||('서버 오류 '+res.status)));
-    const r=j.r||{};$('#qz-r').value=r.rep||'';const s=$('#qz-s');if(s&&!s.value.trim()&&r.score)s.value=r.score;UI.mdirty=true;
-    st.innerHTML='✅ 초안을 썼어요. 읽어 보고 고친 뒤 저장해 주세요.'+(r.warn?`<br><b style="color:#946A0A">⚠️ ${esc(r.warn)}</b>`:'')}
-  catch(e){st.innerHTML=`<b style="color:var(--red)">${esc(e.message||String(e))}</b> · 리포트는 직접 써도 돼요.`}
-  finally{q.busy=false;bt.disabled=false;bt.textContent='🤖 AI로 다시 쓰기'}}
+async function qzAdd(files){for(const f of [...files].slice(0,8))UI.qz.np.push(await xImgToData(f,1600));UI.mdirty=true;qzPh()}
 function qzPh(){const q=UI.qz,b=$('#qz-ph');if(!b)return;
   const th=(u,i,k)=>`<div style="position:relative"><img src="${esc(u)}" style="width:72px;height:92px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button onclick="UI.qz.${k}.splice(${i},1);UI.mdirty=true;qzPh()" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:12px;cursor:pointer">✕</button></div>`;
   b.innerHTML=q.photos.map((u,i)=>th(u,i,'photos')).join('')+q.np.map((u,i)=>th(u,i,'np')).join('')}

@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221212723';
+const APP_VER='20261221213154';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -4028,9 +4028,9 @@ const MRP_CSS=`.mrp{position:relative;font-family:'Pretendard','Apple SD Gothic 
 const MRP_CHIP={'보완됨':['ok','👍 보완됨'],'일부':['mid','✨ 조금 더'],'아직':['no','💪 다시 연습']};
 function mrBodyHtml(r,go){const d=r.d||{},s=stu(r.sid)||{},m=d.monthly,mo=+String(r.ym).slice(5),li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join(''),wk=a=>(a||[]).map(([k,v])=>`<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join(''),ch=b=>MRP_CHIP[b]||['mid',b];
   return `<div class="mrp"><style>${MRP_CSS}</style>
-  <div class="mrp-h"><div><img src="logo.png" alt="포워드 영어학원"><span class="mrp-tag">🗓 ${mo}월 먼슬리 리포트</span></div><div class="mrp-who"><div><b class="J">${esc(s.name||'')}</b><span>${esc(d.school||[s.school,s.grade].filter(Boolean).join(' '))}</span></div><img src="pet/happy.svg" alt=""></div></div>
+  <div class="mrp-h"><div><img src="logo.png" alt="포워드 영어학원"><span class="mrp-tag">🗓 ${mo}월 먼슬리 리포트</span></div><div class="mrp-who"><div><b class="J">${esc(s.name||'')}</b><span>${esc(d.school||[s.school,s.grade].filter(Boolean).join(' '))}</span></div></div></div>
   ${m?`<div class="mrp-score"><div class="n J">${esc(m.score==null?'-':m.score)}<small>점</small></div><div class="l">${mo}월 먼슬리 테스트 · 100점 만점<b>${esc(m.title||'')}</b></div>${m.qz?`<button onclick="${go(m.qz)}">📄 시험지 보기</button>`:''}</div>`:''}
-  <div class="mrp-pa"><div class="hd"><img src="pet/pet.svg" alt=""><h4 class="J">💌 학부모님께</h4></div><p>${esc(d.report||'')}</p></div>
+  <div class="mrp-pa"><div class="hd"><h4 class="J">💌 학부모님께</h4></div><p>${esc(d.report||'')}</p></div>
   <h3 class="J">📝 이번 달 시험</h3><div class="mrp-tl">
   ${m&&m.qz?`<button class="mrp-tr m" onclick="${go(m.qz)}"><span class="i">🏆</span><span class="t">먼슬리 테스트<small>${esc((m.date||'').slice(5).replace('-','/'))} · 시험지 보기 ›</small></span><span class="s">${esc(m.score==null?'-':m.score)}<small style="font-size:12px">점</small></span></button>`:''}
   ${(d.tests||[]).map(t=>`<button class="mrp-tr" onclick="${go(t.qz)}"><span class="i">📄</span><span class="t">${esc(t.title)}<small>${esc(t.date||'')}${t.date?' · ':''}시험지 보기 ›</small></span><span class="s">${esc(t.score||'-')}</span></button>`).join('')}</div>
@@ -4044,7 +4044,7 @@ function mrBodyHtml(r,go){const d=r.d||{},s=stu(r.sid)||{},m=d.monthly,mo=+Strin
   <div class="mrp-box mrp-w"><h4 class="J">💪 먼슬리에서 보완할 것</h4><ul>${wk(m.weak)}</ul></div>
   ${(m.refs||[]).length?`<h3 class="J">🔍 채점 참고</h3><div class="mrp-ref"><ul>${li(m.refs)}</ul></div>`:''}`
   :`${(d.check||[]).length?`<h3 class="J">🎯 먼슬리 확인 포인트</h3><div class="mrp-box" style="background:#fff;border:2px solid #D3E2D6"><ul class="mrp-pt">${li(d.check)}</ul></div>`:''}`}
-  <div class="mrp-f"><img src="pet/play.svg" alt="">이번 달도 수고 많았어요!<br>Forward, For the World. · 포워드 영어학원 053-716-0859</div></div>`}
+  <div class="mrp-f">이번 달도 수고 많았어요!<br>Forward, For the World. · 포워드 영어학원 053-716-0859</div></div>`}
 function mrPhotosHtml(id,back){const q=(DB.QZ||[]).find(x=>x.id===id);if(!q)return '';
   return `<style>${MRP_CSS}</style><button class="btn btn-ghost btn-sm" onclick="${back}">← 먼슬리 리포트로</button>
   <div class="card" style="margin-top:12px"><div class="mrp"><div class="mrp-h" style="margin-bottom:12px"><div><img src="logo.png" alt="포워드 영어학원"><div class="t">${esc(q.date||'')} · ${esc(q.title)}</div></div><div class="mrp-who"><b>${esc(q.score||'')}</b></div></div>
@@ -4061,12 +4061,15 @@ function pMrBanner(s){const r=mrOf(s.id)[0];if(!r||UI.pt==='mr')return '';
 function mrImpOpen(){const L=(DB.QZ||[]).filter(r=>r.kind==='MR').sort((a,b)=>a.ym<b.ym?1:a.ym>b.ym?-1:((stu(a.sid)||{}).name||'')<((stu(b.sid)||{}).name||'')?-1:1);
   modal(`<h3 class="jua">📊 먼슬리 리포트</h3><p class="muted" style="font-size:13px;margin-top:4px">학부모 화면 <b>📊 먼슬리</b> 탭에 뜨는 리포트예요. <b>직접 쓰기</b>는 선생님 누구나 쓸 수 있고, Claude가 만든 파일(.json)이 있으면 한 번에 올릴 수도 있어요. 같은 학생·같은 달은 새 내용으로 바뀌어요.</p>
   <button class="btn btn-navy" style="width:100%;margin-top:10px;justify-content:center" onclick="mrNew()">✍️ 직접 쓰기</button>
-  <label class="btn btn-soft" style="cursor:pointer;width:100%;margin-top:8px;justify-content:center">📂 Claude가 만든 파일 올리기<input type="file" accept=".json,application/json" style="display:none" onchange="mrImpRead(this.files[0]);this.value=''"></label>
+  <label class="btn btn-soft" style="cursor:pointer;width:100%;margin-top:8px;justify-content:center">📂 Claude가 만든 파일 올리기<input type="file" accept=".json,application/json" multiple style="display:none" onchange="mrImpRead(this.files);this.value=''"></label>
   <div id="mri"></div>
   ${L.length?`<label class="lb">올라간 리포트</label><div class="tbwrap"><table class="tb"><tr><th>월</th><th>학생</th><th>먼슬리</th><th></th></tr>${L.map(r=>`<tr><td>${esc(r.ym)}</td><td>${esc((stu(r.sid)||{}).name||'-')}</td><td><b>${esc(r.d&&r.d.monthly?r.d.monthly.score:'-')}</b></td><td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="mrPrev('${r.id}')">미리보기</button> <button class="btn btn-ghost btn-sm" onclick="mrEdit('${r.sid}','${r.ym}')">수정</button></td></tr>`).join('')}</table></div>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button></div>`)}
-async function mrImpRead(f){if(!f)return;let P;try{P=JSON.parse(await f.text())}catch(e){toast('파일을 읽지 못했어요');return}
-  if(!P||P.kind!=='forward-monthly'||!Array.isArray(P.students)){toast('먼슬리 리포트 올리기 파일이 아니에요');return}
+async function mrImpRead(fs){fs=fs&&fs.length!=null?[...fs]:[fs].filter(Boolean);if(!fs.length)return;let P=null;
+  try{for(const f of fs){const X=JSON.parse(await f.text());if(!X||X.kind!=='forward-monthly'||!Array.isArray(X.students))throw 0;
+    if(!P){P=X;continue}if(X.ym!==P.ym)throw 0;X.students.forEach(x=>{const o=P.students.find(y=>y.name===x.name);if(!o){P.students.push(x);return}
+      if(x.part!=null&&o.part!=null){(x.tests||[]).forEach(t=>o.tests.push(t));if(x.monthly)o.monthly=x.monthly;if(x.report)o.report=x.report}else Object.assign(o,x)})}
+    P.students.forEach(x=>{if(x.order)x.tests.sort((a,b)=>a.k-b.k)})}catch(e){toast('먼슬리 리포트 올리기 파일이 아니에요');return}
   UI.mri=P;const all=liveS().slice().sort((a,b)=>a.name<b.name?-1:1);
   $('#mri').innerHTML=`<label class="lb">${esc(P.ym)} · 학생 ${P.students.length}명 — 누구 리포트인지 확인해 주세요</label>
   ${P.students.map((x,i)=>{const hit=all.filter(s=>s.name===x.name),n=(x.tests||[]).reduce((a,t)=>a+(t.photos||[]).length,0)+((x.monthly&&x.monthly.photos)||[]).length;

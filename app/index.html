@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221212555';
+const APP_VER='20261221212723';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3941,7 +3941,7 @@ function qzView(id){const r=(DB.QZ||[]).find(x=>x.id===id);if(!r)return;
 
 /* ----- 학생 관리 > 채점 결과 안의 쪽지시험 칸 ----- */
 function qzBlock(sid){const L=qzOf(sid);
-  return `<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 class="sec" style="margin:0">📸 쪽지시험 <span class="muted" style="font-size:13px;font-weight:400">본수업</span></h3><button class="btn btn-navy btn-sm" onclick="qzNew('${sid}')">📸 쪽지시험 올리기</button></div>
+  return `<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 class="sec" style="margin:0">📸 쪽지시험 <span class="muted" style="font-size:13px;font-weight:400">본수업</span></h3><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-soft btn-sm" onclick="mrEdit('${sid}',mrDefYm())">📊 먼슬리 리포트</button><button class="btn btn-navy btn-sm" onclick="qzNew('${sid}')">📸 쪽지시험 올리기</button></div></div>
   ${L.length?`<div class="tbwrap" style="margin-top:10px"><table class="tb"><tr><th>날짜</th><th>종류</th><th>시험</th><th>점수</th><th>리포트</th></tr>${L.slice(0,20).map(r=>`<tr style="cursor:pointer" onclick="qzView('${r.id}')"><td style="white-space:nowrap">${esc(r.date)}</td><td style="white-space:nowrap;font-size:13px">${esc(qzBook(r.book))}</td><td>${esc(r.title)}</td><td><b>${esc(qzScTxt(r)||'-')}</b></td><td class="muted" style="font-size:12.5px">${esc((r.rep||'').replace(/\s+/g,' ').slice(0,30)||'-')}</td></tr>`).join('')}</table></div>`:'<p class="muted" style="font-size:13px;margin:8px 0 0">시험지 사진을 올리고 리포트를 쓰면 학생·학부모 화면에 같이 보여요.</p>'}</div>`}
 
 /* ----- 올리기 · 리포트 쓰기 ----- */
@@ -4059,10 +4059,11 @@ function pMrBanner(s){const r=mrOf(s.id)[0];if(!r||UI.pt==='mr')return '';
   return `<button class="exam" style="background:#1E2F4F;color:#fff;margin-bottom:12px" onclick="UI.pt='mr';UI.mrq=null;render();scrollTo(0,0)"><div style="flex:1"><b>📊 ${+r.ym.slice(5)}월 먼슬리 리포트가 나왔어요</b><div style="font-size:12.5px;opacity:.8">한 달 시험 결과와 실제 시험지를 확인해 보세요 ›</div></div></button>`}
 /* 선생님: 파일 올리기 · 미리보기 */
 function mrImpOpen(){const L=(DB.QZ||[]).filter(r=>r.kind==='MR').sort((a,b)=>a.ym<b.ym?1:a.ym>b.ym?-1:((stu(a.sid)||{}).name||'')<((stu(b.sid)||{}).name||'')?-1:1);
-  modal(`<h3 class="jua">📊 먼슬리 리포트</h3><p class="muted" style="font-size:13px;margin-top:4px">Claude가 만든 <b>먼슬리 리포트 올리기 파일(.json)</b>을 고르면 학생별 리포트와 시험지 사진이 한 번에 올라가고, 학부모 화면 <b>📊 먼슬리</b> 탭에 떠요. 같은 달 파일을 다시 올리면 새 내용으로 바뀌어요.</p>
-  <label class="btn btn-navy" style="cursor:pointer;width:100%;margin-top:10px;justify-content:center">📂 올리기 파일 고르기<input type="file" accept=".json,application/json" style="display:none" onchange="mrImpRead(this.files[0]);this.value=''"></label>
+  modal(`<h3 class="jua">📊 먼슬리 리포트</h3><p class="muted" style="font-size:13px;margin-top:4px">학부모 화면 <b>📊 먼슬리</b> 탭에 뜨는 리포트예요. <b>직접 쓰기</b>는 선생님 누구나 쓸 수 있고, Claude가 만든 파일(.json)이 있으면 한 번에 올릴 수도 있어요. 같은 학생·같은 달은 새 내용으로 바뀌어요.</p>
+  <button class="btn btn-navy" style="width:100%;margin-top:10px;justify-content:center" onclick="mrNew()">✍️ 직접 쓰기</button>
+  <label class="btn btn-soft" style="cursor:pointer;width:100%;margin-top:8px;justify-content:center">📂 Claude가 만든 파일 올리기<input type="file" accept=".json,application/json" style="display:none" onchange="mrImpRead(this.files[0]);this.value=''"></label>
   <div id="mri"></div>
-  ${L.length?`<label class="lb">올라간 리포트</label><div class="tbwrap"><table class="tb"><tr><th>월</th><th>학생</th><th>먼슬리</th><th></th></tr>${L.map(r=>`<tr><td>${esc(r.ym)}</td><td>${esc((stu(r.sid)||{}).name||'-')}</td><td><b>${esc(r.d&&r.d.monthly?r.d.monthly.score:'-')}</b></td><td><button class="btn btn-soft btn-sm" onclick="mrPrev('${r.id}')">미리보기</button></td></tr>`).join('')}</table></div>`:''}
+  ${L.length?`<label class="lb">올라간 리포트</label><div class="tbwrap"><table class="tb"><tr><th>월</th><th>학생</th><th>먼슬리</th><th></th></tr>${L.map(r=>`<tr><td>${esc(r.ym)}</td><td>${esc((stu(r.sid)||{}).name||'-')}</td><td><b>${esc(r.d&&r.d.monthly?r.d.monthly.score:'-')}</b></td><td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="mrPrev('${r.id}')">미리보기</button> <button class="btn btn-ghost btn-sm" onclick="mrEdit('${r.sid}','${r.ym}')">수정</button></td></tr>`).join('')}</table></div>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button></div>`)}
 async function mrImpRead(f){if(!f)return;let P;try{P=JSON.parse(await f.text())}catch(e){toast('파일을 읽지 못했어요');return}
   if(!P||P.kind!=='forward-monthly'||!Array.isArray(P.students)){toast('먼슬리 리포트 올리기 파일이 아니에요');return}
@@ -4089,9 +4090,49 @@ async function mrImpGo(){const P=UI.mri,ym=P.ym,bt=$('#mri-go');if(!P)return;
         d:{school:x.school,lead:x.lead,good:x.good,weak:x.weak,check:x.check||[],report:x.report,tests,monthly:mo}})}
     save();UI.mdirty=false;UI.mri=null;toast(`먼슬리 리포트 ${pick.length}명 올렸어요 📊`);mrImpOpen()}
   catch(e){bt.disabled=false;bt.textContent='⬆️ 다시 올리기';toast('사진 올리기에 실패했어요. 다시 눌러 주세요')}}
+/* 선생님이 직접 쓰기 (Claude 파일 없이) — 시험지는 📸 쪽지시험 올리기로 먼저 올려 두고, 여기서 골라요 */
+const mrLines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const mrPairs=t=>mrLines(t).map(x=>{const i=x.search(/[:：]/);return i>0?[x.slice(0,i).trim(),x.slice(i+1).trim()]:[x,'']});
+const mrChecks=t=>mrLines(t).map(x=>{const p=x.split('/').map(y=>y.trim()),i=p.findIndex(y=>['보완됨','일부','아직'].includes(y));if(i<1)return [x,'일부',''];return [p.slice(0,i).join(' / '),p[i],p.slice(i+1).join(' / ')]});
+const mrUnLines=a=>(a||[]).join('\n'),mrUnPairs=a=>(a||[]).map(([k,v])=>v?k+': '+v:k).join('\n'),mrUnChecks=a=>(a||[]).map(([a1,b,c])=>[a1,b,c].filter(Boolean).join(' / ')).join('\n');
+function mrNew(){const all=liveS().slice().sort((a,b)=>a.name<b.name?-1:1);
+  modal(`<h3 class="jua">✍️ 먼슬리 리포트 직접 쓰기</h3><p class="muted" style="font-size:13px;margin-top:4px">시험지 사진은 학생 관리 → 채점 결과 → <b>📸 쪽지시험 올리기</b>로 먼저 올려 두세요. 먼슬리 시험도 똑같이 올리면 돼요. 여기서는 그 시험들을 골라 리포트를 써요.</p>
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><div><label class="lb">학생</label><select class="inp" id="mrn-s">${all.map(s=>`<option value="${s.id}">${esc(s.name)} · ${esc([s.school,s.grade].filter(Boolean).join(' '))}</option>`).join('')}</select></div><div><label class="lb">월</label><input class="inp" id="mrn-m" type="month" value="${mrDefYm()}"></div></div>
+  <div class="btns"><button class="btn btn-ghost" onclick="mrImpOpen()">뒤로</button><button class="btn btn-navy" onclick="mrEdit($('#mrn-s').value,$('#mrn-m').value)">다음</button></div>`)}
+function mrEdit(sid,ym){if(!sid||!ym)return;const s=stu(sid)||{},id='MR'+ym.replace('-','')+'_'+sid,old=(DB.QZ||[]).find(r=>r.id===id),d=(old&&old.d)||{},m=d.monthly||{};
+  const Q=qzOf(sid).filter(r=>(r.date||'').slice(0,7)===ym||(old&&(d.tests||[]).some(t=>t.qz===r.id))||m.qz===r.id).sort((a,b)=>a.date<b.date?-1:1);
+  const inT=new Set(old?(d.tests||[]).map(t=>t.qz):Q.filter(r=>!/먼슬리|monthly/i.test(r.book+r.title)).map(r=>r.id));
+  const mq=old?m.qz||'':(Q.find(r=>/먼슬리|monthly/i.test(r.book+r.title))||{}).id||'';
+  const ta=(k,lab,ph,v,rows)=>`<label class="lb">${lab}</label><textarea class="inp" id="mre-${k}" rows="${rows||3}" placeholder="${esc(ph)}">${esc(v||'')}</textarea>`;
+  modal(`<h3 class="jua">✍️ ${esc(s.name||'')} · ${+ym.slice(5)}월 먼슬리 리포트</h3>
+  <label class="lb">이번 달 시험 <span class="muted" style="font-weight:400">(학부모님이 눌러서 시험지를 봐요)</span></label>
+  ${Q.length?Q.map(r=>`<label style="display:flex;gap:8px;align-items:center;margin-bottom:4px;font-size:14px"><input type="checkbox" class="mre-t" value="${r.id}" ${inT.has(r.id)?'checked':''}> ${esc(r.date)} · ${esc(r.title)} <b>${esc(qzScTxt(r)||'')}</b> <span class="muted" style="font-size:12px">사진 ${(r.photos||[]).length}장</span></label>`).join(''):'<p class="muted" style="font-size:13px">이 달에 올린 쪽지시험이 없어요. 📸 쪽지시험 올리기로 먼저 올려 주세요.</p>'}
+  <label class="lb">먼슬리 시험</label><select class="inp" id="mre-m"><option value="">— 아직 안 봤어요 —</option>${Q.map(r=>`<option value="${r.id}" ${r.id===mq?'selected':''}>${esc(r.date)} · ${esc(r.title)} ${esc(qzScTxt(r)||'')}</option>`).join('')}</select>
+  ${ta('pa','💌 학부모님께','이번 달에 배운 것, 잘한 점, 보완할 점을 써 주세요',d.report,6)}
+  ${ta('lead','주간 쪽지시험 한 줄 요약','예) 품사 개념은 잡혔고, 전치사·접속사 구분에서 실수가 반복돼요',d.lead,2)}
+  ${ta('good','🌟 학습된 내용 (한 줄에 하나)','예) 명사·동사 개념 정답\n1형식 해석 정확',mrUnLines(d.good))}
+  ${ta('weak','💪 보완할 것 (제목: 내용)','예) 수일치: the number of 17·19번 오답\n시제: 현재완료+yesterday',mrUnPairs(d.weak))}
+  <div style="border-top:1px dashed var(--line);margin-top:12px;padding-top:4px"><p class="muted" style="font-size:12.5px;margin:6px 0 0">아래는 먼슬리 시험을 골랐을 때만 보여요.</p></div>
+  ${ta('ck','✅ 취약 유형 보완 점검 (항목 / 보완됨·일부·아직 / 근거)','예) There is / There are / 보완됨 / 6번 모두 정답\n전치사 뜻 / 일부 / 7번 9/10',mrUnChecks(m.checks))}
+  ${ta('out','이번 먼슬리 미출제','예) 전치사·접속사 고르기, a number of',m.out,2)}
+  ${ta('mg','🌟 먼슬리에서 확인된 학습 내용 (한 줄에 하나)','',mrUnLines(m.good))}
+  ${ta('mw','💪 먼슬리에서 보완할 것 (제목: 내용)','',mrUnPairs(m.weak))}
+  ${ta('ref','🔍 채점 참고 (한 줄에 하나)','예) 5-(6) 일을 한다는 오답입니다. (정답: 작동한다)',mrUnLines(m.refs))}
+  <div class="btns">${old?`<button class="btn btn-warn" onclick="if(this.dataset.c){mrDel('${id}')}else{this.dataset.c=1;this.textContent='정말 삭제?'}">삭제</button>`:''}<button class="btn btn-ghost" onclick="mrImpOpen()">취소</button><button class="btn btn-navy" onclick="mrEditSave('${sid}','${ym}')">저장</button></div>`)}
+function mrEditSave(sid,ym){const id='MR'+ym.replace('-','')+'_'+sid,v=k=>($('#mre-'+k)||{}).value||'',old=(DB.QZ||[]).find(r=>r.id===id);
+  const pick=[...document.querySelectorAll('.mre-t:checked')].map(x=>x.value),mq=v('m');
+  if(!v('pa').trim()){toast('학부모님께 쓸 말을 넣어 주세요');return}
+  const qq=k=>(DB.QZ||[]).find(r=>r.id===k);
+  const tests=pick.filter(k=>k!==mq).map(qq).filter(Boolean).sort((a,b)=>a.date<b.date?-1:1).map(r=>({date:(r.date||'').slice(5).replace('-','/').replace(/^0/,'').replace('/0','/'),title:r.title,score:qzScTxt(r)||'',qz:r.id}));
+  let mo=null;if(mq){const r=qq(mq);const sc=r&&r.score?String(r.score).replace(/\s/g,'').replace(/\/100$/,'').replace(/점$/,''):null;
+    mo={score:sc,title:r?r.title:'',date:r?r.date:'',qz:mq,checks:mrChecks(v('ck')),out:v('out').trim(),good:mrLines(v('mg')),weak:mrPairs(v('mw')),refs:mrLines(v('ref'))}}
+  const s=stu(sid)||{},rec={id,kind:'MR',sid,ym,date:TODAY,book:'MR',title:`${+ym.slice(5)}월 먼슬리 리포트`,by:(old&&old.by)||ME.id,at:nowStr(),
+    d:{school:(old&&old.d&&old.d.school)||[s.school,s.grade].filter(Boolean).join(' '),lead:v('lead').trim(),good:mrLines(v('good')),weak:mrPairs(v('weak')),check:(old&&old.d&&old.d.check)||[],report:v('pa').trim(),tests,monthly:mo}};
+  DB.QZ=DB.QZ||[];const i=DB.QZ.findIndex(r=>r.id===id);if(i>=0)DB.QZ[i]=rec;else DB.QZ.push(rec);save();toast('저장했어요 📊');mrPrev(id)}
+function mrDel(id){DB.QZ=(DB.QZ||[]).filter(r=>r.id!==id);save();toast('삭제했어요');mrImpOpen()}
 function mrPrev(id,q){const r=(DB.QZ||[]).find(x=>x.id===id);if(!r)return;
   if(q){modal(mrPhotosHtml(q,`mrPrev('${id}')`)+`<div class="btns"><button class="btn btn-ghost" onclick="mrImpOpen()">목록으로</button></div>`);return}
-  modal(`<div class="card" style="padding:14px">${mrBodyHtml(r,qid=>`mrPrev('${id}','${qid}')`)}</div><div class="btns"><button class="btn btn-ghost" onclick="mrImpOpen()">목록으로</button></div>`)}
+  modal(`<div class="card" style="padding:14px">${mrBodyHtml(r,qid=>`mrPrev('${id}','${qid}')`)}</div><div class="btns"><button class="btn btn-ghost" onclick="mrImpOpen()">목록으로</button><button class="btn btn-navy" onclick="mrEdit('${r.sid}','${r.ym}')">수정</button></div>`)}
 
 /* 성적 추이 그래프 */
 function numScore(v){const m=String(v).match(/^\s*(\d+(?:\.\d+)?)\s*(?:점)?\s*(?:\/\s*(\d+))?\s*$/);if(!m)return null;const a=+m[1],b=m[2]?+m[2]:100;if(!b||a>b)return null;return Math.round(a/b*100)}

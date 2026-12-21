@@ -1744,7 +1744,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221190027';
+const APP_VER='20261221190110';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2565,6 +2565,13 @@ function saveSess(id){
   const pool=oneOff?weekSess(cur&&cur.week||ws).filter(x=>!x._off):sessions();
   const clash=pool.find(x=>x.id!==id&&x.id!==(cur&&cur.of)&&x.day===day&&x.room===room&&toMin(x.start)<toMin(end)&&toMin(start)<toMin(x.end));
   let rm=room,moved='';
+  /* 같은 시간·같은 강의실에 같은 종류 반이 이미 있으면 → 새로 만들지 않고 그 반에 학생을 넣어요 */
+  const yb0=document.querySelector('#ss-y button.on'),typ0=yb0?yb0.dataset.y:'cls';
+  const twin=clash&&!oneOff&&!clash.week&&(clash.typ||'cls')===typ0?clash:null;
+  if(twin){const add=UI.ss.sids.filter(x=>!(twin.sids||[]).includes(x));twin.sids=[...new Set((twin.sids||[]).concat(UI.ss.sids))];
+    if(cur){cur.sids=(cur.sids||[]).filter(x=>!UI.ss.sids.includes(x));if(!cur.sids.length)DB.C=DB.C.filter(x=>x.id!==cur.id&&x.of!==cur.id)}
+    UI.ss.sids.forEach(x=>{const st=stu(x);if(st){const d=[...new Set(sessOf(x).map(c=>c.day))];if(d.length)st.days=d}});
+    save();closeModal();render();toast(add.length?`「${twin.name}」 반에 ${add.map(x=>(stu(x)||{}).name).join(', ')} 학생을 넣었어요`:`이미 「${twin.name}」 반에 들어가 있어요`);return}
   if(clash){const fr=ROOMS.map(x=>x[0]).find(k=>!pool.some(x=>x.id!==id&&x.id!==(cur&&cur.of)&&x.day===day&&x.room===k&&toMin(x.start)<toMin(end)&&toMin(start)<toMin(x.end)));
     if(!fr){toast(`이 시간엔 빈 강의실이 없어요 (「${clash.name}」 ${clash.start}~${clash.end}) · 시간을 바꿔 주세요`);return}
     rm=fr;moved=` · ${ROOMS.find(r=>r[0]===room)[1]}에 「${clash.name}」이 있어서 ${ROOMS.find(r=>r[0]===fr)[1]} 강의실로 넣었어요`}

@@ -482,6 +482,8 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:
 .stable .srow{cursor:pointer}.stable .srow:hover td{background:var(--navy-soft)}.stable .srow.warn td:first-child{box-shadow:inset 3px 0 0 #F4CF72}.stable .srow.danger td:first-child{box-shadow:inset 3px 0 0 var(--peach)}
 .stable td{vertical-align:middle}.stable .bdg{display:flex;flex-wrap:wrap;gap:3px;min-width:120px}.stable .bdg .chip{font-size:11px;padding:2px 7px}
 .psplit{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:start}
+.sp-sort{display:flex;flex-wrap:wrap;gap:4px;margin:0 2px 8px}.sp-sort button{font-size:12px;font-weight:700;padding:5px 9px;border-radius:99px;background:var(--navy-soft);color:var(--navy);border:1px solid transparent}.sp-sort button.on{background:var(--navy);color:#fff}
+.sp-gh{font-size:12px;font-weight:800;color:var(--navy);padding:10px 8px 4px;border-top:1px dashed var(--line);margin-top:4px}.sp-gh:first-child{border-top:0;margin-top:0;padding-top:2px}.sp-gh span{color:var(--muted);font-weight:600}
 .slist{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px}
 .mini-q{padding:8px 10px;font-size:13.5px;margin-bottom:8px}
 .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;margin-bottom:2px;position:relative}
@@ -1742,7 +1744,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221170722';
+const APP_VER='20261221172634';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3558,9 +3560,16 @@ function tQA(){
 /* 학생 이름 가나다순 */
 const stuSort=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko');
 /* 학생 페이지 왼쪽 학생 명단 (뒤로 가기 없이 바로 옮겨 다니기) */
+const SP_SORTS=[['all','가나다'],['tch','담당T'],['day','수업 요일'],['school','학교'],['grade','학년']];
+function spSort(){const k=UI.sps||store.get('fw-spsort')||'all';return SP_SORTS.some(x=>x[0]===k)?k:'all'}
+function spSet(k){UI.sps=k;store.set('fw-spsort',k);const a=$('#spa');if(a){const t=a.scrollTop;a.outerHTML=spList()}}
+function spRow(s){const st=stuStats(s.id);return `<button class="mrow ${s.id===UI.pv?'on':''}" onclick="UI.pv='${s.id}';render();scrollTo(0,0)"><b>${esc(s.name)}</b><small>${esc(s.school||'')} ${esc(s.grade||'')}</small>${st.sub?`<i class="dot sub" title="확인할 숙제">${st.sub}</i>`:''}${st.miss?`<i class="dot warn" title="밀린 숙제">${st.miss}</i>`:''}</button>`}
 function spRows(){const L=liveS().filter(s=>stuMatch(s,UI.spq||'')).sort(stuSort);
-  return L.map(s=>{const st=stuStats(s.id);return `<button class="mrow ${s.id===UI.pv?'on':''}" onclick="UI.pv='${s.id}';render();scrollTo(0,0)"><b>${esc(s.name)}</b><small>${esc(s.school||'')} ${esc(s.grade||'')}</small>${st.sub?`<i class="dot sub" title="확인할 숙제">${st.sub}</i>`:''}${st.miss?`<i class="dot warn" title="밀린 숙제">${st.miss}</i>`:''}</button>`}).join('')||'<div class="muted" style="padding:10px;font-size:13px">찾는 학생이 없어요</div>'}
-function spList(){return `<aside class="slist"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 6px 8px"><b style="color:var(--ink);font-size:14px">👥 학생 ${liveS().length}명</b><span class="muted" style="font-size:11.5px">가나다순</span></div><input class="inp mini-q" placeholder="🔍 이름 · 학교 찾기" value="${esc(UI.spq||'')}" oninput="UI.spq=this.value;const b=$('#spl');if(b)b.innerHTML=spRows()"><div id="spl">${spRows()}</div></aside>`}
+  if(!L.length)return '<div class="muted" style="padding:10px;font-size:13px">찾는 학생이 없어요</div>';
+  const k=spSort();if(k==='all')return L.map(spRow).join('');
+  const o=UI.pg2;UI.pg2=k;const G=pGroups(L);UI.pg2=o;
+  return G.map(g=>`<div class="sp-gh">${esc(g.h)} <span>${g.list.length}</span></div>${g.list.map(spRow).join('')}`).join('')}
+function spList(){const k=spSort();return `<aside class="slist" id="spa"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 6px 8px"><b style="color:var(--ink);font-size:14px">👥 학생 ${liveS().length}명</b></div><div class="sp-sort">${SP_SORTS.map(([v,l])=>`<button class="${v===k?'on':''}" onclick="spSet('${v}')">${l}</button>`).join('')}</div><input class="inp mini-q" placeholder="🔍 이름 · 학교 찾기" value="${esc(UI.spq||'')}" oninput="UI.spq=this.value;const b=$('#spl');if(b)b.innerHTML=spRows()"><div id="spl">${spRows()}</div></aside>`}
 function tPeople(){
   if(UI.pv&&stu(UI.pv))return tStuProfile(UI.pv);
   UI.pv=null;UI.pf=UI.pf||'all';

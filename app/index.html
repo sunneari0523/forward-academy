@@ -1742,7 +1742,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221143104';
+const APP_VER='20261221143456';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2231,7 +2231,7 @@ function tHome(){
   const vtoday=DB.tasks.filter(t=>ids.includes(t.sid)&&t.kind==='voca'&&t.date===TODAY), vdone=vtoday.filter(t=>t.status==='ok');
   const vres=DB.R.filter(r=>r.voca&&ids.includes(r.sid)&&r.date>=addD(TODAY,-2)).slice(-8).reverse();
   const toGrade=DB.E.filter(e=>exS(e).some(s=>ids.includes(s.id))).map(e=>({e,miss:exS(e).filter(s=>ids.includes(s.id)&&!e.res[s.id]).length})).filter(x=>x.miss).sort((a,b)=>a.e.date<b.e.date?1:-1);
-  return `<div class="ph" style="margin-bottom:10px"><div><h2 class="jua">안녕하세요, ${esc(tch(ME.id).name)}${isOwner()?'님':' 선생님'} 👋</h2><p>${lbl(TODAY)}</p></div></div>${inqBanner()}${pmBanner()}${hwLateBanner()}
+  return `<div class="ph" style="margin-bottom:10px"><div><h2 class="jua">안녕하세요, ${esc(tch(ME.id).name)}${isOwner()?'님':' 선생님'} 👋</h2><p>${lbl(TODAY)}</p></div></div>${inqBanner()}${pmBanner()}${hwLateBanner()}${mrBanner()}
   ${visitCard()}
   ${prepCard()}${renewCard()}
   ${pendingPR().map(r=>`<div class="prbanner" onclick="UI.tv='plan';UI.pmode=null;UI.ws='${r.sid}';UI.pw='${r.week}';UI.lf='all';render();scrollTo(0,0)">📝 <b>${esc((stu(r.sid)||{}).name||'')}</b> 학생이 ${lbl(r.week)} 주 플랜 수정을 요청했어요 <span>확인하기 ›</span></div>`).join('')}
@@ -3565,7 +3565,7 @@ function tPeople(){
   const pRow=s=>{const r=rate(s.id),d=petDays(s.id),n=cnote(s.id);return `<tr><td><button class="linkb" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">${esc(s.name)}</button>${n.logs.length?`<div class="muted" style="font-size:11.5px">상담 ${n.logs.length}회</div>`:''}</td><td>${riskBadge(s.id)||'<span class="muted">-</span>'}${riskWhy(s.id)}</td><td>${esc(s.school)} ${esc(s.grade)}</td><td style="font-size:13px">${esc(sLabel(s))}</td><td style="font-family:monospace">${esc(s.code)}</td><td>${r===null?'-':`<div style="display:flex;align-items:center;gap:8px"><div class="prog" style="width:70px;flex:none"><i style="width:${r}%;background:${r>=80?'var(--sage)':r>=50?'var(--butter)':'var(--peach)'}"></i></div>${r}%</div>`}</td><td>${MOODICON[mood(d)]} Lv.${pet(s.id).lv}</td><td style="font-size:13px">${esc(s.phone||'-')}<br><span class="muted">${esc(s.parent||'-')}</span></td><td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">📋 학생 페이지</button> <button class="btn btn-ghost btn-sm" onclick="editStu('${s.id}')">수정</button></td></tr>`};
   return `<div class="ph"><div><h2 class="jua">학생 관리</h2><p>학생 ${nReal(all)}명 · 이름을 누르면 플래너 · 숙제 · 채점 결과 · 단어 리포트 · 상담 일지를 한 페이지에서 봐요</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${isOwner()?`<button class="btn btn-ghost" onclick="gradPick()">🎓 졸업 처리</button>`:''}<button class="btn btn-ghost" onclick="bulkAdd()">📋 여러 명 한 번에 등록</button><button class="btn btn-navy" onclick="editStu()">+ 학생 등록</button></div></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${pendingHW().length?`<button class="btn btn-soft" onclick="UI.tv='plan';UI.pmode='review';render();scrollTo(0,0)">📸 확인할 숙제 ${pendingHW().length}개 한꺼번에 보기</button>`:''}<button class="btn btn-navy" onclick="UI.tv='plan';UI.pmode='class';UI.ps=[];render();scrollTo(0,0)">👥 여러 명에게 같은 숙제</button><button class="btn btn-soft" onclick="bulkRep()">📋 학부모 리포트 한꺼번에</button><button class="btn btn-ghost" onclick="UI.tv='att';UI.am='study';render();scrollTo(0,0)">⏱️ 공부 시간${(()=>{const n=liveS().filter(x=>sdLive(x.id)).length;return n?` <span class="chip c-ok" style="margin-left:4px">지금 ${n}명</span>`:''})()}</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${pendingHW().length?`<button class="btn btn-soft" onclick="UI.tv='plan';UI.pmode='review';render();scrollTo(0,0)">📸 확인할 숙제 ${pendingHW().length}개 한꺼번에 보기</button>`:''}<button class="btn btn-navy" onclick="UI.tv='plan';UI.pmode='class';UI.ps=[];render();scrollTo(0,0)">👥 여러 명에게 같은 숙제</button><button class="btn btn-soft" onclick="bulkRep()">📋 학부모 리포트 한꺼번에</button><button class="btn btn-soft" onclick="mrBulk()">🖼 월말 리포트 (이미지)</button><button class="btn btn-ghost" onclick="UI.tv='att';UI.am='study';render();scrollTo(0,0)">⏱️ 공부 시간${(()=>{const n=liveS().filter(x=>sdLive(x.id)).length;return n?` <span class="chip c-ok" style="margin-left:4px">지금 ${n}명</span>`:''})()}</button></div>
   ${pendingPR().map(r=>`<div class="prbanner" onclick="UI.pv='${r.sid}';UI.pw='${r.week}';UI.lf='all';render();scrollTo(0,0)">📝 <b>${esc((stu(r.sid)||{}).name||'')}</b> 학생이 ${lbl(r.week)} 주 플랜 수정을 요청했어요 <span>확인하기 ›</span></div>`).join('')}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><input class="inp ptab-q" style="max-width:260px" placeholder="🔍 이름 · 학교 · 학년 찾기" value="${esc(UI.pq)}" oninput="UI.pq=this.value;clearTimeout(UI.pqT);UI.pqT=setTimeout(()=>{render();const e=document.querySelector('.ptab-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"><span class="fl" style="font-weight:800;font-size:13.5px">묶어 보기</span><div class="chips-sel" style="margin:0">${[['all','전체'],['day','📅 요일별'],['school','🏫 학교별'],['grade','🎓 학년별'],['tch','🧑‍🏫 담당T별']].map(([k,l])=>`<button class="${UI.pg2===k?'on':''}" onclick="UI.pg2='${k}';render()">${l}</button>`).join('')}</div></div>
   <div class="chips-sel" style="margin-bottom:14px"><button class="${UI.pf==='all'?'on':''}" onclick="UI.pf='all';render()">전체 ${all.length}</button><button class="${UI.pf==='risk'?'on':''}" onclick="UI.pf='risk';render()" style="${UI.pf==='risk'?'':'color:var(--red)'}">⚠️ 주의 학생 ${all.filter(s=>risk(s.id).lv).length}</button>${ts.map(t=>`<button class="${UI.pf===t.id?'on':''}" onclick="UI.pf='${t.id}';render()">🧑‍🏫 ${esc(t.name)}</button>`).join('')}</div>
@@ -3595,7 +3595,7 @@ function tStuProfile(sid){
   const logs=n.logs.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at<b.at?1:-1));
   return `<button class="backlink" onclick="UI.pv=null;render();scrollTo(0,0)">← 학생 목록으로</button>
   <div class="ph"><div><h2 class="jua">${esc(s.name)} ${riskBadge(sid)}${pokeBig(sid)}</h2><p>${esc(s.school)} ${esc(s.grade)} · ${esc(sLabel(s))} · <b style="color:${nc&&diffD(TODAY,nc)<=1?'var(--red)':'inherit'}">${classLabel(nc)}</b> · 코드 <span style="font-family:monospace">${esc(s.code)}</span></p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-navy" onclick="UI.rm=TODAY.slice(0,7);monthReport('${sid}')">📄 월간 리포트</button><button class="btn btn-ghost" onclick="crSet('${sid}')">🔁 누적 복습 ${((stu(sid)||{}).cr||{}).on?'ON':'설정'}</button><button class="btn btn-ghost" onclick="editStu('${sid}')">기본 정보 수정</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-navy" onclick="mrOpen('${sid}')">🖼 월말 리포트</button><button class="btn btn-ghost" onclick="UI.rm=TODAY.slice(0,7);monthReport('${sid}')">📄 월간 리포트 (문자)</button><button class="btn btn-ghost" onclick="crSet('${sid}')">🔁 누적 복습 ${((stu(sid)||{}).cr||{}).on?'ON':'설정'}</button><button class="btn btn-ghost" onclick="editStu('${sid}')">기본 정보 수정</button></div></div>
   ${spJump(sid,logs.length)}
   <div id="sp-info" class="spsec"><div class="grid2">
     <div class="card"><h3 class="sec" style="margin-top:0">👤 기본 정보</h3>
@@ -4307,6 +4307,94 @@ function monthReport(sid){
   <div class="btns"><button class="btn btn-ghost" onclick="repSaveCm('${sid}');closeModal()">닫기</button><button class="btn btn-navy" onclick="repSaveCm('${sid}');copyText($('#rp-pv').textContent)">📋 카톡용으로 복사</button></div>`);
 }
 function repSaveCm(sid){const e=$('#rp-cm');if(!e)return;const v=e.value.trim(),n=cnote(sid),old=(n.rep||{})[UI.rm]||'';if(v===old)return;const w=cnoteW(sid);w.rep=w.rep||{};if(v)w.rep[UI.rm]=v;else delete w.rep[UI.rm];save();UI.mdirty=false}
+
+/* =========================================================
+   🖼 월말 학부모 리포트 (이미지) — 한 달 결과를 한 장으로
+   단어(숙제·시험·회독·누적 복습) · 쪽지시험 · F:OCUS · 학원 시험 · 수업 일지 · 선생님 한마디
+   이미지로 만들어서 휴대폰은 바로 카톡 공유, PC는 저장
+   ========================================================= */
+const MR_CSS=`.mr{width:720px;box-sizing:border-box;background:#fff;padding:28px 30px 22px;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#22303F;line-height:1.5}
+.mr *{box-sizing:border-box}.mr-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1F3A5F;padding-bottom:12px}
+.mr-b{font-size:13px;letter-spacing:3px;color:#7A9B80;font-weight:800}.mr-t{font-size:28px;font-weight:900;color:#1F3A5F;margin-top:2px}.mr-w{text-align:right}.mr-w b{display:block;font-size:24px}.mr-w span{font-size:13px;color:#667}
+.mr-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 4px}.mr-g div{background:#EEF2F7;border-radius:12px;padding:9px 12px}.mr-g small{display:block;font-size:11.5px;color:#667}.mr-g b{font-size:22px;color:#1F3A5F}.mr-g em{display:block;font-style:normal;font-size:11.5px;color:#667}
+.mr h4{font-size:15px;color:#1F3A5F;margin:18px 0 7px;border-left:4px solid #7A9B80;padding-left:8px}
+.mr-tb{width:100%;border-collapse:collapse;font-size:12.5px}.mr-tb th,.mr-tb td{border:1px solid #DDE2E8;padding:5px 7px;text-align:center;vertical-align:top}.mr-tb th{background:#EEF2F7;font-weight:700}.mr-tb td.l{text-align:left}
+.mr-p{font-size:13px;line-height:1.75;background:#FAFBF8;border:1px solid #E3E8E0;border-radius:10px;padding:10px 12px;margin:0;white-space:pre-wrap}
+.mr-ok{color:#5C7F64;font-weight:800}.mr-no{color:#C96B6B;font-weight:800}.mr-m{color:#889;font-size:11.5px}
+.mr-f{text-align:center;font-size:11px;color:#99A;margin-top:18px}`;
+function mrData(sid,ym,cmO){const inM=d=>d&&d.slice(0,7)===ym,end=ym===TODAY.slice(0,7)?TODAY:ym+'-31';
+  const base=reportData(sid,ym),V=wInit()?vrData(sid,ym):null;
+  const cr=DB.tasks.filter(t=>t.sid===sid&&t.cr&&inM(t.date)&&t.date<=end),crOk=cr.filter(t=>t.status==='ok').length;
+  const crR=DB.R.filter(r=>r.sid===sid&&r.voca&&r.cr&&inM(r.date)).map(r=>numScore(r.value)).filter(x=>x!==null);
+  const qz=qzOf(sid).filter(r=>inM(r.date)).reverse();
+  const fr=(DB.FR||[]).filter(r=>r.sid===sid&&fmYm(r.date)===ym).sort((a,b)=>a.date<b.date?-1:1);
+  const cm=cmO!=null?cmO.trim():((cnote(sid).rep||{})[ym]||'');
+  return Object.assign(base,{V,cr:cr.length,crOk,crAvg:crR.length?Math.round(crR.reduce((a,b)=>a+b,0)/crR.length):null,qz,fr,cm})}
+function mrBody(sid,ym,cm){const s=stu(sid)||{},D=mrData(sid,ym,cm),m=+ym.slice(5),V=D.V,t=tch(sTid(s))||{};
+  const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:null;
+  const tiles=[['수업',D.logs.length?D.logs.length+'회':'-',D.logs.length?`출석 ${D.att.출석}${D.att.지각?' · 지각 '+D.att.지각:''}${D.att.결석?' · 결석 '+D.att.결석:''}`:'수업 일지 기준'],
+    ['숙제',D.hwRate===null?'-':D.hwRate+'%',D.hw?`${D.hwDone} / ${D.hw}개 완료`:''],
+    ['단어 시험',V&&V.n?V.avg+'점':'-',V&&V.n?`${V.n}회 평균 · 통과 ${V.pass}회`:'']];
+  if(D.cr)tiles.push(['누적 복습',`${D.crOk} / ${D.cr}일`,D.crAvg!==null?'평균 '+D.crAvg+'점':'']);
+  const qp=D.qz.map(r=>qzScore(r).p).filter(x=>x!==null);if(D.qz.length)tiles.push(['쪽지시험',D.qz.length+'회',qp.length?'평균 '+Math.round(avg(qp))+'점':'']);
+  if(D.fr.length)tiles.push(['F:OCUS',avg(D.fr.map(r=>r.score))+'점',`${D.fr.length}회 · 평균 ${avg(D.fr.map(r=>r.grd))}등급`]);
+  else if(D.ex.length)tiles.push(['학원 시험',Math.round(avg(D.ex.map(e=>e.p)))+'점',D.ex.length+'회 평균']);
+  const rows=V?V.tasks.filter(t=>!t.cr&&t.date<=TODAY).map(vrRow).reverse():[];
+  const res=(st)=>`<span class="${st[1]==='#5C7F64'?'mr-ok':st[1]==='#C96B6B'?'mr-no':''}">${st[0]}</span>`;
+  const books=V?V.books.filter(B=>B.lv[0].length):[];
+  return `<div class="mr"><div class="mr-h"><div><div class="mr-b">FORWARD MONTHLY REPORT</div><div class="mr-t">${ym.slice(0,4)}년 ${m}월 학습 리포트</div></div><div class="mr-w"><b>${esc(s.name||'')}</b><span>${esc([s.school,s.grade].filter(Boolean).join(' '))}</span></div></div>
+  <div class="mr-g">${tiles.map(([a,b,c])=>`<div><small>${a}</small><b>${esc(b)}</b><em>${esc(c)}</em></div>`).join('')}</div>
+  ${rows.length?`<h4>📒 단어 숙제</h4><table class="mr-tb"><tr><th>날짜</th><th>범위</th><th>응시</th><th>최고점</th><th>결과</th></tr>${rows.map(r=>`<tr><td>${esc(lbl(r.d))}</td><td class="l">${r.rd?'🔁 ':''}${esc(r.rng||r.title)}</td><td>${r.n?r.n+'번':'-'}</td><td>${esc(r.best)}</td><td>${res(r.st)}${r.tries>1?`<br><span class="mr-m">${r.tries}번 만에</span>`:''}</td></tr>`).join('')}</table>`:''}
+  ${D.cr?`<h4>🔁 누적 복습</h4><p class="mr-p">이번 달 누적 복습 ${D.cr}일 중 <b>${D.crOk}일 완료</b>${D.crAvg!==null?` · 평균 ${D.crAvg}점`:''}${D.cr-D.crOk?` · 못 한 날 ${D.cr-D.crOk}일`:''}</p>`:''}
+  ${books.length?`<h4>📚 회독 현황 <span class="mr-m" style="font-weight:400">(누적)</span></h4><p class="mr-p">${books.map(B=>`<b>${esc(bkOf(B.b).name)}</b>  `+[0,1,2].map(k=>B.lv[k].length?`${k===2?'3회독↑':(k+1)+'회독'} ${esc(runL(B.b,uRuns(B.lv[k],B.all)))}`:'').filter(Boolean).join(' · ')).join('\n')}${V.wr.length?`\n<b>아직 헷갈리는 단어 ${V.wr.length}개</b>  ${esc(V.wr.slice(0,12).map(x=>x.w).join(', '))}${V.wr.length>12?' …':''}`:''}</p>`:''}
+  ${D.qz.length?`<h4>📸 쪽지시험</h4><table class="mr-tb"><tr><th>날짜</th><th>종류</th><th>시험</th><th>점수</th><th style="width:44%">선생님 리포트</th></tr>${D.qz.map(r=>`<tr><td>${esc(lbl(r.date))}</td><td>${esc(qzBook(r.book))}</td><td class="l">${esc(r.title)}</td><td><b>${esc(qzScTxt(r)||'-')}</b></td><td class="l">${esc(r.rep||'')}</td></tr>`).join('')}</table>`:''}
+  ${D.fr.length?`<h4>🎯 F:OCUS 주간 모의고사</h4><table class="mr-tb"><tr><th>날짜</th><th>회차</th><th>점수</th><th>등급</th><th>틀린 문항</th></tr>${D.fr.map(r=>`<tr><td>${esc(lbl(r.date))}</td><td class="l">${esc(r.title)}</td><td><b>${r.score}</b></td><td>${r.grd}등급</td><td class="l mr-m">${r.wrong.length?esc(r.wrong.join(', ')):'없음'}</td></tr>`).join('')}</table>`:''}
+  ${D.ex.length||D.sc.length?`<h4>📝 시험 성적</h4><table class="mr-tb"><tr><th>날짜</th><th>시험</th><th>점수</th></tr>${D.ex.map(e=>`<tr><td>${esc(lbl(e.d))}</td><td class="l">${esc(e.t)}</td><td><b>${e.p}점</b></td></tr>`).join('')}${D.sc.map(e=>`<tr><td>-</td><td class="l">${esc(e.t)}</td><td><b>${esc(e.v)}</b></td></tr>`).join('')}</table>`:''}
+  ${D.logs.length?`<h4>📖 수업 일지</h4><table class="mr-tb"><tr><th>날짜</th><th>출결</th><th style="width:50%">수업 내용</th><th>테스트</th></tr>${D.logs.map(l=>`<tr><td>${esc(lbl(l.date))}</td><td>${l.att==='결석'?'<span class="mr-no">결석</span>':l.att==='지각'?'지각':'출석'}</td><td class="l">${esc((l.content||'').trim())}</td><td class="l mr-m">${esc([l.voca,l.syntax,l.exam].filter(x=>x&&String(x).trim()).join(' / '))}</td></tr>`).join('')}</table>`:''}
+  ${D.cm?`<h4>💬 선생님 한마디</h4><p class="mr-p">${esc(D.cm)}</p>`:''}
+  <div class="mr-f">${t.name?esc(t.name)+' 선생님 · ':''}포워드 영어학원 053-716-0859 · Forward, For the World.</div></div>`}
+
+/* 이미지 만들기 (html2canvas는 처음 한 번만 불러와요) */
+function mrLib(){if(window.html2canvas)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';s.onload=ok;s.onerror=()=>no(new Error('이미지 도구를 불러오지 못했어요'));document.head.appendChild(s)})}
+async function mrBlob(sid,ym,cm){await mrLib();const box=document.createElement('div');box.style.cssText='position:fixed;left:-10000px;top:0;z-index:-1';box.innerHTML=`<style>${MR_CSS}</style>${mrBody(sid,ym,cm)}`;document.body.appendChild(box);
+  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;const c=await html2canvas(box.querySelector('.mr'),{scale:2,backgroundColor:'#ffffff',logging:false});return await new Promise(r=>c.toBlob(r,'image/png'))}finally{box.remove()}}
+const mrName=(sid,ym)=>`${(stu(sid)||{}).name||'학생'}_${+ym.slice(5)}월_리포트.png`;
+function mrDown(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+async function mrSend(files){try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return true}}catch(e){if(e&&e.name==='AbortError')return true}return false}
+
+/* 한 명: 미리보기 + 한마디 + 보내기 */
+function mrOpen(sid,ym){ym=ym||UI.mrm||mrDefYm();UI.mrm=ym;UI.rm=ym;const s=stu(sid),cm=(cnote(sid).rep||{})[ym]||'';UI.mrb=null;
+  modal(`<style>${MR_CSS}.mr-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}.mr-wrap .mr{transform-origin:0 0}</style><h3 class="jua">🖼 ${esc(s.name)} · ${+ym.slice(5)}월 리포트</h3>
+  <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 10px"><button class="btn btn-ghost btn-sm" onclick="repSaveCm('${sid}');mrOpen('${sid}',ymAdd('${ym}',-1))">‹ 이전 달</button><b style="font-size:16px">${ym.slice(0,4)}년 ${+ym.slice(5)}월</b><button class="btn btn-ghost btn-sm" ${ym>=TODAY.slice(0,7)?'disabled':''} onclick="repSaveCm('${sid}');mrOpen('${sid}',ymAdd('${ym}',1))">다음 달 ›</button></div>
+  <label class="lb" style="margin-top:0">💬 선생님 한마디 <span class="muted" style="font-weight:400">(리포트 맨 아래에 들어가요)</span></label>
+  <textarea class="inp" id="rp-cm" rows="3" placeholder="예) 이번 달 단어 누적 복습을 하루도 안 빠지고 했어요. 다음 달은 서술형 영작을 집중해서 연습할게요." oninput="UI.mdirty=true;clearTimeout(UI.mrT);UI.mrT=setTimeout(()=>mrPrev('${sid}','${ym}'),500)">${esc(cm)}</textarea>
+  <label class="lb">미리보기</label><div class="mr-wrap" id="mr-pv"></div>
+  <div class="btns" style="flex-wrap:wrap"><button class="btn btn-ghost" onclick="repSaveCm('${sid}');closeModal()">닫기</button><button class="btn btn-soft" onclick="repSaveCm('${sid}');mrSave('${sid}','${ym}')">💾 이미지 저장</button><button class="btn btn-navy" onclick="repSaveCm('${sid}');mrShare('${sid}','${ym}')">📤 카톡으로 보내기</button></div>`);
+  mrPrev(sid,ym)}
+function mrPrev(sid,ym){const b=$('#mr-pv');if(!b)return;const e=$('#rp-cm'),cm=e?e.value:null;
+  b.innerHTML=mrBody(sid,ym,cm);const m=b.querySelector('.mr'),sc=Math.min(1,(b.clientWidth-2)/720);m.style.transform=`scale(${sc})`;b.style.height=Math.ceil(m.offsetHeight*sc)+2+'px';
+  const k=sid+ym+(cm||'');UI.mrb=null;mrBlob(sid,ym,cm).then(x=>{UI.mrb={k,b:x}}).catch(()=>{})}
+async function mrGet(sid,ym){const e=$('#rp-cm'),k=sid+ym+((e&&e.value)||'');if(UI.mrb&&UI.mrb.k===k)return UI.mrb.b;toast('이미지를 만드는 중이에요…');return await mrBlob(sid,ym,e?e.value:null)}
+async function mrShare(sid,ym){try{const b=await mrGet(sid,ym),f=new File([b],mrName(sid,ym),{type:'image/png'});if(!(await mrSend([f]))){mrDown(b,f.name);toast('이 기기는 바로 보내기가 안 돼서 이미지로 저장했어요')}UI.mrd=UI.mrd||{};UI.mrd[sid+ym]=1}catch(e){toast(e.message||'이미지를 못 만들었어요')}}
+async function mrSave(sid,ym){try{const b=await mrGet(sid,ym);mrDown(b,mrName(sid,ym));toast('이미지를 저장했어요 💾')}catch(e){toast(e.message||'이미지를 못 만들었어요')}}
+
+/* 여러 명: 월말에 한 번에 */
+function mrDefYm(){const d=+TODAY.slice(8);return d<=7?ymAdd(TODAY.slice(0,7),-1):TODAY.slice(0,7)}
+function mrBulk(ym){ym=ym||UI.mrm||mrDefYm();UI.mrm=ym;UI.mrd=UI.mrd||{};if(!wInit()){toast('단어 목록을 불러오는 중이에요. 잠시 뒤 다시 눌러주세요');return}
+  const L=liveS().filter(s=>(UI.pf==='all'||!UI.pf||(UI.pf==='risk'?risk(s.id).lv:sTid(s)===UI.pf))&&stuMatch(s,UI.pq||'')).sort((a,b)=>a.name<b.name?-1:1);
+  modal(`<h3 class="jua">🖼 ${+ym.slice(5)}월 월말 리포트 · ${L.length}명</h3><p class="muted" style="font-size:13px;margin-top:4px">학생마다 한 달 결과를 이미지 한 장으로 만들어요. <b>보내기</b>를 누르면 휴대폰에서는 카톡 공유가 바로 열려요. 이름을 누르면 미리보기와 선생님 한마디를 쓸 수 있어요.</p>
+  <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0"><button class="btn btn-ghost btn-sm" onclick="mrBulk(ymAdd('${ym}',-1))">‹ 이전 달</button><b>${ym.slice(0,4)}년 ${+ym.slice(5)}월</b><button class="btn btn-ghost btn-sm" ${ym>=TODAY.slice(0,7)?'disabled':''} onclick="mrBulk(ymAdd('${ym}',1))">다음 달 ›</button></div>
+  ${L.map(s=>{const done=UI.mrd[s.id+ym],cm=(cnote(s.id).rep||{})[ym];return `<div class="list-row" style="display:flex;align-items:center;gap:8px"><b style="flex:1;color:var(--ink);cursor:pointer" onclick="mrOpen('${s.id}','${ym}')">${done?'✔ ':''}${esc(s.name)} <span class="muted" style="font-weight:400;font-size:12.5px">${esc([s.school,s.grade].filter(Boolean).join(' '))}${cm?' · 한마디 ✓':''}</span></b><button class="btn btn-ghost btn-sm" onclick="mrOpen('${s.id}','${ym}')">미리보기</button><button class="btn ${done?'btn-ghost':'btn-navy'} btn-sm" onclick="mrShare('${s.id}','${ym}').then(()=>mrBulk('${ym}'))">📤 보내기</button></div>`}).join('')||'<div class="empty">학생이 없어요</div>'}
+  <div class="btns" style="flex-wrap:wrap"><button class="btn btn-ghost" onclick="closeModal()">닫기</button><button class="btn btn-soft" id="mr-all" onclick="mrAll('${ym}')">💾 전체 이미지 한 번에 저장</button></div>`)}
+async function mrAll(ym){const L=liveS().filter(s=>(UI.pf==='all'||!UI.pf||(UI.pf==='risk'?risk(s.id).lv:sTid(s)===UI.pf))&&stuMatch(s,UI.pq||'')).sort((a,b)=>a.name<b.name?-1:1),bt=$('#mr-all');
+  try{if(!window.JSZip)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=ok;s.onerror=()=>no(new Error('압축 도구를 불러오지 못했어요'));document.head.appendChild(s)});
+    const z=new JSZip();for(let i=0;i<L.length;i++){if(bt)bt.textContent=`만드는 중… ${i+1}/${L.length}`;z.file(mrName(L[i].id,ym),await mrBlob(L[i].id,ym))}
+    mrDown(await z.generateAsync({type:'blob'}),`포워드_${+ym.slice(5)}월_리포트.zip`);toast(`${L.length}명 리포트를 저장했어요 💾`)}
+  catch(e){toast(e.message||'저장하지 못했어요')}finally{if(bt)bt.textContent='💾 전체 이미지 한 번에 저장'}}
+/* 말일 무렵(마지막 3일 ~ 다음 달 3일) 선생님 현황 화면에 알림 */
+function mrBanner(){if(!ME||ME.role==='student'||ME.role==='parent')return '';const d=pd(TODAY),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),day=d.getDate();
+  if(!(day>last-3||day<=3))return '';const ym=day<=3?ymAdd(TODAY.slice(0,7),-1):TODAY.slice(0,7);
+  return `<div class="prbanner" onclick="UI.mrm='${ym}';mrBulk('${ym}')">🖼 <b>${+ym.slice(5)}월 월말 리포트</b>를 학부모님께 보낼 때예요 <span>만들기 ›</span></div>`}
 
 /* 홈페이지 상담 신청 관리 */
 const IST=[['new','새 문의','c-todo'],['done','상담 완료','c-sub'],['reg','등록','c-ok'],['hold','보류','c-miss']];

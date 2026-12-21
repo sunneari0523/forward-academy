@@ -1744,7 +1744,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221172634';
+const APP_VER='20261221173823';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3598,7 +3598,7 @@ function pGroups(ss){const k=UI.pg2;if(k==='all')return [{h:'',list:ss}];const m
   ss.forEach(s=>{if(k==='day'){const d=sDays(s);if(!d.length)add('요일 미정',s,99);[1,2,3,4,5,6,0].filter(x=>d.includes(x)).forEach(x=>add(WD[x]+'요일',s,(x+6)%7))}
     else if(k==='school')add(s.school||'학교 미정',s,s.school?0:1)
     else if(k==='grade'){const g=String(s.grade||'').trim();const i=GR_ORD.findIndex(x=>g.replace(/\s/g,'').includes(x)||x===g);add(g||'학년 미정',s,i<0?50:i)}
-    else{const t=tch(sTid(s));add(t?t.name+' 선생님':'담당 미정',s,t?(t.role==='owner'?0:1):9)}});
+    else{const t=tch(sTid(s));add(t?t.name+' 선생님':'담당 미정',s,t?(ME&&t.id===ME.id?-1:t.role==='owner'?0:1):9)}});
   return [...m.values()].sort((a,b)=>a.o-b.o||(a.h<b.h?-1:1))}
 /* ----- 상담 일지 ----- */
 const CFIELDS=[['goalUni','🎯 목표 대학','예) 홍익대, 국민대'],['goalMajor','🎨 목표 학과','예) 시각디자인과'],['grade','📊 현재 성적·등급','예) 1학기 기말 82점 / 모의 3등급'],['habit','📖 공부 습관','예) 단어는 잘 외우는데 서술형을 미룸'],['other','🏫 다른 학원 · 요일','예) 수학 ○○학원 화·목 / 실기학원 주말'],['parentWish','👪 학부모 요청','예) 내신 서술형 집중 원함'],['note','⚠️ 특이사항','예) 실기 대회 기간에는 숙제량 조절']];

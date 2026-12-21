@@ -925,7 +925,7 @@ const ownerId=()=>(DB.T.find(t=>t.role==='owner')||{}).id;
 function sTid(s){return s&&(s.tid||(cls(s.cid)||{}).tid)||ownerId()}
 const ROOMS=[['green','Green','#7A9B80'],['white','White','#9AA8B0'],['test','Test','#D9A441']];
 const isSess=c=>c&&c.room&&typeof c.day==='number'&&!c.week;
-function sessOf(sid){const v=isVac(wkStart(TODAY)),mv=v?vacMoved(sid):null;return DB.C.filter(c=>isSess(c)&&(c.sids||[]).includes(sid)&&(c.vac?v:!(mv&&mv.has(c.day)&&(c.typ||'cls')==='cls')))}
+function sessOf(sid){const v=isVac(wkStart(TODAY)),mv=v?vacMoved(sid):null;return DB.C.filter(c=>isSess(c)&&(c.sids||[]).includes(sid)&&(c.vac?v:c.vk?true:!(mv&&mv.has(c.day)&&(c.typ||'cls')==='cls')))}
 function sDays(s){if(!s)return [];const a=sessOf(s.id).map(c=>c.day);const b=Array.isArray(s.days)?s.days:(cls(s.cid)&&!isSess(cls(s.cid))?(cls(s.cid).days||[]):[]);return [...new Set(a.concat(b))]}
 function sDaysL(s){const d=sDays(s);return d.length?[1,2,3,4,5,6,0].filter(x=>d.includes(x)).map(x=>WD[x]).join('·'):'요일 미정'}
 function sLabel(s){return (tch(sTid(s))||{name:'-'}).name+' · '+sDaysL(s)}
@@ -2296,8 +2296,8 @@ function weekSess(ws){
   const reg=sessions().map(c=>over.has(c.id)?Object.assign({},c,{_off:one.find(o=>o.of===c.id).kind}):c);
   let out=reg.concat(one.filter(c=>c.kind!=='cancel'));
   if(!isVac(ws))return out.filter(c=>!c.vac);
-  const mv={};DB.C.filter(c=>c.vac&&VAC_CLS.some(v=>v[0]===c.id)).forEach(c=>(c.sids||[]).forEach(x=>(mv[x]=mv[x]||new Set()).add(c.day)));
-  return out.map(c=>{if(c.vac||c.week||(c.typ||'cls')!=='cls'||!(c.sids||[]).length)return c;const k=c.sids.filter(x=>!(mv[x]&&mv[x].has(c.day)));
+  const mv={};DB.C.filter(c=>c.vk&&VAC_CLS.some(v=>v[0]===c.vk)).forEach(c=>(c.sids||[]).forEach(x=>(mv[x]=mv[x]||new Set()).add(c.day)));
+  return out.map(c=>{if(c.vac||c.vk||c.week||(c.typ||'cls')!=='cls'||!(c.sids||[]).length)return c;const k=c.sids.filter(x=>!(mv[x]&&mv[x].has(c.day)));
     return k.length===c.sids.length?c:Object.assign({},c,{sids:k,_hide:!k.length})}).filter(c=>!c._hide);
 }
 function ttView(){
@@ -2352,38 +2352,55 @@ function ttMobile(ws,list){
 const timesList=()=>{const t=[];for(let m=(vacNow()?9:11)*60;m<=TT_END*60;m+=SLOT)t.push(fromMin(m));return t};
 
 /* ===== 🏖 겨울방학 시간표 신청 =====
-   학생이 고른 내용은 W(학생 본인 기록).vac 에 저장 → 선생님 화면이 열려 있으면 바로 시간표(vac:1 반)에 반영 */
+   원장이 만든 시간표의 반에 vk(자리 이름)를 붙여 두고, 학생이 제출하면 서버(fw_vac_pick)가 그 반에 바로 넣어요.
+   학생 선택 기록은 W(학생 본인 기록).vac */
 const VAC_DUE='2026-12-24';
 const VAC_CLS=[['cv_form','F:ORM',1],['cv_flow','F:LOW',2],['cv_core','CORE',4]];
 const VAC_TST=[['cv_t1',1],['cv_t2',2],['cv_t3',3]], VAC_CAP=5;
-const vacTN=(d,sid)=>{const c=DB.C.find(x=>x.id==='cv_t'+d);return c?(c.sids||[]).filter(x=>x!==sid).length:0};
+const vacS=k=>DB.C.find(c=>c.vk===k);
+const vacTN=(d,sid)=>{const c=vacS('cv_t'+d);return c?(c.sids||[]).filter(x=>x!==sid).length:0};
 const VAC_NAMES=['김다인','김시현','김채현','김채희','양수진','오승원','이규환','이진우','장시우','정예슬','정하린','최효제'];
-const vacSent=()=>!!DB.C.find(c=>c.id==='cv_mock');
+const vacSent=()=>{const m=vacS('cv_mock');return !!(m&&Array.isArray(m.to))};
 /* 안내 받는 학생 (보낼 때 정해진 명단) */
-function vacTo(){const m=DB.C.find(c=>c.id==='cv_mock');const to=m&&Array.isArray(m.to)?m.to:null;return to?liveS().filter(s=>to.includes(s.id)):[]}
+function vacTo(){const m=vacS('cv_mock');const to=m&&Array.isArray(m.to)?m.to:null;return to?liveS().filter(s=>to.includes(s.id)):[]}
 const vacMine=sid=>vacTo().some(s=>s.id===sid);
 const vacOpen=()=>vacSent()&&TODAY<=VAC_DUE&&(!ME||ME.role!=='student'||vacMine(ME.id));
 const vacMust=s=>/고\s*[23]/.test((s&&s.grade)||'');
 function vacRec(sid){const r=DB.W.find(w=>w.id===sid);return r&&r.vac}
 function vacMoved(sid){const v=vacRec(sid),m=new Set();if(v&&v.cls)VAC_CLS.forEach(([k,,d])=>{if(v.cls[k]===1)m.add(d)});return m}
 function vacSync(){if(ONLINE||!vacSent())return;let ch=0;
-  const want={};DB.C.filter(c=>c.vac).forEach(c=>want[c.id]=[]);
+  const want={};DB.C.filter(c=>c.vk).forEach(c=>want[c.vk]=(c.sids||[]).filter(x=>!vacTo().some(s=>s.id===x)));
   vacTo().forEach(s=>{const v=vacRec(s.id);if(!v)return;
     VAC_CLS.forEach(([k])=>{if(v.cls&&v.cls[k]===1&&want[k])want[k].push(s.id)});
     VAC_TST.forEach(([k,d])=>{if(v.tday===d&&want[k]&&want[k].length<VAC_CAP)want[k].push(s.id)});
     if((v.mock||vacMust(s))&&want.cv_mock)want.cv_mock.push(s.id)});
-  DB.C.filter(c=>c.vac).forEach(c=>{const a=[...(c.sids||[])].sort().join(),b=want[c.id].slice().sort().join();if(a!==b){c.sids=want[c.id];ch=1}});
+  DB.C.filter(c=>c.vk).forEach(c=>{const a=[...(c.sids||[])].sort().join(),b=want[c.vk].slice().sort().join();if(a!==b){c.sids=want[c.vk];ch=1}});
   if(ch)save()}
+const VAC_SLOTS=()=>[...VAC_CLS.map(([k,n,d])=>[k,`${WD[d]} ${n}반 (본수업)`,d,'cls',new RegExp(n.replace(':','').replace(/(.)/g,'$1\\s*:?\\s*'),'i')]),...VAC_TST.map(([k,d])=>[k,`${WD[d]} 테스트`,d,'test',/테스트|test/i]),['cv_mock','금 자체 모의고사',5,'mock',/모의/]];
+function vacCands(d){const ws=addD(wkStart(TODAY),7);
+  return DB.C.filter(c=>c.day===d&&c.room&&(isSess(c)||(c.week&&c.week>=ws&&c.kind!=='cancel'))).sort((a,b)=>a.start<b.start?-1:1)}
+function vacGuess(k,d,typ,re){const L=vacCands(d),at10=L.filter(c=>c.start==='10:00');
+  const cur=L.find(c=>c.vk===k);if(cur)return cur.id;
+  const f=at10.find(c=>typ==='cls'?re.test(c.name||''):((c.typ===typ)||re.test(c.name||'')));return f?f.id:''}
 function vacSend(){const all=liveS(),L=[],miss=[],dup=[];
   VAC_NAMES.forEach(n=>{const f=all.filter(s=>s.name.replace(/\s/g,'')===n);if(!f.length)miss.push(n);else{if(f.length>1)dup.push(n);L.push(...f)}});
   if(miss.length){alert(`학생 관리에 없는 이름이 있어요: ${miss.join(', ')}\n이름을 확인한 뒤 다시 눌러 주세요.`);return}
-  if(!confirm(`아래 ${L.length}명에게만 겨울방학 시간표 안내를 보낼까요?\n\n${L.map(s=>s.name+' '+(s.grade||'')).join(', ')}${dup.length?`\n\n⚠️ 같은 이름이 2명 이상: ${dup.join(', ')}`:''}\n\n· 앱 알림이 가고, 앱을 열면 선택 창이 떠요\n· 마감: ${lbl(VAC_DUE)}`))return;
-  const tid=ownerId()||ME.id,mk=(id,name,day,start,end,room,typ)=>{if(DB.C.find(c=>c.id===id))return;const o={id,name,tid,day,start,end,room,sids:[],vac:1};if(typ)o.typ=typ;DB.C.push(o)};
-  VAC_CLS.forEach(([id,n,d])=>mk(id,n,d,'10:00','12:00','green'));
-  VAC_TST.forEach(([id,d])=>mk(id,'테스트',d,'10:00','11:00','test','test'));
-  mk('cv_mock','자체 모의고사',5,'10:00','12:00','white','mock');DB.C.find(c=>c.id==='cv_mock').to=L.map(s=>s.id);
-  save();notify(L.map(s=>s.id),'📢 겨울방학 시간표 안내',`${lbl(VAC_DUE)}까지 수업 시간 · 테스트 요일 · 모의고사 응시를 골라 주세요`);
-  render();toast('안내를 보냈어요 📢')}
+  UI.vset={to:L.map(s=>s.id),dup};
+  const lab=c=>`${esc(c.name||'(이름 없음)')} · ${c.start}~${c.end} · ${(ROOMS.find(r=>r[0]===c.room)||['',''])[1]}${c.week?` · ${lbl(c.week)} 주만`:' · 매주'} · 👥${(c.sids||[]).length}`;
+  modal(`<h3 class="jua">📢 방학 시간표 안내 보내기</h3><p class="muted" style="font-size:13px;margin:2px 0 10px">학생이 제출하면 아래에서 고른 <b>지선쌤 시간표의 반</b>에 바로 들어가요. 맞게 골라졌는지 확인해 주세요.</p>
+  ${VAC_SLOTS().map(([k,t,d,typ,re])=>{const g=vacGuess(k,d,typ,re);return `<label class="lb">${t}</label><select class="inp" id="vs-${k}"><option value="">— 고르세요 —</option>${vacCands(d).map(c=>`<option value="${c.id}" ${c.id===g?'selected':''}>${lab(c)}</option>`).join('')}</select>`}).join('')}
+  <label class="lb">받는 학생 ${L.length}명</label><div style="font-size:13px;line-height:1.6">${L.map(s=>esc(s.name)+' <span class="muted">'+esc(s.grade||'')+'</span>').join(', ')}</div>
+  ${dup.length?`<p style="color:#C8372D;font-size:13px">⚠️ 같은 이름이 2명 이상: ${dup.join(', ')}</p>`:''}
+  <p class="muted" style="font-size:12.5px;margin-top:8px">· 테스트는 요일마다 정원 5명 (이미 들어가 있는 학생 포함) · 마감 ${lbl(VAC_DUE)}</p>
+  <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">취소</button><button class="btn btn-navy" onclick="vacGo()">${L.length}명에게 보내기</button></div>`)}
+function vacGo(){const set={},miss=[];VAC_SLOTS().forEach(([k,t])=>{const v=$('#vs-'+k).value;if(!v)miss.push(t);else set[k]=v});
+  if(miss.length){toast('반을 골라 주세요: '+miss.join(', '));return}
+  const ids=Object.values(set);if(new Set(ids).size!==ids.length){toast('같은 반이 두 번 골라졌어요');return}
+  DB.C.forEach(c=>{if(c.vk){delete c.vk;delete c.to}});
+  Object.entries(set).forEach(([k,id])=>{const c=DB.C.find(x=>x.id===id);c.vk=k;c.sids=c.sids||[]});
+  const m=vacS('cv_mock');m.to=UI.vset.to.slice();
+  save();notify(m.to,'📢 겨울방학 시간표 안내',`${lbl(VAC_DUE)}까지 수업 시간 · 테스트 요일 · 모의고사 응시를 골라 주세요`);
+  UI.vset=null;closeModal();render();toast(`${m.to.length}명에게 안내를 보냈어요 📢`)}
 function vacNudge(){const L=vacTo().filter(s=>!vacRec(s.id));if(!L.length)return;
   if(!confirm(`아직 안 고른 학생 ${L.length}명에게 다시 알림을 보낼까요?`))return;
   notify(L.map(s=>s.id),'⏰ 방학 시간표 선택 마감 임박',`${lbl(VAC_DUE)}까지 꼭 골라 주세요!`);toast('다시 알림을 보냈어요')}
@@ -2392,7 +2409,7 @@ function vacSum(v,s){if(!v)return '';const c=VAC_CLS.filter(([k])=>v.cls&&v.cls[
 function vacStaffCard(){
   if(!vacSent())return `<div class="card" style="margin-bottom:12px;border:2px dashed var(--navy)"><b class="jua" style="font-size:16px">🏖 겨울방학 시간표 신청</b><p class="muted" style="font-size:13px;margin:4px 0 10px">월 F:ORM · 화 F:LOW · 목 CORE (10~12시) · 테스트 월·화·수 10시 (요일별 정원 5명) · 금 10시 모의고사(고2·고3 필수) · 마감 ${lbl(VAC_DUE)}<br>받는 학생 ${VAC_NAMES.length}명: ${VAC_NAMES.join(', ')}</p><button class="btn btn-navy" onclick="vacSend()">📢 학생들에게 안내 보내기</button></div>`;
   const L=vacTo(),done=L.filter(s=>vacRec(s.id)),yet=L.filter(s=>!vacRec(s.id));
-  const cnt=id=>((DB.C.find(c=>c.id===id)||{}).sids||[]).length;
+  const cnt=k=>((vacS(k)||{}).sids||[]).length;
   return `<details class="card" style="margin-bottom:12px"><summary style="cursor:pointer"><b class="jua" style="font-size:16px">🏖 방학 시간표 신청</b> <span class="muted" style="font-size:13px">${done.length}/${L.length}명 응답 · 마감 ${lbl(VAC_DUE)}</span></summary>
   <div style="font-size:13px;margin:8px 0;line-height:1.7">${VAC_CLS.map(([k,n,d])=>`${WD[d]} ${n} <b>${cnt(k)}</b>명`).join(' · ')}<br>테스트 ${VAC_TST.map(([k,d])=>`${WD[d]} <b style="color:${cnt(k)>=VAC_CAP?'#C8372D':'inherit'}">${cnt(k)}/${VAC_CAP}</b>`).join(' · ')} · 금 모의고사 <b>${cnt('cv_mock')}</b>명</div>
   <div style="max-height:260px;overflow:auto;font-size:13px">${done.map(s=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b>${esc(s.name)}</b> <span class="muted">${esc(s.grade||'')}</span><br>${vacSum(vacRec(s.id),s)}</div>`).join('')}</div>
@@ -2407,27 +2424,30 @@ function vacPop(){if(!ME||ME.role!=='student'||!vacOpen()||vacRec(ME.id))return 
   let ss='';try{ss=sessionStorage.getItem('fw-vac-'+ME.id)}catch(e){}if(ss)return false;try{sessionStorage.setItem('fw-vac-'+ME.id,'1')}catch(e){}
   setTimeout(()=>ME&&ME.role==='student'&&vacForm(),300);return true}
 function vacForm(){const s=stu(ME.id),v=vacRec(ME.id)||{};
-  UI.vf=UI.vf&&UI.vf.sid===ME.id?UI.vf:{sid:ME.id,cls:Object.assign({},v.cls||{}),none:!!(v.cls&&!VAC_CLS.some(([k])=>v.cls[k]===1||v.cls[k]===0)&&v.at),tday:v.tday||0,mock:vacMust(s)?1:(v.mock??null)};
+  const pk=v.cls&&Object.keys(v.cls).find(k=>v.cls[k]===1||v.cls[k]===0);
+  UI.vf=UI.vf&&UI.vf.sid===ME.id?UI.vf:{sid:ME.id,pick:pk||'',mv:pk?v.cls[pk]:null,tday:v.tday||0,mock:vacMust(s)?1:(v.mock??null)};
   vacDraw()}
 function vacDraw(){const f=UI.vf,s=stu(ME.id),must=vacMust(s);
+  f.cls={};if(f.pick&&(f.mv===1||f.mv===0))f.cls[f.pick]=f.mv;
   const busy=new Set(VAC_CLS.filter(([k])=>f.cls[k]===1).map(([,,d])=>d));
   if(busy.has(f.tday)||(f.tday&&vacTN(f.tday,ME.id)>=VAC_CAP))f.tday=0;
   const sec=(t,sub)=>`<div style="margin:14px 0 6px"><b style="font-size:15px">${t}</b>${sub?`<div class="muted" style="font-size:12.5px">${sub}</div>`:''}</div>`;
   modal(`<div style="text-align:center"><div style="font-size:38px">🏖</div><h3 class="jua" style="margin:2px 0">겨울방학 시간표 안내</h3><p class="muted" style="font-size:13px;margin:0">다음 주(12/28 월)부터 방학 시간표로 바뀌어요 · <b>${lbl(VAC_DUE)}까지</b> 골라 주세요</p></div>
-  ${sec('🗓 본수업 · 오전 10:00 ~ 12:00','내 반을 찾아서 10시로 옮겨도 괜찮은지 골라 주세요')}
-  ${VAC_CLS.map(([k,n,d])=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><b style="flex:1">${WD[d]}요일 · ${n}반</b><div class="chips-sel">
-    <button style="padding:5px 10px;font-size:13px" class="${f.cls[k]===1?'on':''}" onclick="UI.vf.none=false;UI.vf.cls['${k}']=UI.vf.cls['${k}']===1?null:1;vacDraw()">가능</button>
-    <button style="padding:5px 10px;font-size:13px" class="${f.cls[k]===0?'on':''}" onclick="UI.vf.none=false;UI.vf.cls['${k}']=UI.vf.cls['${k}']===0?null:0;vacDraw()">어려움</button></div></div>`).join('')}
-  <div class="chips-sel" style="margin-top:8px"><button style="padding:5px 10px;font-size:13px" class="${f.none?'on':''}" onclick="UI.vf.none=!UI.vf.none;if(UI.vf.none)UI.vf.cls={};vacDraw()">위 반 수업 없어요</button></div>
-  ${sec('✏️ 테스트 요일 · 오전 10:00','월 · 화 · 수 중 하루 · 요일마다 <b>정원 5명</b> (내 본수업 요일은 고를 수 없어요)')}
-  <div class="chips-sel">${[1,2,3].map(d=>{const n=vacTN(d,ME.id),full=n>=VAC_CAP;return `<button class="${f.tday===d?'on':''}" ${busy.has(d)||full?'disabled style="opacity:.35"':''} onclick="UI.vf.tday=${d};vacDraw()">${WD[d]}요일 <small style="font-weight:500;opacity:.8">${full?'마감':(VAC_CAP-n)+'자리'}</small></button>`}).join('')}</div>
+  ${sec('🗓 본수업 · 오전 10:00 ~ 12:00','내 반 <b>하나만</b> 골라 주세요 (현재 본인 수업 요일로 선택하면 돼요)')}
+  <div class="chips-sel">${VAC_CLS.map(([k,n,d])=>`<button class="${f.pick===k?'on':''}" onclick="UI.vf.pick='${k}';vacDraw()">${WD[d]}요일 · ${n}반</button>`).join('')}</div>
+  ${f.pick?`<div style="display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--navy-soft)"><b style="flex:1;font-size:14px">${(VAC_CLS.find(x=>x[0]===f.pick)||[])[1]}반을 오전 10시로 옮겨도 괜찮나요?</b><div class="chips-sel">
+    <button style="padding:5px 10px;font-size:13px" class="${f.mv===1?'on':''}" onclick="UI.vf.mv=1;vacDraw()">가능</button>
+    <button style="padding:5px 10px;font-size:13px" class="${f.mv===0?'on':''}" onclick="UI.vf.mv=0;vacDraw()">어려움</button></div></div>`:''}
+  ${sec('✏️ 테스트 요일 · 오전 10:00','월 · 화 · 수 중 하루 (내 본수업 요일은 고를 수 없어요)')}
+  <div class="chips-sel">${[1,2,3].map(d=>{const n=vacTN(d,ME.id),full=n>=VAC_CAP;return `<button class="${f.tday===d?'on':''}" ${busy.has(d)||full?'disabled style="opacity:.35"':''} onclick="UI.vf.tday=${d};vacDraw()">${WD[d]}요일${full?' <small style="font-weight:500;opacity:.8">마감</small>':''}</button>`}).join('')}</div>
   ${sec('📝 금요일 자체 모의고사 · 오전 10:00',must?'고2 · 고3은 <b>필수 응시</b>예요':'응시할지 골라 주세요')}
   <div class="chips-sel">${must?`<button class="on" disabled>필수 응시</button>`:`<button class="${f.mock===1?'on':''}" onclick="UI.vf.mock=1;vacDraw()">응시할게요</button><button class="${f.mock===0?'on':''}" onclick="UI.vf.mock=0;vacDraw()">안 볼게요</button>`}</div>
   <p class="muted" style="font-size:12.5px;margin-top:12px">궁금한 점은 쪽지로 물어봐 주세요 💙</p>
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">나중에</button><button class="btn btn-navy" onclick="vacSave()">제출하기</button></div>`)}
 async function vacSave(){const f=UI.vf,s=stu(ME.id);if(UI.vbusy)return;
   const picked=VAC_CLS.filter(([k])=>f.cls[k]===1||f.cls[k]===0);
-  if(!picked.length&&!f.none){toast('내 반의 10시 가능 여부를 골라 주세요 (없으면 "위 반 수업 없어요")');return}
+  if(!f.pick){toast('내 본수업 반을 골라 주세요');return}
+  if(!picked.length){toast('10시로 옮겨도 괜찮은지 골라 주세요');return}
   if(!f.tday){toast('테스트 요일을 골라 주세요');return}
   if(!vacMust(s)&&f.mock!==1&&f.mock!==0){toast('모의고사 응시 여부를 골라 주세요');return}
   if(TODAY>VAC_DUE){toast('마감됐어요. 선생님께 쪽지로 말해 주세요');return}
@@ -2479,12 +2499,12 @@ function scSave(){const sc=UI.sc,s=stu(sc.sid),sid=sc.sid,rn=k=>(ROOMS.find(r=>r
   const keep=new Set(sc.rows.filter(r=>{const c=r.cid&&DB.C.find(x=>x.id===r.cid);return c&&same(c,r)}).map(r=>r.cid));
   const leave=sessOf(sid).filter(c=>!c.vac&&!keep.has(c.id)),gone=new Set(leave.filter(c=>(c.sids||[]).every(x=>x===sid)).map(c=>c.id));
   const todo=sc.rows.filter(r=>!keep.has(r.cid)),plan=[];
-  for(const r of todo){const join=sessions().find(c=>!gone.has(c.id)&&same(c,r));if(join){plan.push([r,join]);continue}
+  for(const r of todo){const join=sessions().find(c=>!gone.has(c.id)&&same(c,r))||sessions().find(c=>!gone.has(c.id)&&c.day===r.day&&c.start===r.start&&c.room===r.room&&(c.typ||'cls')===r.typ);if(join){plan.push([r,join]);continue}
     const clash=sessions().concat(plan.filter(p=>!p[1]).map(p=>p[0])).find(c=>!gone.has(c.id)&&c!==r&&c.day===r.day&&c.room===r.room&&toMin(c.start)<toMin(r.end)&&toMin(r.start)<toMin(c.end));
-    if(clash){toast(`${WD[r.day]} ${r.start} ${rn(r.room)} 강의실엔 이미 「${clash.name||'일정'}」이 있어요 (${clash.start}~${clash.end}) · 강의실이나 시간을 바꿔주세요`);return}
+    if(clash){toast(`${WD[r.day]} ${rn(r.room)} 강의실엔 이미 「${clash.name||'일정'}」(${clash.start}~${clash.end})이 있어요 · 그 반에 넣으려면 시작 시간을 ${clash.start}로 맞춰 주세요`);return}
     plan.push([r,null])}
   leave.forEach(c=>{if(gone.has(c.id)){DB.C=DB.C.filter(x=>x.id!==c.id&&x.of!==c.id)}else c.sids=(c.sids||[]).filter(x=>x!==sid)});
-  plan.forEach(([r,join])=>{if(join){join.sids=[...new Set((join.sids||[]).concat(sid))];return}
+  plan.forEach(([r,join])=>{if(join){join.sids=[...new Set((join.sids||[]).concat(sid))];r.end=join.end;r.tid=join.tid;return}
     const o={id:'c'+uid(),name:s.name,tid:r.tid,day:r.day,start:r.start,end:r.end,room:r.room,sids:[sid]};if(r.typ!=='cls')o.typ=r.typ;DB.C.push(o)});
   s.tid=sc.tid;delete s.cid;s.days=[...new Set(sc.rows.map(r=>r.day))];
   UI.sc=null;save();closeModal();render();toast('저장했어요 · 시간표에도 반영됐어요 🗓')}

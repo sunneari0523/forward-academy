@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221212307';
+const APP_VER='20261221212555';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3984,61 +3984,67 @@ function pQuiz(s){const v=UI.qzv&&sQuizView(s.id,'쪽지시험으로');if(v)retu
 
 /* ===== 먼슬리 리포트 (한 달 쪽지시험 + 먼슬리 결과) — Claude가 만든 파일을 올리면 학부모 화면에 떠요 ===== */
 const mrOf=sid=>(DB.QZ||[]).filter(r=>r.kind==='MR'&&r.sid===sid).sort((a,b)=>a.ym<b.ym?1:-1);
-const MRP_CSS=`.mrp{position:relative;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#22303F;max-width:720px;margin:0 auto;font-size:15px;line-height:1.65;word-break:keep-all}
-.mrp:before{content:'';position:absolute;inset:0;background:url(logo-mark.png) center 120px/58% auto repeat-y;opacity:.06;pointer-events:none;z-index:0}
+const MRP_CSS=`.mrp{position:relative;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#2B3A4A;max-width:720px;margin:0 auto;font-size:15px;line-height:1.7;word-break:keep-all}
+.mrp:before{content:'';position:absolute;inset:0;background:url(logo-mark.png) center 160px/56% auto repeat-y;opacity:.05;pointer-events:none;z-index:0}
 .mrp>*{position:relative;z-index:1}
-.mrp-h{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding-bottom:12px;border-bottom:3px solid #1E2F4F}
-.mrp-h img{height:30px;display:block}.mrp-h .t{font-size:12px;color:#7A8A82;margin-top:6px;letter-spacing:.3px}
-.mrp-who{text-align:right}.mrp-who b{display:block;font-size:24px;color:#1E2F4F;line-height:1.1}.mrp-who span{font-size:13px;color:#6B7A73}
-.mrp-score{margin:16px 0 0;background:#1E2F4F;color:#fff;border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}@media(max-width:520px){.mrp-score button{flex-basis:100%;padding:10px}}
-.mrp-score .n{font-size:46px;font-weight:800;line-height:1}.mrp-score .n small{font-size:16px;font-weight:500;opacity:.7;margin-left:3px}
-.mrp-score .l{flex:1;font-size:13px;opacity:.85}.mrp-score .l b{display:block;font-size:15.5px;opacity:1}
-.mrp-score button{background:#8FA89B;color:#fff;border:0;border-radius:20px;padding:8px 14px;font-weight:700;font-size:13.5px;cursor:pointer;white-space:nowrap;font-family:inherit}
-.mrp-pa{margin:14px 0 0;background:#fff;border:2px solid #8FA89B;border-radius:16px;padding:16px 18px;box-shadow:0 2px 10px rgba(30,47,79,.06)}
-.mrp-pa h4{margin:0 0 8px;font-size:17px;color:#1E2F4F}.mrp-pa p{margin:0;font-size:16px;line-height:1.85}
-.mrp h3{font-size:17px;color:#1E2F4F;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
-.mrp h3:before{content:'';width:5px;height:18px;border-radius:3px;background:#8FA89B}
+.mrp .J{font-family:'Jua',sans-serif;font-weight:400}
+.mrp-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mrp-h img{height:28px;display:block}
+.mrp-tag{display:inline-block;margin-top:6px;background:#E6F0E7;color:#4D6B5C;font-size:12.5px;font-weight:700;padding:3px 12px;border-radius:20px}
+.mrp-who{display:flex;align-items:center;gap:8px}.mrp-who img{width:52px;height:52px;border-radius:50%;background:#E6F0E7}
+.mrp-who b{display:block;font-size:24px;color:#1E2F4F;line-height:1.1}.mrp-who span{font-size:12.5px;color:#7A8A82}
+.mrp-score{margin:16px 0 0;background:linear-gradient(135deg,#E6F0E7,#F4F8F3);border-radius:24px;padding:16px 18px;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;border:2px solid #D3E2D6}
+.mrp-score .n{font-size:52px;color:#1E2F4F;line-height:1}.mrp-score .n small{font-size:17px;color:#7A8A82;margin-left:2px}
+.mrp-score .l{flex:1;font-size:13px;color:#5E7067}.mrp-score .l b{display:block;font-size:16px;color:#1E2F4F}
+.mrp-score button{background:#1E2F4F;color:#fff;border:0;border-radius:20px;padding:10px 16px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;font-family:inherit;box-shadow:0 3px 0 #8FA89B}
+@media(max-width:520px){.mrp-score button{flex-basis:100%}}
+.mrp-pa{margin:14px 0 0;background:#FFF8EC;border:2px dashed #F2C9A8;border-radius:24px;padding:16px 18px}
+.mrp-pa .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.mrp-pa .hd img{width:44px;height:44px;border-radius:50%;background:#FDEDE6}
+.mrp-pa h4{margin:0;font-size:19px;color:#B05F35}.mrp-pa p{margin:0;font-size:16px;line-height:1.9}
+.mrp h3{font-size:19px;color:#1E2F4F;margin:24px 0 10px;display:flex;align-items:center;gap:6px}
 .mrp-tl{display:flex;flex-direction:column;gap:8px}
-.mrp-tr{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #DDE4E0;border-radius:12px;padding:11px 14px;cursor:pointer;text-align:left;font-family:inherit;color:inherit;width:100%}
-.mrp-tr .d{font-size:12.5px;color:#7A8A82;width:44px;flex:none}.mrp-tr .t{flex:1;font-weight:600;font-size:15px}.mrp-tr .t small{display:block;font-weight:400;font-size:12.5px;color:#7A8A82}
-.mrp-tr .s{font-weight:800;color:#1E2F4F;font-size:16px;white-space:nowrap}
-.mrp-tr.m{background:#EEF3F0;border-color:#C9D8CF}
-.mrp-box{border-radius:14px;padding:14px 16px;margin-bottom:10px}
-.mrp-box h4{margin:0 0 8px;font-size:15.5px}
-.mrp-g{background:#EEF3F0}.mrp-g h4{color:#3F6352}.mrp-w{background:#FDF3EA}.mrp-w h4{color:#A4561F}
+.mrp-tr{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid #EEF2EF;border-radius:18px;padding:10px 14px;cursor:pointer;text-align:left;font-family:inherit;color:inherit;width:100%;box-shadow:0 2px 0 #EEF2EF}
+.mrp-tr .i{width:36px;height:36px;border-radius:12px;background:#E8F0F8;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.mrp-tr .t{flex:1;font-weight:700;font-size:15px}.mrp-tr .t small{display:block;font-weight:500;font-size:12.5px;color:#8A9A92}
+.mrp-tr .s{font-family:'Jua';color:#1E2F4F;font-size:20px;white-space:nowrap}
+.mrp-tr.m{background:#F4F8F3;border-color:#D3E2D6}.mrp-tr.m .i{background:#E6F0E7}
+.mrp-lead{background:#fff;border-radius:16px;padding:10px 14px;margin:0 0 10px;border:2px solid #EEF2EF}
+.mrp-box{border-radius:22px;padding:14px 16px;margin-bottom:10px}
+.mrp-box h4{margin:0 0 8px;font-size:17px}
+.mrp-g{background:#EEF6EF}.mrp-g h4{color:#3F6352}.mrp-w{background:#FFF1E8}.mrp-w h4{color:#B05F35}
 .mrp ul{list-style:none;margin:0;padding:0}
-.mrp-g li{padding-left:16px;position:relative;margin-bottom:6px}.mrp-g li:before{content:'';position:absolute;left:2px;top:10px;width:7px;height:7px;border-radius:50%;background:#8FA89B}
-.mrp-w li{margin-bottom:9px}.mrp-w li b{display:block;color:#1E2F4F;font-size:14.5px}.mrp-w li span{color:#4B5563;font-size:14.5px}
+.mrp-g li{padding-left:22px;position:relative;margin-bottom:6px}.mrp-g li:before{content:'🌱';position:absolute;left:0;top:0;font-size:13px}
+.mrp-w li{margin-bottom:10px;background:#fff;border-radius:14px;padding:8px 12px}.mrp-w li b{display:block;color:#1E2F4F;font-size:14.5px}.mrp-w li span{color:#5B6570;font-size:14px}
 .mrp-ck{display:flex;flex-direction:column;gap:8px}
-.mrp-ck div{background:#fff;border:1px solid #DDE4E0;border-radius:12px;padding:11px 14px}
-.mrp-ck b{font-size:15px;color:#1E2F4F}.mrp-ck p{margin:4px 0 0;font-size:14px;color:#4B5563}
+.mrp-ck div{background:#fff;border:2px solid #EEF2EF;border-radius:18px;padding:10px 14px}
+.mrp-ck b{font-size:15px;color:#1E2F4F}.mrp-ck p{margin:4px 0 0;font-size:14px;color:#5B6570}
 .mrp-chip{display:inline-block;font-size:12.5px;font-weight:800;padding:2px 10px;border-radius:20px;margin-left:6px;vertical-align:1px}
-.mrp-chip.ok{background:#DCEBE2;color:#2F6B4C}.mrp-chip.mid{background:#FBEFC9;color:#8A6A10}.mrp-chip.no{background:#FBE0D3;color:#B0482A}
-.mrp-out{font-size:13px;color:#7A8A82;margin:8px 2px 0}
-.mrp-ref{border:1px solid #DDE4E0;border-radius:14px;padding:12px 16px;background:#fff}.mrp-ref li{font-size:13.5px;color:#4B5563;margin-bottom:5px;padding-left:12px;position:relative}.mrp-ref li:before{content:'·';position:absolute;left:2px;font-weight:800;color:#8FA89B}
-.mrp-pt li{padding-left:26px;position:relative;margin-bottom:7px}.mrp-pt li:before{content:'';position:absolute;left:2px;top:5px;width:14px;height:14px;border:2px solid #1E2F4F;border-radius:4px}
-.mrp-f{margin-top:22px;padding-top:12px;border-top:1px solid #DDE4E0;font-size:12px;color:#9AA8A1;text-align:center}
-.mrp-ph img{width:100%;display:block;border-radius:12px;border:1px solid #DDE4E0;margin-bottom:10px}`;
-const MRP_CHIP={'보완됨':'ok','일부':'mid','아직':'no'};
-function mrBodyHtml(r,go){const d=r.d||{},s=stu(r.sid)||{},m=d.monthly,mo=+String(r.ym).slice(5),li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join(''),wk=a=>(a||[]).map(([k,v])=>`<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join('');
+.mrp-chip.ok{background:#DCEBE2;color:#2F6B4C}.mrp-chip.mid{background:#FFF0C2;color:#8A6A10}.mrp-chip.no{background:#FFE1D3;color:#B0482A}
+.mrp-out{font-size:13px;color:#7A8A82;margin:8px 4px 0}
+.mrp-ref{border-radius:20px;padding:12px 16px;background:#F3F5F8}.mrp-ref li{font-size:13.5px;color:#5B6570;margin-bottom:5px;padding-left:14px;position:relative}.mrp-ref li:before{content:'•';position:absolute;left:2px;color:#8FA89B}
+.mrp-pt li{padding-left:26px;position:relative;margin-bottom:7px}.mrp-pt li:before{content:'';position:absolute;left:2px;top:5px;width:14px;height:14px;border:2px solid #8FA89B;border-radius:5px}
+.mrp-f{margin-top:24px;padding-top:14px;border-top:2px dotted #DDE4E0;font-size:12px;color:#9AA8A1;text-align:center}.mrp-f img{width:70px;display:block;margin:0 auto 6px;border-radius:50%}
+.mrp-ph img{width:100%;display:block;border-radius:16px;border:2px solid #EEF2EF;margin-bottom:10px}`;
+const MRP_CHIP={'보완됨':['ok','👍 보완됨'],'일부':['mid','✨ 조금 더'],'아직':['no','💪 다시 연습']};
+function mrBodyHtml(r,go){const d=r.d||{},s=stu(r.sid)||{},m=d.monthly,mo=+String(r.ym).slice(5),li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join(''),wk=a=>(a||[]).map(([k,v])=>`<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join(''),ch=b=>MRP_CHIP[b]||['mid',b];
   return `<div class="mrp"><style>${MRP_CSS}</style>
-  <div class="mrp-h"><div><img src="logo.png" alt="포워드 영어학원"><div class="t">${mo}월 먼슬리 리포트</div></div><div class="mrp-who"><b>${esc(s.name||'')}</b><span>${esc(d.school||[s.school,s.grade].filter(Boolean).join(' '))}</span></div></div>
-  ${m?`<div class="mrp-score"><div class="n">${esc(m.score==null?'-':m.score)}<small>/100</small></div><div class="l">${mo}월 먼슬리 테스트<b>${esc(m.title||'')}</b></div>${m.qz?`<button onclick="${go(m.qz)}">시험지 보기</button>`:''}</div>`:''}
-  <div class="mrp-pa"><h4>학부모님께</h4><p>${esc(d.report||'')}</p></div>
-  <h3>이번 달 시험</h3><div class="mrp-tl">
-  ${m&&m.qz?`<button class="mrp-tr m" onclick="${go(m.qz)}"><span class="d">${esc((m.date||'').slice(5).replace('-','/'))}</span><span class="t">먼슬리 테스트<small>시험지 보기 ›</small></span><span class="s">${esc(m.score==null?'-':m.score)}<small style="font-size:12px;font-weight:500">/100</small></span></button>`:''}
-  ${(d.tests||[]).map(t=>`<button class="mrp-tr" onclick="${go(t.qz)}"><span class="d">${esc(t.date||'-')}</span><span class="t">${esc(t.title)}<small>시험지 보기 ›</small></span><span class="s">${esc(t.score||'-')}</span></button>`).join('')}</div>
-  <h3>주간 쪽지시험</h3>${d.lead?`<p style="margin:0 0 10px">${esc(d.lead)}</p>`:''}
-  <div class="mrp-box mrp-g"><h4>학습된 내용</h4><ul>${li(d.good)}</ul></div>
-  <div class="mrp-box mrp-w"><h4>보완할 것</h4><ul>${wk(d.weak)}</ul></div>
-  ${m?`${(m.checks||[]).length?`<h3>취약 유형 보완 점검</h3><div class="mrp-ck">${m.checks.map(([a,b,c])=>`<div><b>${esc(a)}</b><span class="mrp-chip ${MRP_CHIP[b]||'mid'}">${esc(b)}</span><p>${esc(c)}</p></div>`).join('')}</div>`:''}
+  <div class="mrp-h"><div><img src="logo.png" alt="포워드 영어학원"><span class="mrp-tag">🗓 ${mo}월 먼슬리 리포트</span></div><div class="mrp-who"><div><b class="J">${esc(s.name||'')}</b><span>${esc(d.school||[s.school,s.grade].filter(Boolean).join(' '))}</span></div><img src="pet/happy.svg" alt=""></div></div>
+  ${m?`<div class="mrp-score"><div class="n J">${esc(m.score==null?'-':m.score)}<small>점</small></div><div class="l">${mo}월 먼슬리 테스트 · 100점 만점<b>${esc(m.title||'')}</b></div>${m.qz?`<button onclick="${go(m.qz)}">📄 시험지 보기</button>`:''}</div>`:''}
+  <div class="mrp-pa"><div class="hd"><img src="pet/pet.svg" alt=""><h4 class="J">💌 학부모님께</h4></div><p>${esc(d.report||'')}</p></div>
+  <h3 class="J">📝 이번 달 시험</h3><div class="mrp-tl">
+  ${m&&m.qz?`<button class="mrp-tr m" onclick="${go(m.qz)}"><span class="i">🏆</span><span class="t">먼슬리 테스트<small>${esc((m.date||'').slice(5).replace('-','/'))} · 시험지 보기 ›</small></span><span class="s">${esc(m.score==null?'-':m.score)}<small style="font-size:12px">점</small></span></button>`:''}
+  ${(d.tests||[]).map(t=>`<button class="mrp-tr" onclick="${go(t.qz)}"><span class="i">📄</span><span class="t">${esc(t.title)}<small>${esc(t.date||'')}${t.date?' · ':''}시험지 보기 ›</small></span><span class="s">${esc(t.score||'-')}</span></button>`).join('')}</div>
+  <h3 class="J">✏️ 주간 쪽지시험</h3>${d.lead?`<p class="mrp-lead">${esc(d.lead)}</p>`:''}
+  <div class="mrp-box mrp-g"><h4 class="J">🌟 학습된 내용</h4><ul>${li(d.good)}</ul></div>
+  <div class="mrp-box mrp-w"><h4 class="J">💪 보완할 것</h4><ul>${wk(d.weak)}</ul></div>
+  ${m?`${(m.checks||[]).length?`<h3 class="J">✅ 취약 유형 보완 점검</h3><div class="mrp-ck">${m.checks.map(([a,b,c])=>`<div><b>${esc(a)}</b><span class="mrp-chip ${ch(b)[0]}">${esc(ch(b)[1])}</span><p>${esc(c)}</p></div>`).join('')}</div>`:''}
   ${m.out?`<p class="mrp-out"><b style="color:#1E2F4F">이번 먼슬리 미출제</b> · ${esc(m.out)}</p>`:''}
-  <h3>먼슬리 테스트</h3>
-  <div class="mrp-box mrp-g"><h4>먼슬리에서 확인된 학습 내용</h4><ul>${li(m.good)}</ul></div>
-  <div class="mrp-box mrp-w"><h4>먼슬리에서 보완할 것</h4><ul>${wk(m.weak)}</ul></div>
-  ${(m.refs||[]).length?`<h3>채점 참고</h3><div class="mrp-ref"><ul>${li(m.refs)}</ul></div>`:''}`
-  :`${(d.check||[]).length?`<h3>먼슬리 확인 포인트</h3><div class="mrp-box" style="border:1.5px solid #1E2F4F;background:#fff"><ul class="mrp-pt">${li(d.check)}</ul></div>`:''}`}
-  <div class="mrp-f">Forward, For the World. · 포워드 영어학원 053-716-0859</div></div>`}
+  <h3 class="J">🏆 먼슬리 테스트</h3>
+  <div class="mrp-box mrp-g"><h4 class="J">🌟 먼슬리에서 확인된 학습 내용</h4><ul>${li(m.good)}</ul></div>
+  <div class="mrp-box mrp-w"><h4 class="J">💪 먼슬리에서 보완할 것</h4><ul>${wk(m.weak)}</ul></div>
+  ${(m.refs||[]).length?`<h3 class="J">🔍 채점 참고</h3><div class="mrp-ref"><ul>${li(m.refs)}</ul></div>`:''}`
+  :`${(d.check||[]).length?`<h3 class="J">🎯 먼슬리 확인 포인트</h3><div class="mrp-box" style="background:#fff;border:2px solid #D3E2D6"><ul class="mrp-pt">${li(d.check)}</ul></div>`:''}`}
+  <div class="mrp-f"><img src="pet/play.svg" alt="">이번 달도 수고 많았어요!<br>Forward, For the World. · 포워드 영어학원 053-716-0859</div></div>`}
 function mrPhotosHtml(id,back){const q=(DB.QZ||[]).find(x=>x.id===id);if(!q)return '';
   return `<style>${MRP_CSS}</style><button class="btn btn-ghost btn-sm" onclick="${back}">← 먼슬리 리포트로</button>
   <div class="card" style="margin-top:12px"><div class="mrp"><div class="mrp-h" style="margin-bottom:12px"><div><img src="logo.png" alt="포워드 영어학원"><div class="t">${esc(q.date||'')} · ${esc(q.title)}</div></div><div class="mrp-who"><b>${esc(q.score||'')}</b></div></div>

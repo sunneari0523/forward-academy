@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221191215';
+const APP_VER='20261221212307';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -3804,7 +3804,7 @@ function tPeople(){
   const pRow=s=>{const r=rate(s.id),d=petDays(s.id),n=cnote(s.id);return `<tr><td><button class="linkb" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">${esc(s.name)}</button>${n.logs.length?`<div class="muted" style="font-size:11.5px">상담 ${n.logs.length}회</div>`:''}</td><td>${riskBadge(s.id)||'<span class="muted">-</span>'}${riskWhy(s.id)}</td><td>${esc(s.school)} ${esc(s.grade)}</td><td style="font-size:13px">${esc(sLabel(s))}</td><td style="font-family:monospace">${esc(s.code)}</td><td>${r===null?'-':`<div style="display:flex;align-items:center;gap:8px"><div class="prog" style="width:70px;flex:none"><i style="width:${r}%;background:${r>=80?'var(--sage)':r>=50?'var(--butter)':'var(--peach)'}"></i></div>${r}%</div>`}</td><td>${MOODICON[mood(d)]} Lv.${pet(s.id).lv}</td><td style="font-size:13px">${esc(s.phone||'-')}<br><span class="muted">${esc(s.parent||'-')}</span></td><td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">📋 학생 페이지</button> <button class="btn btn-ghost btn-sm" onclick="stuSched('${s.id}')">🗓 수업 요일</button> <button class="btn btn-ghost btn-sm" onclick="editStu('${s.id}')">수정</button></td></tr>`};
   return `<div class="ph"><div><h2 class="jua">학생 관리</h2><p>학생 ${nReal(all)}명 · 가나다순 · 이름을 누르면 숙제 · 수업 일지 · 단어 리포트를 바로 봐요 (학생 정보는 이름 옆 버튼)</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${isOwner()?`<button class="btn btn-ghost" onclick="gradPick()">🎓 졸업 처리</button>`:''}<button class="btn btn-ghost" onclick="bulkAdd()">📋 여러 명 한 번에 등록</button><button class="btn btn-navy" onclick="editStu()">+ 학생 등록</button></div></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${pendingHW().length?`<button class="btn btn-soft" onclick="UI.tv='plan';UI.pmode='review';render();scrollTo(0,0)">📸 확인할 숙제 ${pendingHW().length}개 한꺼번에 보기</button>`:''}<button class="btn btn-navy" onclick="UI.tv='plan';UI.pmode='class';UI.ps=[];render();scrollTo(0,0)">👥 여러 명에게 같은 숙제</button><button class="btn btn-soft" onclick="kCompose()">📢 단체 쪽지</button><button class="btn btn-soft" onclick="bulkRep()">📋 학부모 리포트 한꺼번에</button><button class="btn btn-soft" onclick="mrBulk()">🖼 월말 리포트 (이미지)</button><button class="btn btn-ghost" onclick="UI.tv='att';UI.am='study';render();scrollTo(0,0)">⏱️ 공부 시간${(()=>{const n=liveS().filter(x=>sdLive(x.id)).length;return n?` <span class="chip c-ok" style="margin-left:4px">지금 ${n}명</span>`:''})()}</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${pendingHW().length?`<button class="btn btn-soft" onclick="UI.tv='plan';UI.pmode='review';render();scrollTo(0,0)">📸 확인할 숙제 ${pendingHW().length}개 한꺼번에 보기</button>`:''}<button class="btn btn-navy" onclick="UI.tv='plan';UI.pmode='class';UI.ps=[];render();scrollTo(0,0)">👥 여러 명에게 같은 숙제</button><button class="btn btn-soft" onclick="kCompose()">📢 단체 쪽지</button><button class="btn btn-soft" onclick="bulkRep()">📋 학부모 리포트 한꺼번에</button><button class="btn btn-soft" onclick="mrBulk()">🖼 월말 리포트 (이미지)</button><button class="btn btn-soft" onclick="mrImpOpen()">📊 먼슬리 리포트</button><button class="btn btn-ghost" onclick="UI.tv='att';UI.am='study';render();scrollTo(0,0)">⏱️ 공부 시간${(()=>{const n=liveS().filter(x=>sdLive(x.id)).length;return n?` <span class="chip c-ok" style="margin-left:4px">지금 ${n}명</span>`:''})()}</button></div>
   ${pendingPR().map(r=>`<div class="prbanner" onclick="UI.pv='${r.sid}';UI.pw='${r.week}';UI.lf='all';render();scrollTo(0,0)">📝 <b>${esc((stu(r.sid)||{}).name||'')}</b> 학생이 ${lbl(r.week)} 주 플랜 수정을 요청했어요 <span>확인하기 ›</span></div>`).join('')}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><input class="inp ptab-q" style="max-width:260px" placeholder="🔍 이름 · 학교 · 학년 찾기" value="${esc(UI.pq)}" oninput="UI.pq=this.value;clearTimeout(UI.pqT);UI.pqT=setTimeout(()=>{render();const e=document.querySelector('.ptab-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)"><span class="fl" style="font-weight:800;font-size:13.5px">묶어 보기</span><div class="chips-sel" style="margin:0">${[['all','전체'],['day','📅 요일별'],['school','🏫 학교별'],['grade','🎓 학년별'],['tch','🧑‍🏫 담당T별']].map(([k,l])=>`<button class="${UI.pg2===k?'on':''}" onclick="UI.pg2='${k}';render()">${l}</button>`).join('')}</div></div>
   <div class="chips-sel" style="margin-bottom:14px"><button class="${UI.pf==='all'?'on':''}" onclick="UI.pf='all';render()">전체 ${all.length}</button><button class="${UI.pf==='risk'?'on':''}" onclick="UI.pf='risk';render()" style="${UI.pf==='risk'?'':'color:var(--red)'}">⚠️ 주의 학생 ${all.filter(s=>risk(s.id).lv).length}</button>${ts.map(t=>`<button class="${UI.pf===t.id?'on':''}" onclick="UI.pf='${t.id}';render()">🧑‍🏫 ${esc(t.name)}</button>`).join('')}</div>
@@ -3915,8 +3915,8 @@ function stuResults(sid,nv){
 const QZ_OLD={FORM:'F:ORM',FLOW:'F:LOW'};
 const qzBook=b=>QZ_OLD[b]||b||'쪽지시험';
 /* 종류: 선생님이 직접 써요 (전에 쓴 이름은 자동 완성) */
-const qzKinds=()=>[...new Set(['F:ORM','F:LOW'].concat((DB.QZ||[]).map(r=>qzBook(r.book))))];
-const qzOf=sid=>(DB.QZ||[]).filter(r=>r.sid===sid).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at||'')<(b.at||'')?1:-1);
+const qzKinds=()=>[...new Set(['F:ORM','F:LOW'].concat((DB.QZ||[]).filter(r=>r.kind!=='MR').map(r=>qzBook(r.book))))];
+const qzOf=sid=>(DB.QZ||[]).filter(r=>r.sid===sid&&r.kind!=='MR').sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.at||'')<(b.at||'')?1:-1);
 /* 점수(선택): "8/10", "80", "80점" → 100점 환산, 없으면 null */
 function qzScore(r){return {p:r&&r.score?numScore(r.score):null}}
 const qzScTxt=r=>r.score?String(r.score).replace(/\s+/g,''):'';
@@ -3981,6 +3981,111 @@ function sQuizList(sid){const L=qzOf(sid);if(!L.length)return '';
 function sQuizView(sid,back){const r=(DB.QZ||[]).find(x=>x.id===UI.qzv&&x.sid===sid);if(!r){UI.qzv=null;return null}
   return `<style>${FR_CSS}</style><button class="btn btn-ghost btn-sm" onclick="UI.qzv=null;render()">← ${back}</button><div class="card" style="margin-top:12px">${qzReportBody(r)}</div>`}
 function pQuiz(s){const v=UI.qzv&&sQuizView(s.id,'쪽지시험으로');if(v)return v;return sQuizList(s.id)||'<div class="empty">아직 쪽지시험 리포트가 없어요.</div>'}
+
+/* ===== 먼슬리 리포트 (한 달 쪽지시험 + 먼슬리 결과) — Claude가 만든 파일을 올리면 학부모 화면에 떠요 ===== */
+const mrOf=sid=>(DB.QZ||[]).filter(r=>r.kind==='MR'&&r.sid===sid).sort((a,b)=>a.ym<b.ym?1:-1);
+const MRP_CSS=`.mrp{position:relative;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#22303F;max-width:720px;margin:0 auto;font-size:15px;line-height:1.65;word-break:keep-all}
+.mrp:before{content:'';position:absolute;inset:0;background:url(logo-mark.png) center 120px/58% auto repeat-y;opacity:.06;pointer-events:none;z-index:0}
+.mrp>*{position:relative;z-index:1}
+.mrp-h{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding-bottom:12px;border-bottom:3px solid #1E2F4F}
+.mrp-h img{height:30px;display:block}.mrp-h .t{font-size:12px;color:#7A8A82;margin-top:6px;letter-spacing:.3px}
+.mrp-who{text-align:right}.mrp-who b{display:block;font-size:24px;color:#1E2F4F;line-height:1.1}.mrp-who span{font-size:13px;color:#6B7A73}
+.mrp-score{margin:16px 0 0;background:#1E2F4F;color:#fff;border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}@media(max-width:520px){.mrp-score button{flex-basis:100%;padding:10px}}
+.mrp-score .n{font-size:46px;font-weight:800;line-height:1}.mrp-score .n small{font-size:16px;font-weight:500;opacity:.7;margin-left:3px}
+.mrp-score .l{flex:1;font-size:13px;opacity:.85}.mrp-score .l b{display:block;font-size:15.5px;opacity:1}
+.mrp-score button{background:#8FA89B;color:#fff;border:0;border-radius:20px;padding:8px 14px;font-weight:700;font-size:13.5px;cursor:pointer;white-space:nowrap;font-family:inherit}
+.mrp-pa{margin:14px 0 0;background:#fff;border:2px solid #8FA89B;border-radius:16px;padding:16px 18px;box-shadow:0 2px 10px rgba(30,47,79,.06)}
+.mrp-pa h4{margin:0 0 8px;font-size:17px;color:#1E2F4F}.mrp-pa p{margin:0;font-size:16px;line-height:1.85}
+.mrp h3{font-size:17px;color:#1E2F4F;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+.mrp h3:before{content:'';width:5px;height:18px;border-radius:3px;background:#8FA89B}
+.mrp-tl{display:flex;flex-direction:column;gap:8px}
+.mrp-tr{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #DDE4E0;border-radius:12px;padding:11px 14px;cursor:pointer;text-align:left;font-family:inherit;color:inherit;width:100%}
+.mrp-tr .d{font-size:12.5px;color:#7A8A82;width:44px;flex:none}.mrp-tr .t{flex:1;font-weight:600;font-size:15px}.mrp-tr .t small{display:block;font-weight:400;font-size:12.5px;color:#7A8A82}
+.mrp-tr .s{font-weight:800;color:#1E2F4F;font-size:16px;white-space:nowrap}
+.mrp-tr.m{background:#EEF3F0;border-color:#C9D8CF}
+.mrp-box{border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.mrp-box h4{margin:0 0 8px;font-size:15.5px}
+.mrp-g{background:#EEF3F0}.mrp-g h4{color:#3F6352}.mrp-w{background:#FDF3EA}.mrp-w h4{color:#A4561F}
+.mrp ul{list-style:none;margin:0;padding:0}
+.mrp-g li{padding-left:16px;position:relative;margin-bottom:6px}.mrp-g li:before{content:'';position:absolute;left:2px;top:10px;width:7px;height:7px;border-radius:50%;background:#8FA89B}
+.mrp-w li{margin-bottom:9px}.mrp-w li b{display:block;color:#1E2F4F;font-size:14.5px}.mrp-w li span{color:#4B5563;font-size:14.5px}
+.mrp-ck{display:flex;flex-direction:column;gap:8px}
+.mrp-ck div{background:#fff;border:1px solid #DDE4E0;border-radius:12px;padding:11px 14px}
+.mrp-ck b{font-size:15px;color:#1E2F4F}.mrp-ck p{margin:4px 0 0;font-size:14px;color:#4B5563}
+.mrp-chip{display:inline-block;font-size:12.5px;font-weight:800;padding:2px 10px;border-radius:20px;margin-left:6px;vertical-align:1px}
+.mrp-chip.ok{background:#DCEBE2;color:#2F6B4C}.mrp-chip.mid{background:#FBEFC9;color:#8A6A10}.mrp-chip.no{background:#FBE0D3;color:#B0482A}
+.mrp-out{font-size:13px;color:#7A8A82;margin:8px 2px 0}
+.mrp-ref{border:1px solid #DDE4E0;border-radius:14px;padding:12px 16px;background:#fff}.mrp-ref li{font-size:13.5px;color:#4B5563;margin-bottom:5px;padding-left:12px;position:relative}.mrp-ref li:before{content:'·';position:absolute;left:2px;font-weight:800;color:#8FA89B}
+.mrp-pt li{padding-left:26px;position:relative;margin-bottom:7px}.mrp-pt li:before{content:'';position:absolute;left:2px;top:5px;width:14px;height:14px;border:2px solid #1E2F4F;border-radius:4px}
+.mrp-f{margin-top:22px;padding-top:12px;border-top:1px solid #DDE4E0;font-size:12px;color:#9AA8A1;text-align:center}
+.mrp-ph img{width:100%;display:block;border-radius:12px;border:1px solid #DDE4E0;margin-bottom:10px}`;
+const MRP_CHIP={'보완됨':'ok','일부':'mid','아직':'no'};
+function mrBodyHtml(r,go){const d=r.d||{},s=stu(r.sid)||{},m=d.monthly,mo=+String(r.ym).slice(5),li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join(''),wk=a=>(a||[]).map(([k,v])=>`<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join('');
+  return `<div class="mrp"><style>${MRP_CSS}</style>
+  <div class="mrp-h"><div><img src="logo.png" alt="포워드 영어학원"><div class="t">${mo}월 먼슬리 리포트</div></div><div class="mrp-who"><b>${esc(s.name||'')}</b><span>${esc(d.school||[s.school,s.grade].filter(Boolean).join(' '))}</span></div></div>
+  ${m?`<div class="mrp-score"><div class="n">${esc(m.score==null?'-':m.score)}<small>/100</small></div><div class="l">${mo}월 먼슬리 테스트<b>${esc(m.title||'')}</b></div>${m.qz?`<button onclick="${go(m.qz)}">시험지 보기</button>`:''}</div>`:''}
+  <div class="mrp-pa"><h4>학부모님께</h4><p>${esc(d.report||'')}</p></div>
+  <h3>이번 달 시험</h3><div class="mrp-tl">
+  ${m&&m.qz?`<button class="mrp-tr m" onclick="${go(m.qz)}"><span class="d">${esc((m.date||'').slice(5).replace('-','/'))}</span><span class="t">먼슬리 테스트<small>시험지 보기 ›</small></span><span class="s">${esc(m.score==null?'-':m.score)}<small style="font-size:12px;font-weight:500">/100</small></span></button>`:''}
+  ${(d.tests||[]).map(t=>`<button class="mrp-tr" onclick="${go(t.qz)}"><span class="d">${esc(t.date||'-')}</span><span class="t">${esc(t.title)}<small>시험지 보기 ›</small></span><span class="s">${esc(t.score||'-')}</span></button>`).join('')}</div>
+  <h3>주간 쪽지시험</h3>${d.lead?`<p style="margin:0 0 10px">${esc(d.lead)}</p>`:''}
+  <div class="mrp-box mrp-g"><h4>학습된 내용</h4><ul>${li(d.good)}</ul></div>
+  <div class="mrp-box mrp-w"><h4>보완할 것</h4><ul>${wk(d.weak)}</ul></div>
+  ${m?`${(m.checks||[]).length?`<h3>취약 유형 보완 점검</h3><div class="mrp-ck">${m.checks.map(([a,b,c])=>`<div><b>${esc(a)}</b><span class="mrp-chip ${MRP_CHIP[b]||'mid'}">${esc(b)}</span><p>${esc(c)}</p></div>`).join('')}</div>`:''}
+  ${m.out?`<p class="mrp-out"><b style="color:#1E2F4F">이번 먼슬리 미출제</b> · ${esc(m.out)}</p>`:''}
+  <h3>먼슬리 테스트</h3>
+  <div class="mrp-box mrp-g"><h4>먼슬리에서 확인된 학습 내용</h4><ul>${li(m.good)}</ul></div>
+  <div class="mrp-box mrp-w"><h4>먼슬리에서 보완할 것</h4><ul>${wk(m.weak)}</ul></div>
+  ${(m.refs||[]).length?`<h3>채점 참고</h3><div class="mrp-ref"><ul>${li(m.refs)}</ul></div>`:''}`
+  :`${(d.check||[]).length?`<h3>먼슬리 확인 포인트</h3><div class="mrp-box" style="border:1.5px solid #1E2F4F;background:#fff"><ul class="mrp-pt">${li(d.check)}</ul></div>`:''}`}
+  <div class="mrp-f">Forward, For the World. · 포워드 영어학원 053-716-0859</div></div>`}
+function mrPhotosHtml(id,back){const q=(DB.QZ||[]).find(x=>x.id===id);if(!q)return '';
+  return `<style>${MRP_CSS}</style><button class="btn btn-ghost btn-sm" onclick="${back}">← 먼슬리 리포트로</button>
+  <div class="card" style="margin-top:12px"><div class="mrp"><div class="mrp-h" style="margin-bottom:12px"><div><img src="logo.png" alt="포워드 영어학원"><div class="t">${esc(q.date||'')} · ${esc(q.title)}</div></div><div class="mrp-who"><b>${esc(q.score||'')}</b></div></div>
+  <div class="mrp-ph">${(q.photos||[]).map(u=>`<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="시험지"></a>`).join('')||'<p class="muted">시험지 사진이 없어요.</p>'}</div></div></div>`}
+/* 학부모·학생 화면 */
+function pMr(s){const L=mrOf(s.id);if(!L.length)return '<div class="empty">아직 먼슬리 리포트가 없어요.</div>';
+  if(UI.mrq){const v=mrPhotosHtml(UI.mrq,"UI.mrq=null;render();scrollTo(0,0)");if(v)return v;UI.mrq=null}
+  const r=L.find(x=>x.ym===UI.mrym)||L[0];
+  return `${L.length>1?`<div class="pk" style="margin-bottom:10px">${L.map(x=>`<button class="${x.id===r.id?'on':''}" onclick="UI.mrym='${x.ym}';render()">${+x.ym.slice(5)}월</button>`).join('')}</div>`:''}
+  <div class="card" style="padding:16px">${mrBodyHtml(r,id=>`UI.mrq='${id}';render();scrollTo(0,0)`)}</div>`}
+function pMrBanner(s){const r=mrOf(s.id)[0];if(!r||UI.pt==='mr')return '';
+  return `<button class="exam" style="background:#1E2F4F;color:#fff;margin-bottom:12px" onclick="UI.pt='mr';UI.mrq=null;render();scrollTo(0,0)"><div style="flex:1"><b>📊 ${+r.ym.slice(5)}월 먼슬리 리포트가 나왔어요</b><div style="font-size:12.5px;opacity:.8">한 달 시험 결과와 실제 시험지를 확인해 보세요 ›</div></div></button>`}
+/* 선생님: 파일 올리기 · 미리보기 */
+function mrImpOpen(){const L=(DB.QZ||[]).filter(r=>r.kind==='MR').sort((a,b)=>a.ym<b.ym?1:a.ym>b.ym?-1:((stu(a.sid)||{}).name||'')<((stu(b.sid)||{}).name||'')?-1:1);
+  modal(`<h3 class="jua">📊 먼슬리 리포트</h3><p class="muted" style="font-size:13px;margin-top:4px">Claude가 만든 <b>먼슬리 리포트 올리기 파일(.json)</b>을 고르면 학생별 리포트와 시험지 사진이 한 번에 올라가고, 학부모 화면 <b>📊 먼슬리</b> 탭에 떠요. 같은 달 파일을 다시 올리면 새 내용으로 바뀌어요.</p>
+  <label class="btn btn-navy" style="cursor:pointer;width:100%;margin-top:10px;justify-content:center">📂 올리기 파일 고르기<input type="file" accept=".json,application/json" style="display:none" onchange="mrImpRead(this.files[0]);this.value=''"></label>
+  <div id="mri"></div>
+  ${L.length?`<label class="lb">올라간 리포트</label><div class="tbwrap"><table class="tb"><tr><th>월</th><th>학생</th><th>먼슬리</th><th></th></tr>${L.map(r=>`<tr><td>${esc(r.ym)}</td><td>${esc((stu(r.sid)||{}).name||'-')}</td><td><b>${esc(r.d&&r.d.monthly?r.d.monthly.score:'-')}</b></td><td><button class="btn btn-soft btn-sm" onclick="mrPrev('${r.id}')">미리보기</button></td></tr>`).join('')}</table></div>`:''}
+  <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button></div>`)}
+async function mrImpRead(f){if(!f)return;let P;try{P=JSON.parse(await f.text())}catch(e){toast('파일을 읽지 못했어요');return}
+  if(!P||P.kind!=='forward-monthly'||!Array.isArray(P.students)){toast('먼슬리 리포트 올리기 파일이 아니에요');return}
+  UI.mri=P;const all=liveS().slice().sort((a,b)=>a.name<b.name?-1:1);
+  $('#mri').innerHTML=`<label class="lb">${esc(P.ym)} · 학생 ${P.students.length}명 — 누구 리포트인지 확인해 주세요</label>
+  ${P.students.map((x,i)=>{const hit=all.filter(s=>s.name===x.name),n=(x.tests||[]).reduce((a,t)=>a+(t.photos||[]).length,0)+((x.monthly&&x.monthly.photos)||[]).length;
+    return `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="width:64px">${esc(x.name)}</b><select class="inp" id="mri-s${i}" style="flex:1"><option value="">— 올리지 않기 —</option>${all.map(s=>`<option value="${s.id}" ${hit.length===1&&hit[0].id===s.id?'selected':''}>${esc(s.name)} · ${esc([s.school,s.grade].filter(Boolean).join(' '))}</option>`).join('')}</select><span class="muted" style="font-size:12px;white-space:nowrap">사진 ${n}장</span></div>`}).join('')}
+  <button class="btn btn-navy" id="mri-go" style="width:100%;justify-content:center;margin-top:6px" onclick="mrImpGo()">⬆️ 올리기</button>`}
+async function mrImpGo(){const P=UI.mri,ym=P.ym,bt=$('#mri-go');if(!P)return;
+  const pick=P.students.map((x,i)=>({x,sid:($('#mri-s'+i)||{}).value})).filter(o=>o.sid);
+  if(!pick.length){toast('올릴 학생을 골라 주세요');return}
+  let tot=0,done=0;pick.forEach(({x})=>{(x.tests||[]).forEach(t=>tot+=(t.photos||[]).length);if(x.monthly)tot+=(x.monthly.photos||[]).length});
+  bt.disabled=true;UI.mdirty=true;
+  const up=async L=>{const o=[];for(const u of (L||[])){o.push(ONLINE?await upPhoto(u):u);done++;bt.textContent=`사진 올리는 중… ${done}/${tot}`}return o};
+  const put=rec=>{DB.QZ=DB.QZ||[];const i=DB.QZ.findIndex(r=>r.id===rec.id);if(i>=0)DB.QZ[i]=rec;else DB.QZ.push(rec)};
+  try{for(const {x,sid} of pick){const pre='MR'+ym.replace('-','')+'_'+sid,tests=[];
+      for(let i=0;i<(x.tests||[]).length;i++){const t=x.tests[i],id=pre+'_t'+i,ph=await up(t.photos);
+        put({id,sid,date:t.date?ym.slice(0,4)+'-'+t.date.split('/').map(n=>n.padStart(2,'0')).join('-'):ym,book:'주간 쪽지시험',title:t.title,score:t.score||'',rep:'',photos:ph,by:ME.id,at:nowStr()});
+        tests.push({date:t.date||'',title:t.title,score:t.score||'',qz:id})}
+      let mo=null;if(x.monthly){const id=pre+'_m',M=x.monthly,ph=await up(M.photos);
+        put({id,sid,date:M.date||TODAY,book:'먼슬리',title:`${+ym.slice(5)}월 먼슬리 테스트`,score:M.score==null?'':M.score+'/100',rep:'',photos:ph,by:ME.id,at:nowStr()});
+        mo={score:M.score,title:M.title,date:M.date,qz:id,checks:M.checks,out:M.out,good:M.good,weak:M.weak,refs:M.refs}}
+      put({id:pre,kind:'MR',sid,ym,date:TODAY,book:'MR',title:`${+ym.slice(5)}월 먼슬리 리포트`,by:ME.id,at:nowStr(),
+        d:{school:x.school,lead:x.lead,good:x.good,weak:x.weak,check:x.check||[],report:x.report,tests,monthly:mo}})}
+    save();UI.mdirty=false;UI.mri=null;toast(`먼슬리 리포트 ${pick.length}명 올렸어요 📊`);mrImpOpen()}
+  catch(e){bt.disabled=false;bt.textContent='⬆️ 다시 올리기';toast('사진 올리기에 실패했어요. 다시 눌러 주세요')}}
+function mrPrev(id,q){const r=(DB.QZ||[]).find(x=>x.id===id);if(!r)return;
+  if(q){modal(mrPhotosHtml(q,`mrPrev('${id}')`)+`<div class="btns"><button class="btn btn-ghost" onclick="mrImpOpen()">목록으로</button></div>`);return}
+  modal(`<div class="card" style="padding:14px">${mrBodyHtml(r,qid=>`mrPrev('${id}','${qid}')`)}</div><div class="btns"><button class="btn btn-ghost" onclick="mrImpOpen()">목록으로</button></div>`)}
 
 /* 성적 추이 그래프 */
 function numScore(v){const m=String(v).match(/^\s*(\d+(?:\.\d+)?)\s*(?:점)?\s*(?:\/\s*(\d+))?\s*$/);if(!m)return null;const a=+m[1],b=m[2]?+m[2]:100;if(!b||a>b)return null;return Math.round(a/b*100)}
@@ -4911,15 +5016,15 @@ function parentView(){
   const s=stu(UI.pk);UI.pt=UI.pt||'hw';
   const late=DB.tasks.filter(t=>t.sid===s.id&&hwLate(t)).length;
   const hasF=(DB.FR||[]).some(r=>r.sid===s.id);if(UI.pt==='focus'&&!hasF)UI.pt='hw';
-  const hasQ=qzOf(s.id).length>0;if(UI.pt==='quiz'&&!hasQ)UI.pt='hw';
-  const nav=[['hw','📸','숙제',late],['voca','✏️','단어 시험',0]].concat(hasQ?[['quiz','📝','쪽지시험',0]]:[],hasF?[['focus','🎯','모의고사',0]]:[],[['log','📝','수업 일지',0],['msg','💬','선생님께',0]]);
-  const body=UI.pt==='quiz'?pQuiz(s):UI.pt==='focus'?pFocus(s):UI.pt==='voca'?pVoca(s):UI.pt==='log'?pLog(s):UI.pt==='msg'?pMsg(s):pHW(s);
+  const hasQ=qzOf(s.id).length>0;if(UI.pt==='quiz'&&!hasQ)UI.pt='hw';const hasM=mrOf(s.id).length>0;if(UI.pt==='mr'&&!hasM)UI.pt='hw';
+  const nav=(hasM?[['mr','📊','먼슬리',0]]:[]).concat([['hw','📸','숙제',late],['voca','✏️','단어 시험',0]]).concat(hasQ?[['quiz','📝','쪽지시험',0]]:[],hasF?[['focus','🎯','모의고사',0]]:[],[['log','📝','수업 일지',0],['msg','💬','선생님께',0]]);
+  const body=UI.pt==='mr'?pMr(s):UI.pt==='quiz'?pQuiz(s):UI.pt==='focus'?pFocus(s):UI.pt==='voca'?pVoca(s):UI.pt==='log'?pLog(s):UI.pt==='msg'?pMsg(s):pHW(s);
   $('#app').innerHTML=`${ONLINE?'<div id="sync" class="sync ok">✓ 저장됨</div>':'<div class="demo-bar"><b>시연 버전</b> · 학부모 화면</div>'}<div class="s-wrap">
     <div class="s-top"><div class="who"><img src="logo-mark.png" alt=""><div><b>${esc(p.name||'학부모님')}</b><small>포워드 영어학원 학부모</small></div></div><div style="display:flex;gap:6px">${pushBtn('btn-navy')}<button class="btn btn-ghost btn-sm" onclick="logout()">로그아웃</button></div></div>
-    ${kids.length>1?`<div class="pk">${kids.map(k=>`<button class="${k.id===s.id?'on':''}" onclick="UI.pk='${k.id}';UI.pco=null;UI.fmv=null;UI.frv=null;UI.qzv=null;render()">${esc(k.name)}</button>`).join('')}</div>`:''}
+    ${kids.length>1?`<div class="pk">${kids.map(k=>`<button class="${k.id===s.id?'on':''}" onclick="UI.pk='${k.id}';UI.pco=null;UI.fmv=null;UI.frv=null;UI.qzv=null;UI.mrq=null;render()">${esc(k.name)}</button>`).join('')}</div>`:''}
     <div class="pkid"><b class="jua" style="font-size:20px">${esc(s.name)}</b> <span class="muted">${esc(s.school||'')} ${esc(s.grade||'')}</span></div>
-    ${praiseCard(s.id,1)}${pToday(s)}${pWarn(s)}${pSummary(s)}${body}</div>
-    <div class="bnav"><div class="in" style="--n:${nav.length}">${nav.map(([k,i,l,b])=>`<button class="${UI.pt===k?'on':''}" onclick="UI.pt='${k}';UI.pco=null;UI.fmv=null;UI.frv=null;UI.qzv=null;render();scrollTo(0,0)"><span class="i">${i}</span>${l}${b?`<span class="badge">${b}</span>`:''}</button>`).join('')}</div></div>`;
+    ${pMrBanner(s)}${praiseCard(s.id,1)}${pToday(s)}${pWarn(s)}${pSummary(s)}${body}</div>
+    <div class="bnav"><div class="in" style="--n:${nav.length}">${nav.map(([k,i,l,b])=>`<button class="${UI.pt===k?'on':''}" onclick="UI.pt='${k}';UI.pco=null;UI.fmv=null;UI.frv=null;UI.qzv=null;UI.mrq=null;render();scrollTo(0,0)"><span class="i">${i}</span>${l}${b?`<span class="badge">${b}</span>`:''}</button>`).join('')}</div></div>`;
 }
 function pWarn(s){
   const late=DB.tasks.filter(t=>t.sid===s.id&&hwLate(t)).sort((a,b)=>a.date<b.date?-1:1);

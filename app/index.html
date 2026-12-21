@@ -1744,7 +1744,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221185917';
+const APP_VER='20261221190027';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2499,15 +2499,27 @@ function scSave(){const sc=UI.sc,s=stu(sc.sid),sid=sc.sid,rn=k=>(ROOMS.find(r=>r
   const keep=new Set(sc.rows.filter(r=>{const c=r.cid&&DB.C.find(x=>x.id===r.cid);return c&&same(c,r)}).map(r=>r.cid));
   const leave=sessOf(sid).filter(c=>!c.vac&&!keep.has(c.id)),gone=new Set(leave.filter(c=>(c.sids||[]).every(x=>x===sid)).map(c=>c.id));
   const todo=sc.rows.filter(r=>!keep.has(r.cid)),plan=[];
-  for(const r of todo){const join=sessions().find(c=>!gone.has(c.id)&&same(c,r))||sessions().find(c=>!gone.has(c.id)&&c.day===r.day&&c.start===r.start&&c.room===r.room&&(c.typ||'cls')===r.typ);if(join){plan.push([r,join]);continue}
-    const clash=sessions().concat(plan.filter(p=>!p[1]).map(p=>p[0])).find(c=>!gone.has(c.id)&&c!==r&&c.day===r.day&&c.room===r.room&&toMin(c.start)<toMin(r.end)&&toMin(r.start)<toMin(c.end));
-    if(clash){toast(`${WD[r.day]} ${rn(r.room)} 강의실엔 이미 「${clash.name||'일정'}」(${clash.start}~${clash.end})이 있어요 · 그 반에 넣으려면 시작 시간을 ${clash.start}로 맞춰 주세요`);return}
+  const ov=(c,r,room)=>!gone.has(c.id)&&c!==r&&c.day===r.day&&c.room===room&&toMin(c.start)<toMin(r.end)&&toMin(r.start)<toMin(c.end);
+  const notes=[];
+  for(const r of todo){
+    /* 같은 요일·강의실에 시간이 겹치는 같은 종류 반이 있으면 그 반에 넣어요 (담당·시간이 조금 달라도) */
+    const join=sessions().find(c=>!gone.has(c.id)&&same(c,r))||sessions().find(c=>ov(c,r,r.room)&&(c.typ||'cls')===r.typ);
+    if(join){if(!same(join,r))notes.push(`${WD[r.day]} 「${join.name}」(${join.start}~${join.end})`);plan.push([r,join]);continue}
+    const pool=()=>sessions().concat(plan.filter(p=>!p[1]).map(p=>p[0]));
+    if(pool().some(c=>ov(c,r,r.room))){
+      /* 강의실이 다른 수업으로 차 있으면, 같은 시간 같은 종류 반(예: 테스트)이 다른 강의실에 있으면 거기에 넣어요 */
+      const j2=sessions().find(c=>!gone.has(c.id)&&c.day===r.day&&toMin(c.start)<toMin(r.end)&&toMin(r.start)<toMin(c.end)&&(c.typ||'cls')===r.typ);
+      if(j2){notes.push(`${WD[r.day]} 「${j2.name}」(${j2.start}~${j2.end} · ${rn(j2.room)})`);plan.push([r,j2]);continue}
+      /* 강의실이 차 있으면 빈 강의실로 자동으로 옮겨요 */
+      const fr=ROOMS.map(x=>x[0]).find(k=>!pool().some(c=>ov(c,r,k)));
+      if(!fr){toast(`${WD[r.day]} ${r.start}~${r.end}엔 빈 강의실이 없어요 · 시간을 바꿔 주세요`);return}
+      notes.push(`${WD[r.day]} ${r.start} → ${rn(fr)} 강의실`);r.room=fr}
     plan.push([r,null])}
   leave.forEach(c=>{if(gone.has(c.id)){DB.C=DB.C.filter(x=>x.id!==c.id&&x.of!==c.id)}else c.sids=(c.sids||[]).filter(x=>x!==sid)});
-  plan.forEach(([r,join])=>{if(join){join.sids=[...new Set((join.sids||[]).concat(sid))];r.end=join.end;r.tid=join.tid;return}
+  plan.forEach(([r,join])=>{if(join){join.sids=[...new Set((join.sids||[]).concat(sid))];r.end=join.end;r.tid=join.tid;r.room=join.room;r.start=join.start;return}
     const o={id:'c'+uid(),name:s.name,tid:r.tid,day:r.day,start:r.start,end:r.end,room:r.room,sids:[sid]};if(r.typ!=='cls')o.typ=r.typ;DB.C.push(o)});
   s.tid=sc.tid;delete s.cid;s.days=[...new Set(sc.rows.map(r=>r.day))];
-  UI.sc=null;save();closeModal();render();toast('저장했어요 · 시간표에도 반영됐어요 🗓')}
+  UI.sc=null;save();closeModal();render();toast(notes.length?'저장했어요 · '+notes.join(', ')+'에 맞췄어요':'저장했어요 · 시간표에도 반영됐어요 🗓')}
 function editSess(id,day,start,room){
   const ws=UI.ttw||wkStart(TODAY), wd=wkDays(ws);
   const c=id?DB.C.find(x=>x.id===id):{name:'',tid:ME.id,day,start,end:fromMin(Math.min(toMin(start)+90,TT_END*60)),room,sids:[]};
@@ -2552,12 +2564,17 @@ function saveSess(id){
   const oneOff=(cur&&cur.week)||(!id&&UI.ss.kind==='extra');
   const pool=oneOff?weekSess(cur&&cur.week||ws).filter(x=>!x._off):sessions();
   const clash=pool.find(x=>x.id!==id&&x.id!==(cur&&cur.of)&&x.day===day&&x.room===room&&toMin(x.start)<toMin(end)&&toMin(start)<toMin(x.end));
-  if(clash){toast(`${ROOMS.find(r=>r[0]===room)[1]} 강의실에 이미 「${clash.name}」 수업이 있어요 (${clash.start}~${clash.end})`);return}
-  const o={name,tid:$('#ss-t').value,day,start,end,room,sids:UI.ss.sids.slice()};
+  let rm=room,moved='';
+  if(clash){const fr=ROOMS.map(x=>x[0]).find(k=>!pool.some(x=>x.id!==id&&x.id!==(cur&&cur.of)&&x.day===day&&x.room===k&&toMin(x.start)<toMin(end)&&toMin(start)<toMin(x.end)));
+    if(!fr){toast(`이 시간엔 빈 강의실이 없어요 (「${clash.name}」 ${clash.start}~${clash.end}) · 시간을 바꿔 주세요`);return}
+    rm=fr;moved=` · ${ROOMS.find(r=>r[0]===room)[1]}에 「${clash.name}」이 있어서 ${ROOMS.find(r=>r[0]===fr)[1]} 강의실로 넣었어요`}
+  const o={name,tid:$('#ss-t').value,day,start,end,room:rm,sids:UI.ss.sids.slice()};
+  const touched=new Set([...(cur&&cur.sids||[]),...o.sids]);
   const yb=document.querySelector('#ss-y button.on'),yv=yb?yb.dataset.y:'cls';if(yv==='cls'){if(cur)delete cur.typ}else o.typ=yv;
   const m=$('#ss-m');if(m)o.memo=m.value.trim();
   if(id)Object.assign(cur,o);else if(UI.ss.kind==='extra')DB.C.push(Object.assign({id:'c'+uid(),kind:'extra',week:ws},o));else DB.C.push(Object.assign({id:'c'+uid()},o));
-  save();closeModal();render();toast(id?'저장했어요':UI.ss.kind==='extra'?`${lbl(ws)} 주에 「${name}」 보충을 넣었어요`:`「${name}」 반을 개설했어요`);
+  if(!oneOff)touched.forEach(x=>{const st=stu(x);if(st){const d=[...new Set(sessOf(x).map(c=>c.day))];if(d.length)st.days=d}});
+  save();closeModal();render();toast((id?'저장했어요':UI.ss.kind==='extra'?`${lbl(ws)} 주에 「${name}」 보충을 넣었어요`:`「${name}」 반을 개설했어요`)+moved+(oneOff?'':' · 학생 관리에도 반영됐어요'));
 }
 
 /* ----- 플래너 (강사용) ----- */

@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261222165820';
+const APP_VER='20261222170511';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2380,7 +2380,13 @@ function vacMoved(sid){const v=vacRec(sid),m=new Set();if(v&&v.cls)VAC_CLS.forEa
 /* 이 주만 시간 변경 (한 번만 만들어요, 이미 바꾼 주는 건드리지 않아요)
    월 F:ORM: 12/28 · 1/4 → 17시 (1/11부터는 원래 10시) · 화 F:LOW: 12/29 → 17시 (1/5부터는 원래 10시) */
 const VAC_MOVES=[[/F\s*:?\s*ORM/i,1,'2026-12-28','17:00'],[/F\s*:?\s*ORM/i,1,'2027-01-04','17:00'],[/F\s*:?\s*LOW/i,2,'2026-12-28','17:00']];
-function vacMoves(){let ch=0;
+/* 화요일 F:LOW ↔ 테스트 강의실 맞바꾸기 (매주, 한 번만) */
+function tueSwap(){if(DB.C.some(c=>c.rs==='tue1'))return 0;
+  const tue=sessions().filter(c=>c.day===2&&c.start==='10:00');
+  const F=tue.filter(c=>/F\s*:?\s*LOW/i.test(c.name||'')),T=tue.filter(c=>c.typ==='test'||/테스트/.test(c.name||''));
+  if(!F.length||!T.length)return 0;const rf=F[0].room,rt=T[0].room;if(rf===rt)return 0;
+  F.forEach(c=>{c.room=rt;c.rs='tue1'});T.forEach(c=>{c.room=rf;c.rs='tue1'});return 1}
+function vacMoves(){let ch=tueSwap();
   VAC_MOVES.forEach(([re,day,ws,st])=>{if(addD(ws,day-1)<TODAY)return;
     sessions().filter(c=>c.day===day&&c.start==='10:00'&&re.test(c.name||'')).forEach(c=>{
       if(DB.C.some(x=>x.of===c.id&&x.week===ws))return;

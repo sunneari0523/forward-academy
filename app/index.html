@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261222164732';
+const APP_VER='20261222165820';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1973,7 +1973,7 @@ function logout(){{const b=document.getElementById('lsbar');if(b){b.querySelecto
    학생 화면
    ========================================================= */
 let UI={};
-function render(){ ttTipHide(); if(ME&&ME.role==='parent'){if(!paOf(ME.id)){ME=null;return loginView()}parentView();navTrack();return} if(!ME||(ME.role==='student'&&!stu(ME.id))||(ME.role!=='student'&&!tch(ME.id))){ME=null;return loginView()} if(ME.role==='student'&&stu(ME.id).grad)return gradView(); if(ME.role==='student'){crEnsure(ME.id);if(!notePop()&&!vacPop()&&!newsPop())vocaNag()} if(ME.role!=='student')vacSync(); ME.role==='student'?studentView():staffView(); navTrack(); }
+function render(){ ttTipHide(); if(ME&&ME.role==='parent'){if(!paOf(ME.id)){ME=null;return loginView()}parentView();navTrack();return} if(!ME||(ME.role==='student'&&!stu(ME.id))||(ME.role!=='student'&&!tch(ME.id))){ME=null;return loginView()} if(ME.role==='student'&&stu(ME.id).grad)return gradView(); if(ME.role==='student'){crEnsure(ME.id);if(!notePop()&&!vacPop()&&!newsPop())vocaNag()} if(ME.role!=='student'){vacSync();vacMoves()} ME.role==='student'?studentView():staffView(); navTrack(); }
 function gradView(){const s=stu(ME.id);$('#app').innerHTML=`<div class="login"><div class="login-box" style="text-align:center"><img class="logo" src="logo.png" alt="포워드 영어학원"><div style="font-size:56px;margin:8px 0">🎓</div><h1 class="jua" style="font-size:26px">${esc(s.name)}, 졸업 축하해요!</h1><p class="sub" style="margin:12px 0 22px;line-height:1.7">그동안 포워드에서 정말 수고 많았어요.<br>앞으로의 길도 늘 응원할게요 🐾</p><button class="btn btn-navy" onclick="logout()">닫기</button></div></div>`}
 function sTasks(sid,date){return DB.tasks.filter(t=>t.sid===sid&&(t.date===date||(t.from&&t.from<=date&&date<t.date)))}
 function unreadS(sid){return DB.Q.filter(q=>q.sid===sid&&q.uS).length}
@@ -2377,6 +2377,19 @@ const vacOpen=()=>vacSent()&&TODAY<=VAC_DUE&&(!ME||ME.role!=='student'||vacMine(
 const vacMust=s=>/고\s*[23]/.test((s&&s.grade)||'');
 function vacRec(sid){const r=DB.W.find(w=>w.id===sid);return r&&r.vac}
 function vacMoved(sid){const v=vacRec(sid),m=new Set();if(v&&v.cls)VAC_CLS.forEach(([k,,d])=>{if(v.cls[k]===1)m.add(d)});return m}
+/* 이 주만 시간 변경 (한 번만 만들어요, 이미 바꾼 주는 건드리지 않아요)
+   월 F:ORM: 12/28 · 1/4 → 17시 (1/11부터는 원래 10시) · 화 F:LOW: 12/29 → 17시 (1/5부터는 원래 10시) */
+const VAC_MOVES=[[/F\s*:?\s*ORM/i,1,'2026-12-28','17:00'],[/F\s*:?\s*ORM/i,1,'2027-01-04','17:00'],[/F\s*:?\s*LOW/i,2,'2026-12-28','17:00']];
+function vacMoves(){let ch=0;
+  VAC_MOVES.forEach(([re,day,ws,st])=>{if(addD(ws,day-1)<TODAY)return;
+    sessions().filter(c=>c.day===day&&c.start==='10:00'&&re.test(c.name||'')).forEach(c=>{
+      if(DB.C.some(x=>x.of===c.id&&x.week===ws))return;
+      const dur=toMin(c.end)-toMin(c.start),en=fromMin(toMin(st)+dur);
+      const busy=k=>weekSess(ws).some(x=>x.id!==c.id&&!x._off&&x.day===day&&x.room===k&&toMin(x.start)<toMin(en)&&toMin(st)<toMin(x.end));
+      const room=!busy(c.room)?c.room:(ROOMS.map(r=>r[0]).find(k=>!busy(k))||c.room);
+      const n={id:'c'+uid(),kind:'move',of:c.id,week:ws,name:c.name,tid:c.tid,day,start:st,end:en,room,sids:(c.sids||[]).slice()};if(c.typ)n.typ=c.typ;
+      DB.C.push(n);ch=1})});
+  if(ch)save()}
 function vacSync(){if(ONLINE||!vacSent())return;let ch=0;
   const want={};DB.C.filter(c=>c.vk).forEach(c=>want[c.vk]=(c.sids||[]).filter(x=>!vacTo().some(s=>s.id===x)));
   vacTo().forEach(s=>{const v=vacRec(s.id);if(!v)return;

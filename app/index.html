@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261222151725';
+const APP_VER='20261222163710';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2290,11 +2290,13 @@ const vkLive=(vk,ws)=>ws<=VAC_TO&&(vk==='cv_form'?ws>=VAC_FORM_PM_FROM:ws>=wkSta
 /* 날짜 하나가 방학 시간표인지 (1/4 월은 원래 시간, 1/5 화부터 방학) */
 const vacDay=(d,ws)=>{if(!isVac(ws))return false;const ds=addD(ws,(d+6)%7);return ds>=VAC_FROM&&ds<=VAC_TO};
 const vacNow=()=>isVac(UI.ttw||wkStart(TODAY))||isVac(wkStart(TODAY))||isVac(addD(wkStart(TODAY),7));
-const ttStart=ws=>isVac(ws)?9:11;
+/* 시간표는 요일·주 상관없이 매일 10시부터 */
+const TT_OPEN=10;
+const ttStart=ws=>TT_OPEN;
 const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m}, fromMin=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const TDAYS=[1,2,3,4,5,6,0];
-const openFrom=(d,ws)=>(ws===undefined?vacNow():vacDay(d,ws))?9*60:(d===0||d===6)?11*60:14*60;
-const openMsg=d=>vacNow()?'방학 중에는 9시부터예요':(d===0||d===6)?'주말은 11시부터예요':'평일은 14시부터예요';
+const openFrom=(d,ws)=>TT_OPEN*60;
+const openMsg=d=>`수업은 ${TT_OPEN}시부터예요`;
 const TCOL=['#3E7CB1','#7A9B80','#C9733E','#8B6BB8','#C24E6B','#3A9D9B','#B08A2E','#5B6770'];
 function tcolor(tid){const i=DB.T.findIndex(t=>t.id===tid);return TCOL[(i<0?0:i)%TCOL.length]}
 function sessions(){return DB.C.filter(isSess)}
@@ -2332,7 +2334,7 @@ function ttView(){
   return `<div class="card tt-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 class="sec" style="margin:0">🗓️ ${UI.ttf==='all'?'전체 시간표':esc((tch(UI.ttf)||{}).name||'')+' 선생님 시간표'}</h3>
     <div class="wk-nav"><button onclick="UI.ttw=addD(UI.ttw,-7);render()">‹</button><span>${isThis?'이번 주 · ':addD(ws,7)===wkStart(TODAY)?'지난주 · ':ws===addD(wkStart(TODAY),7)?'다음 주 · ':''}${lbl(wd[0])} ~ ${lbl(wd[6])}</span><button onclick="UI.ttw=addD(UI.ttw,7);render()">›</button></div>${isThis?'':`<button class="btn btn-ghost btn-sm" onclick="UI.ttw=wkStart(TODAY);render()">이번 주로</button>`}
     <div class="chips-sel"><button class="${UI.ttf==='all'?'on':''}" onclick="UI.ttf='all';render()">전체</button>${ts.map(t=>`<button class="${UI.ttf===t.id?'on':''}" onclick="UI.ttf='${t.id}';render()"><i class="tdot" style="background:${tcolor(t.id)}"></i>${esc(t.name)}</button>`).join('')}</div></div>
-  <p class="muted" style="font-size:12.5px;margin:-4px 0 8px">빈 칸을 누르면 반 개설 또는 <b>이 주만 보충</b>을 넣어요 · 수업을 누르면 <b>이 주만 시간 변경 · 휴강</b>을 할 수 있어요${nExtra?` · 이 주 보충·변경 ${nExtra}건`:''}${vac?` · 🏖 <b>방학 시간표</b> 매일 9~22시 (${lbl(VAC_FROM)}부터)`:' · 평일 14~22시 · 주말 11~22시'}</p>
+  <p class="muted" style="font-size:12.5px;margin:-4px 0 8px">빈 칸을 누르면 반 개설 또는 <b>이 주만 보충</b>을 넣어요 · 수업을 누르면 <b>이 주만 시간 변경 · 휴강</b>을 할 수 있어요${nExtra?` · 이 주 보충·변경 ${nExtra}건`:''}${` · 매일 ${TT_OPEN}~22시`}</p>
   <div class="tt-wrap tt-desk"><div class="ttg" style="grid-template-rows:28px 22px repeat(${nSlots},20px)">${cells}</div></div>
   ${ttMobile(ws,list)}
   <div class="tt-legend"><span><i class="lg"></i>매주 정규 수업</span><span><i class="lg one"></i>이 주만 보충·변경</span><span><i class="lg off"></i>이 주 휴강·옮겨짐</span></div></div>`;
@@ -2360,7 +2362,7 @@ function ttMobile(ws,list){
     return `<button class="tmcard ${c._off?'off':''} ${c.kind?'one':''}" style="--c:${tcolor(c.tid)}" onclick="editSess('${c.id}')"><div class="tm-t"><b>${c.start}</b><small>${c.end}</small></div><div class="tm-b"><div><b>${esc(c.name)}</b>${tag?` <i class="tag2">${tag}</i>`:''}</div><div class="muted" style="font-size:12.5px"><span class="rm" style="color:${room[2]}">${room[1]}</span> · ${esc(t.name)} · 👥 ${st.length}명</div>${st.length?`<div class="tm-s">${st.map(x=>esc(x.name)).join(', ')}</div>`:''}</div></button>`}).join('')||`<div class="empty" style="padding:18px">${lbl(ds)} 수업이 없어요</div>`}
   <button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="editSess(null,${d},'${fromMin(vacDay(d,ws)?10*60:openFrom(d,ws)+(d===0||d===6?0:120))}','green')">+ ${WD[d]}요일 반 개설 · 보충</button></div>`;
 }
-const timesList=()=>{const t=[];for(let m=(vacNow()?9:11)*60;m<=TT_END*60;m+=SLOT)t.push(fromMin(m));return t};
+const timesList=()=>{const t=[];for(let m=TT_OPEN*60;m<=TT_END*60;m+=SLOT)t.push(fromMin(m));return t};
 
 /* ===== 🏖 겨울방학 시간표 신청 =====
    원장이 만든 시간표의 반에 vk(자리 이름)를 붙여 두고, 학생이 제출하면 서버(fw_vac_pick)가 그 반에 바로 넣어요.

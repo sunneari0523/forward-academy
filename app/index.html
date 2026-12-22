@@ -926,7 +926,7 @@ const ownerId=()=>(DB.T.find(t=>t.role==='owner')||{}).id;
 function sTid(s){return s&&(s.tid||(cls(s.cid)||{}).tid)||ownerId()}
 const ROOMS=[['green','Green','#7A9B80'],['white','White','#9AA8B0'],['test','Test','#D9A441']];
 const isSess=c=>c&&c.room&&typeof c.day==='number'&&!c.week;
-function sessOf(sid){const v=isVac(wkStart(TODAY)),mv=v?vacMoved(sid):null;return DB.C.filter(c=>isSess(c)&&(c.sids||[]).includes(sid)&&(c.vac?v:c.vk?vkLive(c.vk,wkStart(TODAY))||TODAY<VAC_FORM_PM_FROM:!(mv&&mv.has(c.day)&&(c.typ||'cls')==='cls')))}
+function sessOf(sid){const v=isVac(wkStart(TODAY)),mv=v?vacMoved(sid):null;return DB.C.filter(c=>isSess(c)&&(c.sids||[]).includes(sid)&&!c.vac)}
 function sDays(s){if(!s)return [];const a=sessOf(s.id).map(c=>c.day);const b=Array.isArray(s.days)?s.days:(cls(s.cid)&&!isSess(cls(s.cid))?(cls(s.cid).days||[]):[]);return [...new Set(a.concat(b))]}
 function sDaysL(s){const d=sDays(s);return d.length?[1,2,3,4,5,6,0].filter(x=>d.includes(x)).map(x=>WD[x]).join('·'):'요일 미정'}
 function sLabel(s){return (tch(sTid(s))||{name:'-'}).name+' · '+sDaysL(s)}
@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261222163710';
+const APP_VER='20261222164020';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2304,14 +2304,8 @@ function weekSess(ws){
   const one=DB.C.filter(c=>c.week===ws), over=new Set(one.filter(c=>c.of).map(c=>c.of));
   const reg=sessions().map(c=>over.has(c.id)?Object.assign({},c,{_off:one.find(o=>o.of===c.id).kind}):c);
   let out=reg.concat(one.filter(c=>c.kind!=='cancel'));
-  out=out.filter(c=>!c.vac);
-  /* 방학 반(vk): 월 F:ORM은 12/28 주~1/4 주 오후 5시, 1/11부터 오전 10시 · 나머지는 1/4 주부터 */
-  out=out.flatMap(c=>{if(!c.vk||c.week)return [c];if(!vkLive(c.vk,ws))return [];
-    if(c.vk==='cv_form'&&ws<VAC_FORM_AM){const d=toMin(c.end)-toMin(c.start);return [Object.assign({},c,{start:VAC_FORM_PM,end:fromMin(toMin(VAC_FORM_PM)+d),_pm:1})]}return [c]});
-  const mv={};DB.C.filter(c=>c.vk&&VAC_CLS.some(v=>v[0]===c.vk)&&vkLive(c.vk,ws)).forEach(c=>(c.sids||[]).forEach(x=>(mv[x]=mv[x]||new Set()).add(c.day)));
-  return out.map(c=>{if(c.vk||c.week||(c.typ||'cls')!=='cls'||!(c.sids||[]).length)return c;
-    if(!(c.day===1&&ws>=VAC_FORM_PM_FROM&&ws<=VAC_TO)&&!vacDay(c.day,ws))return c;const k=c.sids.filter(x=>!(mv[x]&&mv[x].has(c.day)));
-    return k.length===c.sids.length?c:Object.assign({},c,{sids:k,_hide:!k.length})}).filter(c=>!c._hide);
+  /* 만든 그대로 보여줘요 (날짜별로 숨기거나 시간 바꾸지 않음) */
+  return out.filter(c=>!c.vac);
 }
 function ttView(){
   UI.ttf=UI.ttf||'all';UI.ttw=UI.ttw||wkStart(TODAY);

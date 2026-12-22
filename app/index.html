@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261222170953';
+const APP_VER='20261222171144';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2380,18 +2380,13 @@ function vacMoved(sid){const v=vacRec(sid),m=new Set();if(v&&v.cls)VAC_CLS.forEa
 /* 이 주만 시간 변경 (한 번만 만들어요, 이미 바꾼 주는 건드리지 않아요)
    월 F:ORM: 12/28 · 1/4 → 17시 (1/11부터는 원래 10시) · 화 F:LOW: 12/29 → 17시 (1/5부터는 원래 10시) */
 const VAC_MOVES=[[/F\s*:?\s*ORM/i,1,'2026-12-28','17:00'],[/F\s*:?\s*ORM/i,1,'2027-01-04','17:00'],[/F\s*:?\s*LOW/i,2,'2026-12-28','17:00']];
-/* 화요일 F:LOW ↔ 테스트 강의실 맞바꾸기 (매주, 한 번만) */
-function tueSwap(){if(DB.C.some(c=>c.rs==='tue1'))return 0;
-  const tue=sessions().filter(c=>c.day===2&&c.start==='10:00');
-  const F=tue.filter(c=>/F\s*:?\s*LOW/i.test(c.name||'')),T=tue.filter(c=>c.typ==='test'||/테스트/.test(c.name||''));
-  if(!F.length||!T.length)return 0;const rf=F[0].room,rt=T[0].room;if(rf===rt)return 0;
-  F.forEach(c=>{c.room=rt;c.rs='tue1'});T.forEach(c=>{c.room=rf;c.rs='tue1'});return 1}
-/* 12/29(화) 5시로 옮긴 F:LOW도 바뀐 강의실(원래 F:LOW 반 강의실)로 */
-function tueSwapWk(){let ch=0;DB.C.filter(c=>c.kind==='move'&&c.week==='2026-12-28'&&c.day===2&&/F\s*:?\s*LOW/i.test(c.name||'')&&c.rs!=='tue1').forEach(c=>{
-  const src=DB.C.find(x=>x.id===c.of);if(!src||src.rs!=='tue1')return;
-  const busy=weekSess(c.week).some(x=>x.id!==c.id&&!x._off&&x.day===2&&x.room===src.room&&toMin(x.start)<toMin(c.end)&&toMin(c.start)<toMin(x.end));
-  if(!busy)c.room=src.room;c.rs='tue1';ch=1});return ch}
-function vacMoves(){let ch=tueSwap();ch=tueSwapWk()||ch;
+/* 화요일: 테스트는 Test 강의실, F:LOW는 수업 강의실(Green, 차 있으면 White)로 되돌리기 (앞에서 바꾼 것만) */
+function tueFix(){let ch=0;const isT=c=>c.typ==='test'||/테스트/.test(c.name||'');DB.C.filter(c=>c.rs==='tue1').sort((a,b)=>isT(b)-isT(a)).forEach(c=>{
+  if(c.typ==='test'||/테스트/.test(c.name||''))c.room='test';
+  else{const ws=c.week||wkStart(TODAY),busy=k=>weekSess(ws).some(x=>x.id!==c.id&&!x._off&&x.day===c.day&&x.room===k&&toMin(x.start)<toMin(c.end)&&toMin(c.start)<toMin(x.end));
+    c.room=!busy('green')?'green':!busy('white')?'white':'green'}
+  c.rs='tue2';ch=1});return ch}
+function vacMoves(){let ch=tueFix();
   VAC_MOVES.forEach(([re,day,ws,st])=>{if(addD(ws,day-1)<TODAY)return;
     sessions().filter(c=>c.day===day&&c.start==='10:00'&&re.test(c.name||'')).forEach(c=>{
       if(DB.C.some(x=>x.of===c.id&&x.week===ws))return;

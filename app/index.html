@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261222171144';
+const APP_VER='20261222171716';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2386,7 +2386,9 @@ function tueFix(){let ch=0;const isT=c=>c.typ==='test'||/테스트/.test(c.name|
   else{const ws=c.week||wkStart(TODAY),busy=k=>weekSess(ws).some(x=>x.id!==c.id&&!x._off&&x.day===c.day&&x.room===k&&toMin(x.start)<toMin(c.end)&&toMin(c.start)<toMin(x.end));
     c.room=!busy('green')?'green':!busy('white')?'white':'green'}
   c.rs='tue2';ch=1});return ch}
-function vacMoves(){let ch=tueFix();
+/* 화요일 F:LOW는 무조건 Green 강의실 (매주 + 12/29 5시 수업, 한 번만) */
+function tueGreen(){let ch=0;DB.C.filter(c=>c.day===2&&/F\s*:?\s*LOW/i.test(c.name||'')&&(c.rs==='tue1'||c.rs==='tue2')).forEach(c=>{c.room='green';c.rs='tue3';ch=1});return ch}
+function vacMoves(){let ch=tueFix();ch=tueGreen()||ch;
   VAC_MOVES.forEach(([re,day,ws,st])=>{if(addD(ws,day-1)<TODAY)return;
     sessions().filter(c=>c.day===day&&c.start==='10:00'&&re.test(c.name||'')).forEach(c=>{
       if(DB.C.some(x=>x.of===c.id&&x.week===ws))return;

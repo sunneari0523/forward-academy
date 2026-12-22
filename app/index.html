@@ -1745,7 +1745,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261221224007';
+const APP_VER='20261222151725';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1879,7 +1879,7 @@ async function fnCall(op,o){const r=await fetch(FN_URL,{method:'POST',headers:{a
 function notify(to,title,body,go){if(!ONLINE||!TOKEN||!FN_URL)return;to=[...new Set((to||[]).filter(x=>x&&x!==ME.id))];if(!to.length)return;const tk=TOKEN;const tag=go?'go|'+JSON.stringify(go)+'|'+Math.random().toString(36).slice(2,8):undefined;pushNow();queue(()=>fnCall('send',{token:tk,to,title,body,tag}).catch(()=>{}))}
 /* 알림을 눌러서 들어왔을 때: 그 화면으로 바로 이동 */
 let PENDING_GO=null;try{const m=location.hash.match(/^#go=(.+)$/);if(m){PENDING_GO=decodeURIComponent(m[1]);history.replaceState(history.state,'',location.pathname+location.search)}}catch(e){}
-function fwGo(g){try{const o=typeof g==='string'?JSON.parse(g):g;if(!o||!ME||ME.role==='parent')return false;
+function fwGo(g){try{const o=typeof g==='string'?JSON.parse(g):g;if(!o||!ME)return false;if(ME.role==='parent'){if(!o.pt)return false;if(o.sid)UI.pk=o.sid;UI.pt=o.pt;UI.mrq=null;render();scrollTo(0,0);return true}
   if(ME.role==='student'){if(!o.st)return false;UI.st=o.st;UI.q=null;UI.kt=null;if(o.st==='voca')VS.view='home'}
   else{if(!o.tv)return false;if(o.pv&&!stu(o.pv))return false;try{csLeave()}catch(e){}UI.tv=o.tv;UI.q=null;UI.exam=null;UI.fx=null;UI.pv=o.pv||null;if(o.mr)UI.mr=o.mr}
   if($('#modal').classList.contains('on'))closeModal();render();scrollTo(0,0);if(o.sec)[200,700].forEach(t=>setTimeout(()=>{const e=document.getElementById('sp-'+o.sec);if(e)e.scrollIntoView({block:'start'})},t));return true}catch(e){return false}}
@@ -3969,7 +3969,7 @@ async function qzSave(){const q=UI.qz;q.book=$('#qz-b').value.trim()||'쪽지시
     const isNew=!q.id,id=q.id||'QZ'+Date.now().toString(36)+uid();
     const rec={id,sid:q.sid,date:q.date,book:q.book,title:q.title,score:q.score,rep:q.rep,photos:ph,by:q.by||ME.id,at:q.at||nowStr()};
     DB.QZ=DB.QZ||[];const i=DB.QZ.findIndex(x=>x.id===id);if(i>=0)DB.QZ[i]=rec;else DB.QZ.push(rec);save();
-    if(isNew)notify([q.sid],'📸 쪽지시험 리포트가 올라왔어요',rec.title,{st:'score'});
+    if(isNew){notify([q.sid],'📸 쪽지시험 리포트가 올라왔어요',rec.title,{st:'score'});const s0=stu(q.sid),pd=s0&&digits(s0.parent);if(pd)notify(['pp'+pd],'📸 '+s0.name+' 쪽지시험 결과가 올라왔어요',rec.title+(rec.score?' · '+rec.score:'')+' — 시험지 사진도 확인하실 수 있어요',{pt:'quiz',sid:q.sid})}
     UI.mdirty=false;closeModal();render();toast('저장했어요 📸')}
   catch(e){sv.disabled=false;sv.textContent='저장';toast('사진 저장에 실패했어요. 다시 눌러 주세요')}}
 /* 보관용 사진은 작게 */
@@ -3996,7 +3996,7 @@ const MRP_CSS=`.mrp{position:relative;font-family:'Pretendard','Apple SD Gothic 
 .mrp-who b{display:block;font-size:24px;color:#1E2F4F;line-height:1.1}.mrp-who span{font-size:12.5px;color:#7A8A82}
 .mrp-score{margin:16px 0 0;background:linear-gradient(135deg,#E6F0E7,#F4F8F3);border-radius:24px;padding:16px 18px;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;border:2px solid #D3E2D6}
 .mrp-score .n{font-size:52px;color:#1E2F4F;line-height:1}.mrp-score .n small{font-size:17px;color:#7A8A82;margin-left:2px}
-.mrp-score .l{flex:1;font-size:13px;color:#5E7067}.mrp-score .l b{display:block;font-size:16px;color:#1E2F4F}
+.mrp-score .l{flex:1;font-size:13px;color:#5E7067}.mrp-score .l b{display:block;font-size:16px;color:#1E2F4F}.mrp-score .rg{flex-basis:100%;font-size:12.5px;line-height:1.55;color:#5E7067;background:#fff;border-radius:14px;padding:8px 12px}.mrp-score .rg b{color:#1E2F4F}
 .mrp-score button{background:#1E2F4F;color:#fff;border:0;border-radius:20px;padding:10px 16px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;font-family:inherit;box-shadow:0 3px 0 #8FA89B}
 @media(max-width:520px){.mrp-score button{flex-basis:100%}}
 .mrp-pa{margin:14px 0 0;background:#FFF8EC;border:2px dashed #F2C9A8;border-radius:24px;padding:16px 18px}
@@ -4030,7 +4030,7 @@ const MRP_CHIP={'보완됨':['ok','👍 보완됨'],'일부':['mid','✨ 조금 
 function mrBodyHtml(r,go){const d=r.d||{},s=stu(r.sid)||{},m=d.monthly,mo=+String(r.ym).slice(5),li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join(''),wk=a=>(a||[]).map(([k,v])=>`<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join(''),ch=b=>MRP_CHIP[b]||['mid',b];
   return `<div class="mrp"><style>${MRP_CSS}</style>
   <div class="mrp-h"><div><img src="logo.png" alt="포워드 영어학원"><span class="mrp-tag">🗓 ${mo}월 먼슬리 리포트</span></div><div class="mrp-who"><div><b class="J">${esc(s.name||'')}</b><span>${esc(d.school||[s.school,s.grade].filter(Boolean).join(' '))}</span></div></div></div>
-  ${m?`<div class="mrp-score"><div class="n J">${esc(m.score==null?'-':m.score)}<small>점</small></div><div class="l">${mo}월 먼슬리 테스트 · 100점 만점<b>${esc(m.title||'')}</b></div>${m.qz?`<button onclick="${go(m.qz)}">📄 시험지 보기</button>`:''}</div>`:''}
+  ${m?`<div class="mrp-score"><div class="n J">${esc(m.score==null?'-':m.score)}<small>점</small></div><div class="l">${mo}월 먼슬리 테스트 · 100점 만점<b>${esc(m.title||'')}</b></div>${m.qz?`<button onclick="${go(m.qz)}">📄 시험지 보기</button>`:''}${(m.refs||[]).length&&m.score!=null?`<div class="rg">✏️ 철자 실수는 정답으로 인정해 <b>다시 채점한 점수</b>예요. 시험지에 적힌 점수와 다를 수 있어요. (아래 '채점 참고'에 자세히 적었어요)</div>`:''}</div>`:''}
   <div class="mrp-pa"><div class="hd"><h4 class="J">💌 학부모님께</h4></div><p>${esc(d.report||'')}</p></div>
   <h3 class="J">📝 이번 달 시험</h3><div class="mrp-tl">
   ${m&&m.qz?`<button class="mrp-tr m" onclick="${go(m.qz)}"><span class="i">🏆</span><span class="t">먼슬리 테스트<small>${esc((m.date||'').slice(5).replace('-','/'))} · 시험지 보기 ›</small></span><span class="s">${esc(m.score==null?'-':m.score)}<small style="font-size:12px">점</small></span></button>`:''}

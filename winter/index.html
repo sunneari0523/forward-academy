@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>겨울방학 특강 사전예약 · 포워드 영어학원</title>
+<title>겨울방학 특강 사전예약 마감 · 포워드 영어학원</title>
+<meta name="robots" content="noindex">
 <link rel="icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -62,128 +63,18 @@ main{max-width:640px;margin:0 auto;padding:24px 18px 60px}
 <script>document.documentElement.classList.add('winter')</script><script src="/xmas/xmas.js?v=1225"></script><link rel="stylesheet" href="/xmas/xmas.css?v=1225">
 </head>
 <body>
+<!-- 2026-12-24 사전예약 마감. 신청 양식은 이 파일의 이전 버전(깃 기록)에 있어요 -->
 <header class="top">
   <span class="badge">2027 겨울방학 특강</span>
-  <h1>겨울방학 특강 사전예약</h1>
-  <p>방학 두 달, 공부 습관과 압도적인 양을 함께 만듭니다.</p>
-  <div class="facts"><span>1월 ~ 2월</span><span>평일 오후 1 ~ 4시</span><span>2개월 60만 원</span></div>
+  <h1>사전예약이 마감되었습니다</h1>
+  <p>관심 가져 주셔서 감사합니다.</p>
 </header>
-
 <main>
-<form id="apForm" novalidate>
-  <section class="sec">
-    <h2>1. 커리큘럼 선택</h2>
-    <p class="hint">학생에게 맞는 과정을 하나 골라 주세요.</p>
-    <div class="cur" id="cur"></div>
+  <section class="sec" style="text-align:center;padding:30px 20px">
+    <h2>문의</h2>
+    <p style="margin:6px 0 20px"><a href="tel:053-716-0859" style="color:var(--ink);font-weight:700;font-size:20px;text-decoration:none">053-716-0859</a></p>
+    <a class="go" href="/" style="text-decoration:none">포워드 홈페이지로 가기</a>
   </section>
-
-  <section class="sec">
-    <h2>2. 학생 정보</h2>
-    <p class="hint">2027년 기준 학년으로 적어 주세요.</p>
-    <div class="grid">
-      <label class="f"><span>학생 이름 <i>*</i></span><input id="sName" autocomplete="name" required></label>
-      <label class="f"><span>학교 <i>*</i></span><input id="sSchool" placeholder="예: 경북예고" required></label>
-      <label class="f"><span>학년 (2027년) <i>*</i></span>
-        <select id="sGrade" required>
-          <option value="">선택해 주세요</option>
-          <option>중1</option><option>중2</option><option>중3</option>
-          <option>고1</option><option>고2</option><option>고3</option>
-        </select></label>
-      <label class="f"><span>학생 연락처</span><input id="sPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000"></label>
-      <label class="f full"><span>학부모 연락처 <i>*</i></span><input id="pPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000" required></label>
-      <label class="f full"><span>궁금한 점 · 요청 사항</span><textarea id="memo" placeholder="예: 현재 다니는 학원이 있어요 / 상담 가능한 시간"></textarea></label>
-    </div>
-  </section>
-
-  <section class="sec">
-    <h2>3. 규칙 확인</h2>
-    <div class="rules">
-      <b>겨울방학 특강은 규칙을 엄격하게 운영합니다.</b>
-      <ul>
-        <li>무단결석·지각 <b>3회 이상</b> 시 강제 퇴원</li>
-        <li>숙제 미달 <b>2회 이상</b> 시 강제 퇴원</li>
-      </ul>
-    </div>
-    <label class="chk"><input type="checkbox" id="agRule"> <span>위 규칙을 확인했고, 학생과 함께 지키겠습니다. <em>(필수)</em></span></label>
-    <label class="chk"><input type="checkbox" id="agPriv"> <span>개인정보 수집·이용에 동의합니다. <em>(필수)</em></span></label>
-    <p class="privacy">수집 항목: 학생 이름·학교·학년·연락처, 학부모 연락처 · 목적: 특강 예약 및 수납 안내 · 보관: 특강 종료 후 파기</p>
-  </section>
-
-  <p class="msg" id="msg" role="alert"></p>
-  <button class="go" id="goBtn" type="submit">사전예약 신청하기</button>
-  <p class="foot">신청 확인 후 결제 링크를 카카오톡으로 보내드리며, 결제 완료 후 최종 신청됩니다. · 문의 053-716-0859</p>
-</form>
-
-<section class="sec done" id="done" aria-live="polite">
-  <div class="ok">✓</div>
-  <h2>사전예약 신청이 완료되었습니다</h2>
-  <p>확인 후 <b style="color:var(--sage-d)">결제 링크를 카카오톡으로</b> 보내드릴게요.<br>결제 완료 후 최종 신청됩니다.</p>
-  <div class="sum" id="sum"></div>
-  <p class="foot">문의 053-716-0859 · <a href="/" style="color:inherit">포워드 영어학원 홈으로</a></p>
-</section>
 </main>
-
-<script>
-{
-  const CUR = [
-    { id: "yego", s: "경북예고", t: "경북예고반", d: "단어 + 다음 학년 교과서·부교재 미리보기" },
-    { id: "mid", s: "중등", t: "중등반", d: "단어 + 중등 수능특강 영어·영어듣기" },
-    { id: "h12", s: "고1·고2", t: "고1·고2반", d: "단어 + 올림포스 독해의 기본 1·2 + 수능특강 Light 영어·영어독해연습 (독해 4권)" },
-    { id: "h3", s: "고3", t: "고3반", d: "단어 + 2027·2028학년도 수능특강 영어·영어독해연습" }
-  ];
-  const $ = id => document.getElementById(id);
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  $("cur").innerHTML = CUR.map(c => `<label><input type="radio" name="cur" value="${c.id}"><b>${c.t}</b><small>${c.d}</small></label>`).join("");
-
-  const pre = new URLSearchParams(location.search).get("c");
-  if (pre) { const r = document.querySelector(`input[name=cur][value="${pre}"]`); if (r) r.checked = true; }
-
-  const tel = el => el.addEventListener("input", () => {
-    const d = el.value.replace(/\D/g, "").slice(0, 11);
-    el.value = d.length < 4 ? d : d.length < 8 ? d.slice(0, 3) + "-" + d.slice(3) : d.slice(0, 3) + "-" + d.slice(3, d.length - 4) + "-" + d.slice(-4);
-  });
-  tel($("sPhone")); tel($("pPhone"));
-
-    const SB = "https://ltvejlubynybtladghkm.supabase.co", KEY = "sb_publishable_3trcVQfRXg5HONzqdS2jkg_KyWlV73k";
-  async function saveApplication(data) {
-    const type = ("겨울특강 " + data.short).slice(0, 10);
-    const msg = ["[2027 겨울방학 특강 사전예약]", "과정: " + data.course,
-      data.phone ? "학생 연락처: " + data.phone : "", data.memo ? "요청: " + data.memo : "",
-      "규칙·개인정보 동의 완료 → 카카오톡으로 결제 링크 발송"].filter(Boolean).join("\n");
-    const p = { name: data.name, parent: data.parent, school: data.school, grade: data.grade, msg, type };
-    const r = await fetch(SB + "/rest/v1/rpc/fw_inquiry", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p }) });
-    if (!r.ok) return false;
-    fetch(SB + "/functions/v1/notify", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ op: "inquiry", title: "❄️ 겨울방학 특강 사전예약", body: "[" + data.course + "] " + data.name + " " + data.school + " " + data.grade + " · " + data.parent }) }).catch(() => {});
-    return true;
-  }
-
-  $("apForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    document.querySelectorAll(".bad").forEach(x => x.classList.remove("bad"));
-    const cur = document.querySelector("input[name=cur]:checked");
-    const need = [["sName", "학생 이름"], ["sSchool", "학교"], ["sGrade", "학년"], ["pPhone", "학부모 연락처"]];
-    let miss = !cur ? "커리큘럼을 선택해 주세요." : "";
-    if (!miss) for (const [id, nm] of need) { if (!$(id).value.trim()) { $(id).classList.add("bad"); miss = miss || nm + "을(를) 입력해 주세요."; } }
-    if (!miss && $("pPhone").value.replace(/\D/g, "").length < 10) { $("pPhone").classList.add("bad"); miss = "학부모 연락처를 다시 확인해 주세요."; }
-    if (!miss && !$("agRule").checked) miss = "특강 규칙 확인에 체크해 주세요.";
-    if (!miss && !$("agPriv").checked) miss = "개인정보 수집·이용에 동의해 주세요.";
-    $("msg").textContent = miss;
-    if (miss) { const b = document.querySelector(".bad"); if (b) b.focus(); return; }
-
-    const c = CUR.find(x => x.id === cur.value);
-    const data = { course: c.t, short: c.s, name: $("sName").value.trim(), school: $("sSchool").value.trim(), grade: $("sGrade").value,
-      phone: $("sPhone").value.trim(), parent: $("pPhone").value.trim(), memo: $("memo").value.trim(), at: new Date().toISOString() };
-    $("goBtn").disabled = true; $("goBtn").textContent = "보내는 중…";
-    let ok = false;
-    try { ok = await saveApplication(data); } catch (err) { ok = false; }
-    if (!ok) { $("goBtn").disabled = false; $("goBtn").textContent = "사전예약 신청하기"; $("msg").textContent = "신청이 저장되지 않았어요. 잠시 후 다시 시도하거나 053-716-0859로 연락해 주세요."; return; }
-
-    $("sum").innerHTML = [["과정", data.course], ["학생", data.name], ["학교·학년", data.school + " " + data.grade], ["학부모 연락처", data.parent]]
-      .map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
-    $("apForm").style.display = "none"; $("done").style.display = "block"; window.scrollTo(0, 0);
-  });
-}
-</script>
 </body>
 </html>

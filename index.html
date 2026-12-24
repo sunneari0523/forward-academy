@@ -346,7 +346,7 @@
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#2C6CB0"><meta name="apple-mobile-web-app-title" content="포워드">
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){var w=r.active||r.waiting||r.installing;if(!(w&&/push-sw\.js/.test(w.scriptURL)))r.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}</script>
-<script>document.documentElement.classList.add('home')</script><script src="/xmas/xmas.js?v=1224"></script><link rel="stylesheet" href="/xmas/xmas.css?v=1224">
+<script>document.documentElement.classList.add('home')</script><script src="/xmas/xmas.js?v=1225"></script><link rel="stylesheet" href="/xmas/xmas.css?v=1225">
 </head>
 <body>
 
@@ -925,9 +925,7 @@ fetch('https://ltvejlubynybtladghkm.supabase.co/rest/v1/rpc/fw_inquiry',{method:
   };
   fwTab(0, document.querySelector("#fwPop .fw-tabs button"));
   document.getElementById("fwPop").addEventListener("click", function(e){ if (e.target === this) fwClose(); });
-  /* 2026-11-24 21:00(한국 시간)부터 2027-02-28까지만 자동으로 떠요 */
-  var now = Date.now();
-  if (now >= Date.parse("2026-11-24T21:00:00+09:00") && now < Date.parse("2027-03-01T00:00:00+09:00")) fwOpen(false);
+  /* 2026-12-24: 자동 팝업 내림 (다시 띄우려면 여기서 fwOpen(false) 실행) */
 })();
 </script>
 </body>

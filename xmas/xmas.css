@@ -89,3 +89,19 @@ html.xmas.winter .top h1{color:#fff}
 html.xmas.winter .top p{color:#FFE9E3}
 html.xmas.winter .go,html.xmas.winter .sec,html.xmas.winter .facts span{box-shadow:0 12px 28px -18px rgba(130,35,35,.6)}
 html.xmas.winter #xsanta{display:none}
+
+/* ── 알림창 ── */
+html.xmas .modal,html.xmas #leavebox{background:rgba(70,14,20,.5);flex-direction:column}
+html.xmas .modal::before,html.xmas #leavebox::before{content:'';flex:none;width:112px;height:102px;margin-bottom:-3px;background:url(santa.svg) no-repeat bottom/contain;pointer-events:none;position:relative;z-index:1}
+html.xmas .modal .sheet,html.xmas #leavebox>*{border-radius:22px;padding-top:42px;background:
+  radial-gradient(circle at 50% 3px,#FFFDF8 0 9px,transparent 9.6px) 0 13px/15px 16px repeat-x local,
+  radial-gradient(circle at 50% 3px,#EAD8CB 0 10px,transparent 10.6px) 0 14px/15px 17px repeat-x local,
+  linear-gradient(#B3262E,#B3262E) 0 0/100% 15px no-repeat local,#fff}
+html.xmas .modal .sheet{min-height:0}
+html.xmas .toast{background:#B3262E;border:2px solid #FFFDF8;box-shadow:0 10px 26px -8px rgba(90,10,15,.55)}
+html.xmas .toast::before{content:'🎅 '}
+html.xmas #verbar{border-bottom:3px solid #FFFDF8}
+html.xmas #verbar::before{content:'🎅 '}
+html.xmas #tttip{border-color:#EBDDCD;border-left-color:var(--c)}
+html.xmas .kiosk{background:linear-gradient(160deg,#FBE9E5,#F6D9D2)}
+@media(max-height:560px){html.xmas .modal::before,html.xmas #leavebox::before{display:none}}

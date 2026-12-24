@@ -1746,7 +1746,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261224220726';
+const APP_VER='20261224220926';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -4430,14 +4430,14 @@ function xmPop(){if(!ME||ME.role!=='student'||Date.now()>=XM_END)return false;
     modal(`<div class="xmpop" style="text-align:center"><div style="font-size:44px;line-height:1.2">🎁</div><h3 class="jua" style="margin:6px 0 4px">크리스마스 공부 인증 이벤트</h3>
     <p style="font-size:15px;line-height:1.7;margin:0;color:var(--text)">12월 25일, 지금 공부하는 모습을<br><b style="color:var(--ink)">시계랑 같이 찍어서</b> 숙제에 올려주세요!</p>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0">${XM_SLOT.map(([h])=>{const t=L.find(x=>x.id.endsWith('_'+h)),d=t&&(t.status==='sub'||t.status==='ok');return `<div style="border:1.5px solid ${d?'#2F6B4F':'#F0C9C2'};background:${d?'#E4EFE6':'#FDF1EE'};border-radius:14px;padding:10px 2px"><div style="font-size:12px;color:#80695F">${{10:'아침',14:'낮',18:'저녁',22:'밤'}[h]}</div><b style="font-size:17px;color:${d?'#245640':'#B3262E'}">${d?'✓ ':''}${{10:'10시',14:'2시',18:'6시',22:'10시'}[h]}</b></div>`}).join('')}</div>
-    <div style="background:#FBF1DA;border-radius:14px;padding:13px;font-size:15px;line-height:1.6;color:#46322C">크리스마스 공부 인증을 한 사람 중에서<br><b style="color:#B3262E">추첨해서 선물을 드려요!</b> 🎅</div></div>
+    <div style="background:#FBF1DA;border-radius:14px;padding:13px;font-size:15px;line-height:1.6;color:#46322C"><b style="color:#B3262E">4번 모두 인증한 사람</b> 중에서<br><b style="color:#B3262E">추첨해서 선물을 드려요!</b> 🎅</div></div>
     <div class="btns"><button class="btn btn-ghost" onclick="xmClose()">닫기</button><button class="btn btn-navy" onclick="xmGo()">숙제 보러 가기</button></div>`)},300);
   return true}
 /* 25일 첫 접속 인사 (0시에 앱을 켜 둔 학생에게도 바로) */
 function xmHi(){const late=Date.now()>=XM_AT('10');
   modal(`<div class="xmpop" style="text-align:center"><h3 class="jua" style="font-size:25px;margin:8px 0 10px;color:#B3262E">메리 크리스마스~! 🎄</h3>
   <p style="font-size:16px;line-height:1.8;margin:0;color:var(--text)">다들 맛있는 거 많이 먹고<br>${late?'간만에 늦잠도 좀 잤으면<br><b style="color:var(--ink)">이제 공부 시작하자!</b>':'간만에 늦잠 좀 자다가<br><b style="color:var(--ink)">10시부터 공부 시작하자!</b>'} 🎅</p>
-  <div style="background:#FBF1DA;border-radius:14px;padding:13px;margin:16px 0 0;font-size:14.5px;line-height:1.65;color:#46322C">🎁 <b style="color:#B3262E">10시 · 2시 · 6시 · 10시</b><br>공부하는 모습을 시계랑 같이 찍어서<br>숙제에 올리면 인증한 사람 중에서<br> <b style="color:#B3262E">추첨해서 선물</b>을 드려요!</div></div>
+  <div style="background:#FBF1DA;border-radius:14px;padding:13px;margin:16px 0 0;font-size:14.5px;line-height:1.65;color:#46322C">🎁 <b style="color:#B3262E">10시 · 2시 · 6시 · 10시</b><br>공부하는 모습을 시계랑 같이 찍어서<br>숙제에 올려주세요!<br><b style="color:#B3262E">4번 모두 인증한 사람</b> 중에서<br><b style="color:#B3262E">추첨해서 선물</b>을 드려요!</div></div>
   <button class="btn" style="width:100%;justify-content:center;margin-top:14px;padding:14px;background:#2F6B4F;color:#fff" onclick="UI.xmT=0;xcOpen()">💌 선생님들께 크리스마스 인사 보내기</button>
   <div class="btns" style="margin-top:8px"><button class="btn btn-ghost" onclick="xmClose()">닫기</button><button class="btn btn-navy" onclick="xmGo()">숙제 보러 가기</button></div>`)}
 setInterval(()=>{try{if(xcOn()&&ME&&ME.role==='student'&&stu(ME.id)&&!stu(ME.id).grad&&!busyTyping())xmPop()}catch(e){}},10000);

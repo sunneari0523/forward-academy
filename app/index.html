@@ -943,9 +943,9 @@ function rStart(d){const k=Math.max(0,Math.floor(diffD(RISK_START,d)/14));return
 function riskAt(sid,s0,E,live){
   const why=[];
   if(live){const d=Math.min(petDays(sid),diffD(s0,E));if(d>=3)why.push(d+'일째 미제출')}
-  const over=DB.tasks.filter(t=>t.sid===sid&&t.date>=s0&&t.date<E&&(live?(t.status==='todo'||t.status==='redo'):t.status!=='ok'&&t.status!=='sub')).length;
+  const over=DB.tasks.filter(t=>t.sid===sid&&!xmSkip(t)&&t.date>=s0&&t.date<E&&(live?(t.status==='todo'||t.status==='redo'):t.status!=='ok'&&t.status!=='sub')).length;
   if(over>=3)why.push('밀린 숙제 '+over+'개');
-  const ts=DB.tasks.filter(t=>t.sid===sid&&t.date>=s0&&t.date<=E);
+  const ts=DB.tasks.filter(t=>t.sid===sid&&!xmSkip(t)&&t.date>=s0&&t.date<=E);
   if(ts.length>=3){const r=Math.round(ts.filter(t=>t.status==='ok'||t.status==='sub').length/ts.length*100);if(r<60)why.push('2주 제출률 '+r+'%')}
   const ex=DB.E.filter(e=>e.res&&e.res[sid]&&e.date>=s0&&e.date<=E).sort((a,b)=>a.date<b.date?1:-1)[0];
   if(ex){const p=examScore(ex,sid).pct;if(p<60)why.push('최근 시험 '+p+'점')}
@@ -1746,7 +1746,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261224205349';
+const APP_VER='20261224220726';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -1974,7 +1974,7 @@ function logout(){{const b=document.getElementById('lsbar');if(b){b.querySelecto
    학생 화면
    ========================================================= */
 let UI={};
-function render(){ ttTipHide(); if(ME&&ME.role==='parent'){if(!paOf(ME.id)){ME=null;return loginView()}parentView();navTrack();return} if(!ME||(ME.role==='student'&&!stu(ME.id))||(ME.role!=='student'&&!tch(ME.id))){ME=null;return loginView()} if(ME.role==='student'&&stu(ME.id).grad)return gradView(); if(ME.role==='student'){crEnsure(ME.id);if(!notePop()&&!vacPop()&&!newsPop())vocaNag()} if(ME.role!=='student'){vacSync();vacMoves()} ME.role==='student'?studentView():staffView(); navTrack(); }
+function render(){ ttTipHide(); if(ME&&ME.role==='parent'){if(!paOf(ME.id)){ME=null;return loginView()}parentView();navTrack();return} if(!ME||(ME.role==='student'&&!stu(ME.id))||(ME.role!=='student'&&!tch(ME.id))){ME=null;return loginView()} if(ME.role==='student'&&stu(ME.id).grad)return gradView(); if(ME.role==='student'){crEnsure(ME.id);xmEnsure();if(!notePop()&&!vacPop()&&!xmPop()&&!newsPop())vocaNag()} if(ME.role!=='student'){vacSync();vacMoves()} ME.role==='student'?studentView():staffView(); navTrack(); }
 function gradView(){const s=stu(ME.id);$('#app').innerHTML=`<div class="login"><div class="login-box" style="text-align:center"><img class="logo" src="logo.png" alt="포워드 영어학원"><div style="font-size:56px;margin:8px 0">🎓</div><h1 class="jua" style="font-size:26px">${esc(s.name)}, 졸업 축하해요!</h1><p class="sub" style="margin:12px 0 22px;line-height:1.7">그동안 포워드에서 정말 수고 많았어요.<br>앞으로의 길도 늘 응원할게요 🐾</p><button class="btn btn-navy" onclick="logout()">닫기</button></div></div>`}
 function sTasks(sid,date){return DB.tasks.filter(t=>t.sid===sid&&(t.date===date||(t.from&&t.from<=date&&date<t.date)))}
 function unreadS(sid){return DB.Q.filter(q=>q.sid===sid&&q.uS).length}
@@ -2006,8 +2006,8 @@ function sToday(s){try{if(ME&&ME.role==='student')pokeSeen(s.id)}catch(e){}
   const ws=wkStart(UI.day), days=wkDays(ws), list=sTasks(s.id,UI.day);
   const done=list.filter(t=>t.status==='ok'||t.status==='sub').length;
   const strip=days.map(d=>{const ts=sTasks(s.id,d);return `<button class="${d===UI.day?'on':''} ${d===TODAY?'today':''}" onclick="UI.day='${d}';render()">${WD[pd(d).getDay()]}<b>${pd(d).getDate()}</b><div class="dots">${ts.slice(0,4).map(t=>`<i class="${t.status==='ok'||t.status==='sub'?'d':''}"></i>`).join('')}</div></button>`}).join('');
-  const overdue=DB.tasks.filter(t=>t.sid===s.id&&t.date<TODAY&&(t.status==='todo'||t.status==='redo'));
-  return `${hwAckCard(s)}${petCard(s.id)}
+  const overdue=DB.tasks.filter(t=>t.sid===s.id&&!xmSkip(t)&&t.date<TODAY&&(t.status==='todo'||t.status==='redo'));
+  return `${xcStu(s)}${hwAckCard(s)}${petCard(s.id)}
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><button class="btn btn-ghost btn-sm" onclick="UI.day='${addD(ws,-7)}';render()">‹ 지난주</button><b style="color:var(--ink)">${pd(ws).getMonth()+1}월 ${pd(ws).getDate()}일 주</b><button class="btn btn-ghost btn-sm" onclick="UI.day='${addD(ws,7)}';render()">다음주 ›</button></div>
   <div class="week">${strip}</div>
   ${UI.day===TODAY?praiseCard(s.id)+sTodo(s):''}
@@ -2254,7 +2254,7 @@ function tHome(){
   const vtoday=DB.tasks.filter(t=>ids.includes(t.sid)&&t.kind==='voca'&&t.date===TODAY), vdone=vtoday.filter(t=>t.status==='ok');
   const vres=DB.R.filter(r=>r.voca&&ids.includes(r.sid)&&r.date>=addD(TODAY,-2)).slice(-8).reverse();
   const toGrade=DB.E.filter(e=>exS(e).some(s=>ids.includes(s.id))).map(e=>({e,miss:exS(e).filter(s=>ids.includes(s.id)&&!e.res[s.id]).length})).filter(x=>x.miss).sort((a,b)=>a.e.date<b.e.date?1:-1);
-  return `<div class="ph" style="margin-bottom:10px"><div><h2 class="jua">안녕하세요, ${esc(tch(ME.id).name)}${isOwner()?'님':' 선생님'} 👋</h2><p>${lbl(TODAY)}</p></div></div>${inqBanner()}${pmBanner()}${hwLateBanner()}${mrBanner()}
+  return `<div class="ph" style="margin-bottom:10px"><div><h2 class="jua">안녕하세요, ${esc(tch(ME.id).name)}${isOwner()?'님':' 선생님'} 👋</h2><p>${lbl(TODAY)}</p></div></div>${xcBanner()}${inqBanner()}${pmBanner()}${hwLateBanner()}${mrBanner()}
   ${visitCard()}
   ${prepCard()}${renewCard()}
   ${pendingPR().map(r=>`<div class="prbanner" onclick="UI.tv='plan';UI.pmode=null;UI.ws='${r.sid}';UI.pw='${r.week}';UI.lf='all';render();scrollTo(0,0)">📝 <b>${esc((stu(r.sid)||{}).name||'')}</b> 학생이 ${lbl(r.week)} 주 플랜 수정을 요청했어요 <span>확인하기 ›</span></div>`).join('')}
@@ -3346,10 +3346,10 @@ function prDecide(id,st){
 /* ----- 플래너·숙제 (학생별) ----- */
 const isDone=t=>t.status==='ok'||t.status==='sub';
 function stuStats(sid){
-  const all=DB.tasks.filter(t=>t.sid===sid&&t.date<=TODAY);
+  const all=DB.tasks.filter(t=>t.sid===sid&&!xmSkip(t)&&t.date<=TODAY);
   const ok=all.filter(t=>t.status==='ok').length, sub=DB.tasks.filter(t=>t.sid===sid&&t.status==='sub').length;
   const miss=all.filter(t=>t.date<TODAY&&(t.status==='todo'||t.status==='redo')).length;
-  const r2=DB.tasks.filter(t=>t.sid===sid&&t.date<=TODAY&&t.date>=addD(TODAY,-13));
+  const r2=DB.tasks.filter(t=>t.sid===sid&&!xmSkip(t)&&t.date<=TODAY&&t.date>=addD(TODAY,-13));
   return {total:all.length,done:all.filter(isDone).length,ok,sub,miss,rate:all.length?Math.round(all.filter(isDone).length/all.length*100):null,rate2:r2.length?Math.round(r2.filter(isDone).length/r2.length*100):null};
 }
 /* 학생 찾기 · 묶기 (이름/학교/학년 검색, 담당쌤, 요일) */
@@ -3651,7 +3651,7 @@ function tHW(){
   const ids=myStudents().map(s=>s.id);
   let list;
   if(UI.hwf==='sub')list=DB.tasks.filter(t=>ids.includes(t.sid)&&t.status==='sub');
-  else if(UI.hwf==='miss')list=DB.tasks.filter(t=>ids.includes(t.sid)&&t.date<TODAY&&(t.status==='todo'||t.status==='redo'));
+  else if(UI.hwf==='miss')list=DB.tasks.filter(t=>ids.includes(t.sid)&&!xmSkip(t)&&t.date<TODAY&&(t.status==='todo'||t.status==='redo'));
   else list=DB.tasks.filter(t=>ids.includes(t.sid)&&t.status==='ok'&&t.kind==='hw').slice(-24);
   list=UI.hwf==='ok'?list.sort((a,b)=>a.date<b.date?1:-1):list.sort(byNextClass);
   return `<button class="backlink" onclick="UI.pmode=null;render()">← 학생 목록으로</button><div class="ph"><div><h2 class="jua">확인할 숙제 한꺼번에 보기</h2><p>다음 수업이 가까운 학생부터 보여요 · ⚠️ 표시는 챙겨야 할 학생이에요</p></div>${UI.hwf==='sub'&&list.length?`<button class="btn btn-sage" onclick="okAll()">✓ 전부 확인 처리</button>`:''}</div>
@@ -3683,7 +3683,7 @@ function pokeHW(id){const t=DB.tasks.find(x=>x.id===id);if(!t)return;const P=t.p
   notify([t.sid],'👉 '+tn+'쌤이 콕 찔렀어요!','\''+t.title+'\' 숙제 아직 안 냈어요! 얼른 올려줘 🙏',{st:'today'});
   toast('👉 '+(stu(t.sid)||{}).name+' 학생한테 콕! 알림 보냈어요');render()}
 /* 학생 이름 옆 큰 콕 찌르기: 밀린 숙제 전부 한 번에 */
-const pokeList=sid=>DB.tasks.filter(t=>t.sid===sid&&(t.status==='todo'||t.status==='redo')&&t.date<=TODAY).sort((a,b)=>a.date<b.date?-1:1);
+const pokeList=sid=>DB.tasks.filter(t=>t.sid===sid&&!xmSkip(t)&&(t.status==='todo'||t.status==='redo')&&t.date<=TODAY).sort((a,b)=>a.date<b.date?-1:1);
 function pokeBig(sid){const L=pokeList(sid);if(!L.length)return '';const last=L.flatMap(t=>t.poke||[]).map(x=>x.at).sort().pop();
   return `<button onclick="pokeAll('${sid}')" style="vertical-align:middle;margin-left:10px;font-family:inherit;cursor:pointer;border:0;border-radius:99px;background:#E2574C;color:#fff;font-size:17px;font-weight:800;padding:9px 18px;box-shadow:0 3px 10px rgba(226,87,76,.3)">👉 콕 찌르기 <span style="background:#fff;color:#C8372D;border-radius:99px;padding:1px 8px;font-size:13px;margin-left:4px">${L.length}</span></button>${last?`<span class="muted" style="font-size:12px;margin-left:8px;font-family:inherit;font-weight:400">마지막 ${esc(last.slice(5,16))}</span>`:''}`}
 function pokeAll(sid){const L=pokeList(sid);if(!L.length)return;const last=L.flatMap(t=>t.poke||[]).map(x=>x.at).sort().pop();
@@ -3819,7 +3819,7 @@ function tPeople(){
   const all=liveS(), ts=DB.T.filter(t=>all.some(s=>sTid(s)===t.id)); /* 강사도 담당이 아닌 학생까지 모두 볼 수 있어요 */
   UI.pg2=UI.pg2||'all';UI.pq=UI.pq||'';
   const ss=all.filter(s=>(UI.pf==='all'||(UI.pf==='risk'?risk(s.id).lv:sTid(s)===UI.pf))&&stuMatch(s,UI.pq)).sort(stuSort);
-  const rate=sid=>{const ts=DB.tasks.filter(t=>t.sid===sid&&t.date<=TODAY&&t.date>=addD(TODAY,-13));return ts.length?Math.round(ts.filter(t=>t.status==='ok'||t.status==='sub').length/ts.length*100):null};
+  const rate=sid=>{const ts=DB.tasks.filter(t=>t.sid===sid&&!xmSkip(t)&&t.date<=TODAY&&t.date>=addD(TODAY,-13));return ts.length?Math.round(ts.filter(t=>t.status==='ok'||t.status==='sub').length/ts.length*100):null};
   const pRow=s=>{const r=rate(s.id),d=petDays(s.id),n=cnote(s.id);return `<tr><td><button class="linkb" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">${esc(s.name)}</button>${n.logs.length?`<div class="muted" style="font-size:11.5px">상담 ${n.logs.length}회</div>`:''}</td><td>${riskBadge(s.id)||'<span class="muted">-</span>'}${riskWhy(s.id)}</td><td>${esc(s.school)} ${esc(s.grade)}</td><td style="font-size:13px">${esc(sLabel(s))}</td><td style="font-family:monospace">${esc(s.code)}</td><td>${r===null?'-':`<div style="display:flex;align-items:center;gap:8px"><div class="prog" style="width:70px;flex:none"><i style="width:${r}%;background:${r>=80?'var(--sage)':r>=50?'var(--butter)':'var(--peach)'}"></i></div>${r}%</div>`}</td><td>${MOODICON[mood(d)]} Lv.${pet(s.id).lv}</td><td style="font-size:13px">${esc(s.phone||'-')}<br><span class="muted">${esc(s.parent||'-')}</span></td><td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="UI.pv='${s.id}';render();scrollTo(0,0)">📋 학생 페이지</button> <button class="btn btn-ghost btn-sm" onclick="stuSched('${s.id}')">🗓 수업 요일</button> <button class="btn btn-ghost btn-sm" onclick="editStu('${s.id}')">수정</button></td></tr>`};
   return `<div class="ph"><div><h2 class="jua">학생 관리</h2><p>학생 ${nReal(all)}명 · 가나다순 · 이름을 누르면 숙제 · 수업 일지 · 단어 리포트를 바로 봐요 (학생 정보는 이름 옆 버튼)</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${isOwner()?`<button class="btn btn-ghost" onclick="gradPick()">🎓 졸업 처리</button>`:''}<button class="btn btn-ghost" onclick="bulkAdd()">📋 여러 명 한 번에 등록</button><button class="btn btn-navy" onclick="editStu()">+ 학생 등록</button></div></div>
@@ -4402,6 +4402,68 @@ function stRes(q,sc,n,pct){const d=VS.sd||{};
     <p style="text-align:center;font-weight:700;margin:8px 0">틀린 단어만 다시 풀어요. 다 맞혀야 끝나요 💪</p>
     <div class="vlist" style="margin:10px 0">${q.wrong.map(id=>WMAP[id]).map(x=>`<div><b>${esc(x.w)}</b><span>${esc(x.m)}</span><small>${uL(x.u,x.b)}</small></div>`).join('')}</div>
     <button class="btn btn-navy" style="width:100%;padding:15px" onclick="stNext()">틀린 ${q.wrong.length}개 다시 풀기 →</button>`}
+/* ----- 🎄 크리스마스 공부 인증 (2026-12-25 하루): 전체 학생에게 10시·2시·6시·10시 숙제 4개 + 추첨 안내 팝업 -----
+   안 해도 불이익이 없게 지난 뒤에는 '밀린 숙제'·제출률에서 빠져요 (t.xm) */
+const XM_D='2026-12-25',XM_AT=h=>Date.parse(XM_D+'T'+h+':00+09:00'),XM_END=Date.parse('2026-12-26T00:00:00+09:00');
+const XM_SLOT=[['10','🎅 아침 10시 공부 인증! 시계랑 같이 찰칵','메리 크리스마스! 지금 공부하는 모습을 시계랑 같이 찍어서 올려주세요. 산타가 보고 있어요 👀'],
+  ['14','🦌 낮 2시 공부 인증! 시계랑 같이 찰칵','점심 맛있게 먹었나요? 루돌프도 달리는 중! 지금 공부하는 모습을 시계랑 같이 찍어서 올려주세요 🛷'],
+  ['18','🎄 저녁 6시 공부 인증! 시계랑 같이 찰칵','벌써 세 번째! 트리처럼 반짝반짝 공부하는 모습을 시계랑 같이 찍어서 올려주세요 ✨'],
+  ['22','🌙 밤 10시 공부 인증! 시계랑 같이 찰칵','드디어 마지막 인증! 시계랑 같이 찍어서 올리면 오늘 공부 끝, 정말 멋져요 🎁']];
+const xmSkip=t=>!!t.xm&&t.date<TODAY&&t.status!=='ok'&&t.status!=='sub';
+function xmMake(s){if(!s||s.grad||DB.tasks.some(t=>t.sid===s.id&&t.xm))return 0;
+  XM_SLOT.forEach(([h,title,note])=>DB.tasks.push({id:'XM'+s.id+'_'+h,sid:s.id,date:XM_D,title,kind:'hw',status:'todo',photos:[],note,subAt:'',by:sTid(s),made:TODAY,xm:1}));return 1}
+/* 선생님이 앱을 열면 전체 학생에게 한 번에, 학생이 열면 본인 것만 (이미 있으면 그대로). 10시 이후엔 제출과 겹치지 않게 학생 쪽에서만 만들어요 */
+function xmEnsure(){if(!ME||ME.role==='parent'||Date.now()>=XM_END)return;let n=0;
+  if(ME.role==='student')n=xmMake(stu(ME.id));else if(Date.now()<XM_AT('10'))DB.S.forEach(s=>{n+=xmMake(s)});
+  if(n)save()}
+/* 시간대(전날 밤 · 0시 · 10시 · 2시 · 6시 · 10시)마다 한 번씩 */
+function xmKey(){const n=Date.now();let k='pre';if(n>=XM_AT('00'))k='00';XM_SLOT.forEach(([h])=>{if(n>=XM_AT(h))k=h});return 'fw-xm25-'+ME.id+'-'+k}
+function xmPop(){if(!ME||ME.role!=='student'||Date.now()>=XM_END)return false;
+  const on=$('#modal').classList.contains('on');if(on&&$('#sheet .xmpop'))return true;if(UI.xmT&&Date.now()-UI.xmT<600)return true;
+  if(on||(UI.st&&UI.st!=='today'))return false;
+  const L=DB.tasks.filter(t=>t.sid===ME.id&&t.xm),hk='fw-xm25-'+ME.id+'-hi';let hi=false;try{hi=xcOn()&&!localStorage.getItem(hk)}catch(e){}
+  if(!hi&&(!L.length||L.every(t=>t.status!=='todo'&&t.status!=='redo')))return false;
+  const k=xmKey();try{if(!hi&&localStorage.getItem(k))return false}catch(e){}
+  UI.xmT=Date.now();
+  setTimeout(()=>{if(!ME||ME.role!=='student'||$('#modal').classList.contains('on'))return;try{localStorage.setItem(k,'1');if(hi)localStorage.setItem(hk,'1')}catch(e){}
+    if(hi){xmHi();return}
+    modal(`<div class="xmpop" style="text-align:center"><div style="font-size:44px;line-height:1.2">🎁</div><h3 class="jua" style="margin:6px 0 4px">크리스마스 공부 인증 이벤트</h3>
+    <p style="font-size:15px;line-height:1.7;margin:0;color:var(--text)">12월 25일, 지금 공부하는 모습을<br><b style="color:var(--ink)">시계랑 같이 찍어서</b> 숙제에 올려주세요!</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0">${XM_SLOT.map(([h])=>{const t=L.find(x=>x.id.endsWith('_'+h)),d=t&&(t.status==='sub'||t.status==='ok');return `<div style="border:1.5px solid ${d?'#2F6B4F':'#F0C9C2'};background:${d?'#E4EFE6':'#FDF1EE'};border-radius:14px;padding:10px 2px"><div style="font-size:12px;color:#80695F">${{10:'아침',14:'낮',18:'저녁',22:'밤'}[h]}</div><b style="font-size:17px;color:${d?'#245640':'#B3262E'}">${d?'✓ ':''}${{10:'10시',14:'2시',18:'6시',22:'10시'}[h]}</b></div>`}).join('')}</div>
+    <div style="background:#FBF1DA;border-radius:14px;padding:13px;font-size:15px;line-height:1.6;color:#46322C">크리스마스 공부 인증을 한 사람 중에서<br><b style="color:#B3262E">추첨해서 선물을 드려요!</b> 🎅</div></div>
+    <div class="btns"><button class="btn btn-ghost" onclick="xmClose()">닫기</button><button class="btn btn-navy" onclick="xmGo()">숙제 보러 가기</button></div>`)},300);
+  return true}
+/* 25일 첫 접속 인사 (0시에 앱을 켜 둔 학생에게도 바로) */
+function xmHi(){const late=Date.now()>=XM_AT('10');
+  modal(`<div class="xmpop" style="text-align:center"><h3 class="jua" style="font-size:25px;margin:8px 0 10px;color:#B3262E">메리 크리스마스~! 🎄</h3>
+  <p style="font-size:16px;line-height:1.8;margin:0;color:var(--text)">다들 맛있는 거 많이 먹고<br>${late?'간만에 늦잠도 좀 잤으면<br><b style="color:var(--ink)">이제 공부 시작하자!</b>':'간만에 늦잠 좀 자다가<br><b style="color:var(--ink)">10시부터 공부 시작하자!</b>'} 🎅</p>
+  <div style="background:#FBF1DA;border-radius:14px;padding:13px;margin:16px 0 0;font-size:14.5px;line-height:1.65;color:#46322C">🎁 <b style="color:#B3262E">10시 · 2시 · 6시 · 10시</b><br>공부하는 모습을 시계랑 같이 찍어서<br>숙제에 올리면 인증한 사람 중에서<br> <b style="color:#B3262E">추첨해서 선물</b>을 드려요!</div></div>
+  <button class="btn" style="width:100%;justify-content:center;margin-top:14px;padding:14px;background:#2F6B4F;color:#fff" onclick="UI.xmT=0;xcOpen()">💌 선생님들께 크리스마스 인사 보내기</button>
+  <div class="btns" style="margin-top:8px"><button class="btn btn-ghost" onclick="xmClose()">닫기</button><button class="btn btn-navy" onclick="xmGo()">숙제 보러 가기</button></div>`)}
+setInterval(()=>{try{if(xcOn()&&ME&&ME.role==='student'&&stu(ME.id)&&!stu(ME.id).grad&&!busyTyping())xmPop()}catch(e){}},10000);
+
+/* ----- 💌 선생님들께 크리스마스 카드: 학생이 25일 하루 동안 쓰고, 모든 선생님이 12/31까지 현황에서 봐요 -----
+   X 칸에 {status:'xmcard',c:카드 종류,text,at}로 저장 */
+const XC=[['산타','linear-gradient(160deg,#C2303A,#8E1B24)'],['트리','linear-gradient(160deg,#3B7F60,#1F4C38)'],['밤하늘','linear-gradient(160deg,#34507E,#1B2B4B)']];
+function xcOn(){const n=Date.now();return n>=XM_AT('00')&&n<XM_END}
+function xcAll(){return xRows().filter(x=>x.status==='xmcard'&&stu(x.sid)).sort((a,b)=>(a.at||'')<(b.at||'')?1:-1)}
+function xcCard(c,inner){const k=XC[+c]?+c:0;return `<div style="background:${XC[k][1]};border-radius:18px;padding:14px"><div style="display:flex;align-items:flex-end;justify-content:space-between;padding:0 6px"><div style="color:#fff;font-weight:700;font-size:19px;padding-bottom:12px">Merry Christmas</div><img src="/xmas/santa.svg" alt="" style="width:70px;height:64px;display:block"></div><div style="background:#FFFDF8;border-radius:12px;padding:16px;color:#46322C;text-align:left">${inner}</div></div>`}
+function xcStu(s){if(!xcOn())return '';const n=xcAll().filter(x=>x.sid===s.id).length;
+  return `<div style="display:flex;align-items:center;gap:12px;background:${XC[0][1]};border-radius:18px;padding:13px 16px;margin-bottom:12px;cursor:pointer;color:#fff" onclick="xcOpen()"><span style="font-size:26px">💌</span><div style="flex:1"><b style="font-size:15.5px">선생님들께 크리스마스 인사 보내기</b><div style="font-size:13px;opacity:.9">${n?`카드 ${n}장을 보냈어요 · 한 장 더 쓰기`:'카드에 편지를 써서 보내요'}</div></div><span style="font-size:20px">›</span></div>`}
+function xcOpen(){if(!ME||ME.role!=='student')return;if(!xcOn()){closeModal();toast('크리스마스 카드는 12월 25일에만 보낼 수 있어요');return}UI.xc=0;
+  modal(`<div class="xmpop"><h3 class="jua" style="margin:0 0 2px">선생님들께 크리스마스 카드</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">포워드 선생님 모두가 함께 읽어요</p>
+  <div style="display:flex;gap:8px;margin-bottom:10px">${XC.map((x,i)=>`<button class="xcb" onclick="xcPick(${i})" style="flex:1;border:3px solid ${i?'transparent':'#E0B04C'};border-radius:14px;padding:10px 0;background:${x[1]};color:#fff;font-weight:700;font-size:14px;cursor:pointer">${x[0]}</button>`).join('')}</div>
+  <div id="xcv">${xcCard(0,`<b>To. 포워드 선생님들께</b><textarea id="xct" maxlength="500" rows="6" placeholder="여기에 편지를 써주세요" style="width:100%;box-sizing:border-box;border:0;outline:0;background:repeating-linear-gradient(#0000 0 27px,#EBDDCD 27px 28px) local;line-height:28px;font:inherit;font-size:16px;line-height:28px;resize:none;margin:8px 0;padding:0;color:inherit"></textarea><div style="text-align:right;font-weight:700">From. ${esc(stu(ME.id).name)}</div>`)}</div>
+  <div class="btns"><button class="btn btn-ghost" onclick="tryCloseModal()">취소</button><button class="btn btn-navy" onclick="xcSend()">카드 보내기 💌</button></div></div>`)}
+function xcPick(i){UI.xc=i;document.querySelectorAll('.xcb').forEach((b,j)=>b.style.borderColor=j===i?'#E0B04C':'transparent');$('#xcv').firstElementChild.style.background=XC[i][1]}
+function xcSend(){const t=$('#xct').value.trim();if(!t){toast('편지를 한 줄이라도 써주세요');return}if(!xcOn()){toast('크리스마스 카드는 12월 25일에만 보낼 수 있어요');return}
+  xRows().push({id:'xc'+uid(),sid:ME.id,tid:sTid(stu(ME.id)),from:'s',status:'xmcard',c:UI.xc||0,text:t,at:nowStr()});save();closeModal();render();toast('선생님들께 카드를 보냈어요 💌')}
+function xcBanner(){if(Date.now()>=Date.parse('2027-01-01T00:00:00+09:00'))return '';const n=xcAll().length;if(!n)return '';
+  return `<div style="display:flex;align-items:center;gap:12px;background:${XC[0][1]};border-radius:18px;padding:14px 18px;margin-bottom:12px;cursor:pointer;color:#fff" onclick="xcList()"><span style="font-size:26px">💌</span><div style="flex:1"><b style="font-size:16px">학생들이 보낸 크리스마스 카드 ${n}장</b><div style="font-size:13px;opacity:.9">모든 선생님이 함께 볼 수 있어요</div></div><span style="font-weight:700">읽어보기 ›</span></div>`}
+function xcList(){const L=xcAll();modal(`<h3 class="jua" style="margin:0 0 12px">💌 크리스마스 카드 ${L.length}장</h3><div style="display:grid;gap:14px">${L.map(x=>{const s=stu(x.sid);return xcCard(x.c,`<b>To. 포워드 선생님들께</b><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;font-size:15.5px;margin:8px 0 12px">${esc(x.text)}</div><div style="text-align:right"><b>From. ${esc(s.name)}</b><div class="muted" style="font-size:12px">${esc(s.school||'')} ${esc(s.grade||'')} · ${esc((x.at||'').slice(5))}</div></div>`)}).join('')}</div><div class="btns"><button class="btn btn-navy" onclick="closeModal()">닫기</button></div>`)}
+function xmClose(){UI.xmT=0;closeModal();setTimeout(render,250)}
+function xmGo(){UI.xmT=0;closeModal();UI.st='today';UI.day=XM_D;render();setTimeout(()=>{const e=document.querySelector('.sec-t');if(e)scrollTo({top:e.getBoundingClientRect().top+scrollY-30,behavior:'smooth'})},80)}
+
 /* ----- 학생 공지 팝업: 새로 바뀐 것 (닫기 = 다음에 앱 열 때 또 / 다시 보지 않기 = 끝) ----- */
 const NEWS_V='2026-12-14';
 function newsPop(){if(!ME||ME.role!=='student')return false;let off='',ss='';try{off=localStorage.getItem('fw-news-off-'+ME.id);ss=sessionStorage.getItem('fw-news')}catch(e){}
@@ -4576,7 +4638,7 @@ function vTypeAns(){const q=VS.q;if(q.ans!==null)return;const x=WMAP[q.ids[q.i]]
 /* ----- 쌤: 오늘 수업 준비 ----- */
 function prepCard(){const wd=pd(TODAY).getDay(),L=liveS().filter(s=>sDays(s).includes(wd)).sort((a,b)=>a.name<b.name?-1:1);if(!L.length)return '';
   const ws=wkStart(TODAY);
-  const row=s=>{const vt=DB.tasks.filter(t=>t.sid===s.id&&t.kind==='voca'&&t.date>=ws&&t.date<=TODAY),vd=vt.filter(isDone).length,over=DB.tasks.filter(t=>t.sid===s.id&&t.date<TODAY&&(t.status==='todo'||t.status==='redo')).length;
+  const row=s=>{const vt=DB.tasks.filter(t=>t.sid===s.id&&t.kind==='voca'&&t.date>=ws&&t.date<=TODAY),vd=vt.filter(isDone).length,over=DB.tasks.filter(t=>t.sid===s.id&&!xmSkip(t)&&t.date<TODAY&&(t.status==='todo'||t.status==='redo')).length;
     const C=crData(s.id),hard=C.left.slice().sort((a,b)=>b.w-a.w).slice(0,5);
     return `<tr><td><button class="linkb" onclick="UI.tv='people';UI.pv='${s.id}';render();scrollTo(0,0)">${esc(s.name)}</button><div class="muted" style="font-size:11.5px">${esc([s.school,s.grade].filter(Boolean).join(' '))}</div></td>
     <td>${vt.length?`<b style="color:${vd===vt.length?'var(--sage-d)':'var(--red)'}">${vd}/${vt.length}</b>`:'<span class="muted">-</span>'}</td><td>${over?`<b style="color:var(--red)">${over}</b>`:'<span class="muted">0</span>'}</td><td>${C.left.length||'<span class="muted">0</span>'}</td>
@@ -4691,7 +4753,7 @@ function reportData(sid,ym){
   const inM=d=>d&&d.slice(0,7)===ym;
   const logs=DB.L.filter(l=>l.sid===sid&&inM(l.date)).sort((a,b)=>a.date<b.date?-1:1);
   const att={출석:0,지각:0,결석:0};logs.forEach(l=>att[l.att||'출석']++);
-  const hw=DB.tasks.filter(t=>t.sid===sid&&inM(t.date)&&t.date<=TODAY),hwDone=hw.filter(isDone).length;
+  const hw=DB.tasks.filter(t=>t.sid===sid&&!xmSkip(t)&&inM(t.date)&&t.date<=TODAY),hwDone=hw.filter(isDone).length;
   const vr=DB.R.filter(r=>r.sid===sid&&r.voca&&inM(r.date)).map(r=>numScore(r.value)).filter(x=>x!==null);
   const ex=DB.E.filter(e=>e.res&&e.res[sid]&&inM(e.date)).sort((a,b)=>a.date<b.date?-1:1).map(e=>({t:e.title,d:e.date,p:examScore(e,sid).pct}));
   const sc=DB.R.filter(r=>r.sid===sid&&!r.voca&&inM(r.date)).map(r=>({t:r.title,v:r.value}));
@@ -5044,7 +5106,7 @@ const paOf=id=>paRows().find(p=>p.id===id);
 const digits=s=>String(s||'').replace(/\D/g,'');
 const fmtPh=s=>{const d=digits(s);return d.length===11?d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7):d.length===10?d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6):(s||'')};
 const paKids=p=>(p&&p.kids||[]).map(stu).filter(Boolean);
-const hwLate=t=>(t.status==='todo'||t.status==='redo')&&t.date<TODAY;
+const hwLate=t=>!xmSkip(t)&&(t.status==='todo'||t.status==='redo')&&t.date<TODAY;
 const hwDue=t=>(t.status==='todo'||t.status==='redo')&&t.date===TODAY;
 function pStat(t){return hwLate(t)?['⚠️ 미제출','c-redo']:t.status==='redo'?['↩️ 다시 제출 요청','c-redo']:t.status==='sub'?['📮 제출함 · 확인 중','c-sub']:t.status==='ok'?['✅ 완료','c-ok']:hwDue(t)?['⏰ 오늘 마감','c-todo']:['할 일','c-todo']}
 const pmFor=ref=>pmRows().filter(m=>m.ref===ref).sort((a,b)=>(a.at||'')<(b.at||'')?-1:1);
@@ -5105,7 +5167,7 @@ function pWarn(s){
   ${due.length&&!pToday(s)?`<div class="pwarn due"><b>⏰ 오늘 마감인 숙제 ${due.length}개가 아직 제출 전이에요</b><ul>${due.map(t=>`<li>${esc(t.title)}</li>`).join('')}</ul></div>`:''}`;
 }
 function pSummary(s){
-  const ws=wkStart(TODAY),we=addD(ws,6),wk=DB.tasks.filter(t=>t.sid===s.id&&t.date>=ws&&t.date<=we&&t.date<=TODAY);
+  const ws=wkStart(TODAY),we=addD(ws,6),wk=DB.tasks.filter(t=>t.sid===s.id&&!xmSkip(t)&&t.date>=ws&&t.date<=we&&t.date<=TODAY);
   const done=wk.filter(t=>t.status==='ok'||t.status==='sub').length;
   const v=DB.R.filter(r=>r.sid===s.id&&r.voca).sort((a,b)=>a.date<b.date?1:-1)[0];
   const l=DB.L.filter(x=>x.sid===s.id).sort((a,b)=>a.date<b.date?1:-1)[0];
@@ -5222,7 +5284,7 @@ function visitCard(){
     ${UI.vopen?`<div class="vlist2">${a.sort((x,y)=>x.last<y.last?1:-1).map(x=>{const p=x.role==='student'?stu(x.sid):tch(x.sid);return p?`<span>${x.role==='student'?'👩‍🎓':'🧑‍🏫'} ${esc(p.name)} <small>${esc((x.last||'').slice(11,16))} · ${x.n||1}회</small></span>`:''}).join('')||'<span class="muted">아직 없어요</span>'}</div>`:''}</div>`;
 }
 function afterLoad(){
-  try{rtGen()}catch(e){console.error(e)}
+  try{rtGen();xmEnsure()}catch(e){console.error(e)}
   const got=processEvents();
   clearTimeout(window.__bootT);try{setTimeout(hwLateNag,2500);navRestoreOnLoad();if(PENDING_GO){const g=PENDING_GO;PENDING_GO=null;fwGo(g)}render()}catch(e){console.error(e);UI={};VS.view='home';render()}setTimeout(()=>{pushResync();if(sunPop())return;pushPrompt()},1200);trackVisit();loadHits().then(()=>{if(UI.tv==='home'&&!busyTyping())render()});
   if(got&&ME&&ME.role==='student'){setTimeout(()=>petCelebrate(got.r,'🍤',`단어 시험 ${got.e.score}/${got.e.n} 통과! 간식 맛있다냥 🍤`),300);toast('단어 시험 통과! 플래너가 체크되고 콩떡이에게 간식을 줬어요 🍤')}
@@ -5230,7 +5292,7 @@ function afterLoad(){
 load();
 if(ONLINE&&TOKEN){loadingView();sha(TOKEN).then(f=>{FOLDER=f;return pullNow(true)}).then(()=>{if(TOKEN)afterLoad()}).catch(e=>bootTrouble('화면을 여는 중 문제가 생겼어요: '+(e&&e.message||e)+' — 이 화면을 캡처해서 알려주세요'))}
 else if(ONLINE){render()}
-else{try{rtGen()}catch(e){console.error(e)}const got=processEvents();
+else{try{rtGen();xmEnsure()}catch(e){console.error(e)}const got=processEvents();
 navRestoreOnLoad();render();
 if(got&&ME&&ME.role==='student'){setTimeout(()=>petCelebrate(got.r,'🍤',`단어 시험 ${got.e.score}/${got.e.n} 통과! 간식 맛있다냥 🍤`),300);toast('단어 시험 통과! 플래너가 체크되고 콩떡이에게 간식을 줬어요 🍤')}
 }

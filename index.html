@@ -336,7 +336,7 @@
 .inqf.big{max-width:680px;margin:0 auto;padding:28px 26px;border:2px solid var(--navy);box-shadow:0 14px 40px rgba(44,108,176,.18);gap:10px}
 .inqf.big .display{font-size:clamp(24px,4.6vw,34px)}.inqf.big .eyebrow{align-self:flex-start}
 .ctype{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 2px}
-.ctype label{cursor:pointer}.ctype input{position:absolute;opacity:0;pointer-events:none}
+.ctype label{cursor:pointer;position:relative}.ctype input{position:absolute;opacity:0;pointer-events:none}
 .ctype span{display:flex;flex-direction:column;gap:2px;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;background:#FBFDFF;transition:.15s}
 .ctype b{font-size:16px}.ctype small{font-size:12.5px;color:var(--muted,#5F7690)}
 .ctype input:checked+span{border-color:var(--navy);background:var(--navy-soft);box-shadow:inset 0 0 0 1px var(--navy)}
@@ -346,6 +346,7 @@
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#2C6CB0"><meta name="apple-mobile-web-app-title" content="포워드">
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){var w=r.active||r.waiting||r.installing;if(!(w&&/push-sw\.js/.test(w.scriptURL)))r.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}</script>
+<script>document.documentElement.classList.add('home')</script><script src="/xmas/xmas.js?v=1224"></script><link rel="stylesheet" href="/xmas/xmas.css?v=1224">
 </head>
 <body>
 

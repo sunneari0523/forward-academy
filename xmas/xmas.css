@@ -1,0 +1,91 @@
+/* 🎅 산타 테마 — html.xmas 일 때만 적용돼요 (스위치는 xmas.js) */
+html.xmas{--red-d:#8E1B24;--fur:#FFFDF8;--gold:#E0B04C;
+  --bg:#FBF6EE;--ink:#40251F;--text:#46322C;--muted:#80695F;--line:#EBDDCD;
+  --navy:#B3262E;--navy2:#B3262E;--navy-2:#B3262E;--navy-soft:#FBE9E5;
+  --sage:#2F6B4F;--sage-d:#245640;--sage-soft:#E4EFE6;--butter:#E0B04C;--butter-soft:#FBF1DA;
+  --rose:#B3262E;--rose-2:#E08A7F;--rose-soft:#FBE9E5;
+  --shadow:0 12px 30px -14px rgba(130,35,35,.3)}
+
+/* 눈 · 썰매 */
+html.xmas #xsnow{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden;display:block}
+html.xmas #xsnow i{position:absolute;top:-24px;color:#BFD0DD;font-style:normal;opacity:.7;animation:xfall linear infinite}
+@keyframes xfall{to{transform:translate(var(--dx),105vh) rotate(200deg)}}
+html.xmas #xsanta{position:fixed;top:92px;left:0;width:240px;height:80px;z-index:32;display:block;background:url(sleigh.svg) no-repeat center/contain;transform:translateX(-280px);animation:xfly 42s linear infinite}
+html.xmas.home #xsanta{pointer-events:none;top:auto;bottom:84px}
+@keyframes xfly{0%{transform:translate(-280px,20px) rotate(-4deg)}12%{transform:translate(28vw,-6px) rotate(-7deg)}24%{transform:translate(62vw,12px) rotate(-3deg)}34%,100%{transform:translate(calc(100vw + 40px),-30px) rotate(-8deg)}}
+@media(max-width:700px){html.xmas #xsanta{width:160px;height:54px}}
+@media(prefers-reduced-motion:reduce){html.xmas #xsnow{display:none}html.xmas.home #xsanta{display:none}}
+
+/* 화면 맨 위 흰 털 장식 */
+html.xmas #xlights{display:block;height:20px;background:radial-gradient(circle at 50% 3px,var(--fur) 0 9px,transparent 9.6px) 0 5px/15px 15px repeat-x,linear-gradient(#B3262E,#B3262E) 0 0/100% 7px no-repeat;filter:drop-shadow(0 1px 1.5px rgba(110,60,40,.35))}
+html.xmas #xlights>*{display:none}
+
+/* ── 학습관리 앱 ── */
+html.xmas .side{background:linear-gradient(180deg,#BE2C34,#8E1B24);border-right:0}
+html.xmas .side .me,html.xmas .side .out,html.xmas .side a{color:#F9DCD6}
+html.xmas .side .me b{color:#fff}
+html.xmas .side .me::after{content:'Merry Christmas';color:#F6D48A}
+html.xmas .side nav button{color:#FFEFEA}
+html.xmas .side nav button:not(.on):hover{background:rgba(255,255,255,.14)}
+html.xmas .side nav button.on{background:var(--fur);color:#9A2029;box-shadow:0 3px 10px rgba(60,5,10,.3)}
+html.xmas .side nav button .n{background:var(--gold);color:#40251F}
+@media(min-width:901px){
+  html.xmas .side{padding-top:34px}
+  html.xmas .side::before{content:'';position:absolute;left:52px;top:8px;width:52px;height:42px;background:url(hat.svg) no-repeat center/contain;transform:rotate(14deg);z-index:2;pointer-events:none}
+  html.xmas .side{z-index:33}
+}
+@media(min-width:901px) and (min-height:780px){
+  html.xmas .side::after{content:'';position:absolute;left:0;right:0;bottom:66px;height:30px;pointer-events:none;
+    background:linear-gradient(#2B2320,#2B2320) center/14px 14px no-repeat,linear-gradient(var(--gold),var(--gold)) center/40px 30px no-repeat,linear-gradient(#2B2320 0 0) center/100% 24px no-repeat;box-shadow:0 3px 8px rgba(50,0,5,.25)}
+}
+html.xmas .login{background:radial-gradient(circle at 85% 10%,#F9DDD6 0,transparent 42%),radial-gradient(circle at 0 100%,var(--sage-soft) 0,transparent 45%),var(--bg)}
+html.xmas .login-box::before{content:'';display:block;width:132px;height:120px;margin:0 auto 14px;background:url(santa.svg) no-repeat center/contain}
+html.xmas .login-box .logo{margin-bottom:18px}
+html.xmas .seg{background:#F3E6DA}
+html.xmas .week button.on{color:#FBDDD7}
+html.xmas .bnav{border-top:3px solid #B3262E}
+html.xmas .petcard .photo .fr{box-shadow:0 0 0 3px #B3262E,0 12px 24px -10px rgba(0,0,0,.45)}
+
+/* ── 홈페이지 ── */
+html.xmas.home header{background:#B3262E;border-bottom:0}
+html.xmas.home header::after{content:'';position:absolute;left:0;right:0;top:100%;margin-top:-6px;height:18px;pointer-events:none;background:radial-gradient(circle at 50% 3px,var(--fur) 0 10px,transparent 10.6px) 0 0/16px 18px repeat-x;filter:drop-shadow(0 2px 2px rgba(110,50,40,.28))}
+html.xmas.home .logo img{filter:brightness(0) invert(1)}
+html.xmas.home .menu,html.xmas.home .burger{color:#fff}
+html.xmas.home .menu a:hover{color:#F6D48A}
+html.xmas.home header .btn-navy{background:#2F6B4F;box-shadow:none}
+html.xmas.home header .btn-ghost{border-color:#fff}
+html.xmas.home .btn-navy{box-shadow:0 10px 20px -10px rgba(140,30,35,.7)}
+html.xmas.home .b1{background:#F9DDD6}
+html.xmas.home .b2{background:var(--sage-soft)}
+html.xmas.home #planner{margin-top:96px}
+html.xmas.home #planner::before{content:'';position:absolute;left:28px;bottom:calc(100% - 3px);width:150px;height:136px;background:url(santa.svg) no-repeat bottom/contain;pointer-events:none}
+html.xmas.home .promise{background:linear-gradient(160deg,#BE2C34,#8E1B24)}
+html.xmas.home .promise .eyebrow{color:#FBE3DC}
+html.xmas.home .promise p{color:#FFF1EC}
+html.xmas.home .promise .ring{border-color:rgba(255,255,255,.09)}
+html.xmas.home .school-item{box-shadow:0 6px 18px -12px rgba(130,35,35,.35)}
+html.xmas.home .catbox::before{content:'';position:absolute;z-index:3;left:-34px;top:-46px;width:112px;height:90px;background:url(hat.svg) no-repeat center/contain;transform:rotate(-24deg);filter:drop-shadow(0 3px 3px rgba(0,0,0,.25));pointer-events:none}
+html.xmas.home .catbox .acc-crown{display:none}
+html.xmas.home .inqf.big{box-shadow:0 14px 40px rgba(140,30,35,.16)}
+html.xmas.home .inqf input,html.xmas.home .inqf textarea,html.xmas.home .ctype span{background-color:#FFFDFA}
+html.xmas.home .ctype input:checked+span{background:var(--navy-soft)}
+html.xmas.home .fab{box-shadow:0 8px 24px rgba(140,30,35,.4)}
+@media(max-width:960px){html.xmas.home .menu.open{background:#A3222A;border-bottom:0;top:72px;padding-top:28px}}
+
+/* 겨울특강 팝업 */
+html.xmas #fwPop{--ink:#40251F;--text:#46322C;--muted:#80695F;--rose:#B3262E;--rose-2:#E08A7F;--rose-soft:#FBE9E5;--sage:#2F6B4F;--sage-d:#245640;--sage-soft:#E4EFE6;--butter-soft:#FBF1DA;--line:#EBDDCD;background:rgba(60,15,18,.5)}
+html.xmas #fwPop .fw-head{background:linear-gradient(135deg,#FBE3DC,#FBF6EE 55%,#E4EFE6)}
+html.xmas #fwPop .fw-go{box-shadow:0 10px 22px -12px rgba(140,30,35,.9)}
+html.xmas #fwPop .fw-card{overflow:visible}
+html.xmas #fwPop .fw-head{border-radius:24px 24px 0 0}
+html.xmas #fwPop .fw-foot{border-radius:0 0 24px 24px}
+html.xmas #fwPop .fw-head::before{content:'';position:absolute;left:-12px;top:-14px;width:80px;height:64px;background:url(hat.svg) no-repeat center/contain;transform:rotate(-18deg);filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+
+/* ── 겨울특강 신청 페이지 ── */
+html.xmas.winter .top{background:linear-gradient(160deg,#BE2C34,#8E1B24);padding-bottom:40px;position:relative}
+html.xmas.winter .top::before{content:'';display:block;width:112px;height:102px;margin:0 auto 10px;background:url(santa.svg) no-repeat center/contain}
+html.xmas.winter .top::after{content:'';position:absolute;left:0;right:0;bottom:-10px;height:18px;background:radial-gradient(circle at 50% 3px,var(--fur) 0 10px,transparent 10.6px) 0 0/16px 18px repeat-x;filter:drop-shadow(0 2px 2px rgba(110,50,40,.28))}
+html.xmas.winter .top h1{color:#fff}
+html.xmas.winter .top p{color:#FFE9E3}
+html.xmas.winter .go,html.xmas.winter .sec,html.xmas.winter .facts span{box-shadow:0 12px 28px -18px rgba(130,35,35,.6)}
+html.xmas.winter #xsanta{display:none}

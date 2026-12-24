@@ -721,6 +721,7 @@ html.xmas #xsanta:hover{animation-play-state:paused}
 </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#2C6CB0"><meta name="apple-mobile-web-app-title" content="포워드">
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){var w=r.active||r.waiting||r.installing;if(!(w&&/push-sw\.js/.test(w.scriptURL)))r.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}</script>
+<script src="/xmas/xmas.js?v=1224"></script><link rel="stylesheet" href="/xmas/xmas.css?v=1224">
 </head>
 <body>
 <div id="app"></div>
@@ -1745,7 +1746,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261222171716';
+const APP_VER='20261224204444';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -5236,9 +5237,9 @@ if(got&&ME&&ME.role==='student'){setTimeout(()=>petCelebrate(got.r,'🍤',`단�
 window.addEventListener('pageshow',e=>{if(ONLINE&&(!TOKEN||!e.persisted))return;const g=processEvents();if(g){render();setTimeout(()=>petCelebrate(g.r,'🍤','단어 시험 통과! 간식 맛있다냥 🍤'),300)}});
 </script>
 <div id="xsnow"></div><div id="xlights"></div><div id="xsanta"></div>
-<script>/* 🎄 크리스마스 테마: 2026-12-17에 끔 (다시 켜려면 XMAS_ON=true) */(function(){var XMAS_ON=false;try{var d=new Date(Date.now()+9*3600e3),m=d.getUTCMonth()+1,day=d.getUTCDate();if(!XMAS_ON||!(m===12&&day<=26))return;
-document.documentElement.classList.add('xmas');document.querySelectorAll('meta[name=theme-color]').forEach(function(x){x.content='#C2453D'});
-var b=document.getElementById('xsnow'),n=innerWidth<700?24:44,h='',fl=['❄','❅','❆','•'];for(var k=0;k<n;k++){h+='<i style="left:'+(Math.random()*100)+'%;font-size:'+(9+Math.random()*13)+'px;animation-duration:'+(8+Math.random()*10)+'s;animation-delay:-'+(Math.random()*18)+'s;--dx:'+(Math.random()*80-40)+'px">'+fl[k%4]+'</i>'}b.innerHTML=h;
+<script>/* 🎅 산타 테마: 켜고 끄기·기간은 /xmas/xmas.js 에서 */(function(){try{if(!window.XMAS_ON)return;
+document.documentElement.classList.add('xmas');document.querySelectorAll('meta[name=theme-color]').forEach(function(x){x.content='#B3262E'});
+var b=document.getElementById('xsnow'),n=innerWidth<700?12:24,h='',fl=['❄','❅','❆','•'];for(var k=0;k<n;k++){h+='<i style="left:'+(Math.random()*100)+'%;font-size:'+(9+Math.random()*13)+'px;animation-duration:'+(8+Math.random()*10)+'s;animation-delay:-'+(Math.random()*18)+'s;--dx:'+(Math.random()*80-40)+'px">'+fl[k%4]+'</i>'}b.innerHTML=h;
 var L=document.getElementById('xlights');function lights(){var W=innerWidth,st=46,c=['#E53935','#F2C14E','#43A047','#42A5F5','#EC6FB0'],p='M0 4',q='';for(var x=0;x<=W+st;x+=st){p+=' Q'+(x+st/2)+' 16 '+(x+st)+' 4'}for(var x=st/2,j=0;x<W;x+=st,j++){q+='<line x1="'+x+'" y1="10" x2="'+x+'" y2="14" stroke="#2E4A35" stroke-width="2"/><circle cx="'+x+'" cy="19" r="5" fill="'+c[j%5]+'" style="animation-delay:'+(j%3*.5)+'s;filter:drop-shadow(0 0 4px '+c[j%5]+')"/>'}L.innerHTML='<svg width="'+W+'" height="30"><path d="'+p+'" fill="none" stroke="#2E4A35" stroke-width="2"/>'+q+'</svg>'}lights();addEventListener('resize',lights)}catch(e){}})();</script>
 <script>/* 🎅 산타를 누르면 오늘의 포춘쿠키 (하루 한 번 같은 운세, 학생은 콩떡이 경험치 +5 한 번) */
 (function(){

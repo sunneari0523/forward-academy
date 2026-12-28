@@ -1746,7 +1746,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261224220926';
+const APP_VER='20261228205857';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2254,7 +2254,7 @@ function tHome(){
   const vtoday=DB.tasks.filter(t=>ids.includes(t.sid)&&t.kind==='voca'&&t.date===TODAY), vdone=vtoday.filter(t=>t.status==='ok');
   const vres=DB.R.filter(r=>r.voca&&ids.includes(r.sid)&&r.date>=addD(TODAY,-2)).slice(-8).reverse();
   const toGrade=DB.E.filter(e=>exS(e).some(s=>ids.includes(s.id))).map(e=>({e,miss:exS(e).filter(s=>ids.includes(s.id)&&!e.res[s.id]).length})).filter(x=>x.miss).sort((a,b)=>a.e.date<b.e.date?1:-1);
-  return `<div class="ph" style="margin-bottom:10px"><div><h2 class="jua">안녕하세요, ${esc(tch(ME.id).name)}${isOwner()?'님':' 선생님'} 👋</h2><p>${lbl(TODAY)}</p></div></div>${xcBanner()}${inqBanner()}${pmBanner()}${hwLateBanner()}${mrBanner()}
+  return `<div class="ph" style="margin-bottom:10px"><div><h2 class="jua">안녕하세요, ${esc(tch(ME.id).name)}${isOwner()?'님':' 선생님'} 👋</h2><p>${lbl(TODAY)}</p></div></div>${inqBanner()}${pmBanner()}${hwLateBanner()}${mrBanner()}
   ${visitCard()}
   ${prepCard()}${renewCard()}
   ${pendingPR().map(r=>`<div class="prbanner" onclick="UI.tv='plan';UI.pmode=null;UI.ws='${r.sid}';UI.pw='${r.week}';UI.lf='all';render();scrollTo(0,0)">📝 <b>${esc((stu(r.sid)||{}).name||'')}</b> 학생이 ${lbl(r.week)} 주 플랜 수정을 요청했어요 <span>확인하기 ›</span></div>`).join('')}
@@ -4442,7 +4442,7 @@ function xmHi(){const late=Date.now()>=XM_AT('10');
   <div class="btns" style="margin-top:8px"><button class="btn btn-ghost" onclick="xmClose()">닫기</button><button class="btn btn-navy" onclick="xmGo()">숙제 보러 가기</button></div>`)}
 setInterval(()=>{try{if(xcOn()&&ME&&ME.role==='student'&&stu(ME.id)&&!stu(ME.id).grad&&!busyTyping())xmPop()}catch(e){}},10000);
 
-/* ----- 💌 선생님들께 크리스마스 카드: 학생이 25일 하루 동안 쓰고, 모든 선생님이 12/31까지 현황에서 봐요 -----
+/* ----- 💌 선생님들께 크리스마스 카드: 학생이 25일 하루 동안 쓰고, 모든 선생님이 현황에서 봤어요. 2026-12-28에 현황 배너를 내림(카드 기록은 그대로, 다시 보려면 tHome에 xcBanner() 넣기) -----
    X 칸에 {status:'xmcard',c:카드 종류,text,at}로 저장 */
 const XC=[['산타','linear-gradient(160deg,#C2303A,#8E1B24)'],['트리','linear-gradient(160deg,#3B7F60,#1F4C38)'],['밤하늘','linear-gradient(160deg,#34507E,#1B2B4B)']];
 function xcOn(){const n=Date.now();return n>=XM_AT('00')&&n<XM_END}

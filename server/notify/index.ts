@@ -20,20 +20,30 @@ async function staffIds(ownerOnly = false) {
   const { data } = await sb.from("fw_rec").select("id,data").eq("col", "T").not("data", "is", null);
   return (data || []).filter((r) => !ownerOnly || r.data?.role === "owner").map((r) => r.id as string);
 }
-// 숙제 마감 임박 알림 — 매일 한 번(서버 예약 작업이 부름). 오늘·내일 마감인데 아직 안 낸 숙제가 있는 학생에게만
+// 안 낸 숙제 알림 — 하루 세 번(오후 5시·7시·9시, 서버 예약 작업이 부름). 제출할 때까지 매일 반복돼요
+// 5시: 밀린 것 + 오늘·내일 마감 / 7시·9시: 밀린 것 + 오늘 마감
 const kst = (n = 0) => new Date(Date.now() + 9 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
-async function remind() {
-  const d0 = kst(0), d1 = kst(1);
-  const { error: dup } = await sb.from("fw_conf").insert({ k: "remind:" + d0, v: { at: new Date().toISOString() } });
+const HW_SLOTS = ["", "19", "21"];
+async function remind(slot = "") {
+  if (!HW_SLOTS.includes(slot)) return { sent: 0, skip: "bad slot" };
+  const d0 = kst(0), d1 = kst(1), old = kst(-14);
+  const { error: dup } = await sb.from("fw_conf").insert({ k: "remind:" + d0 + (slot ? ":" + slot : ""), v: { at: new Date().toISOString() } });
   if (dup) return { sent: 0, skip: "already sent today" };
-  const { data: rows } = await sb.from("fw_rec").select("data").eq("col", "tasks").not("data", "is", null)
-    .in("data->>status", ["todo", "redo"]).in("data->>date", [d0, d1]);
-  const by: Record<string, { today: string[]; tmr: string[] }> = {};
-  for (const r of rows || []) {
-    const t = r.data as { sid?: string; date?: string; title?: string };
-    if (!t?.sid) continue;
-    const g = (by[t.sid] ||= { today: [], tmr: [] });
-    (t.date === d0 ? g.today : g.tmr).push(String(t.title || "숙제"));
+  const by: Record<string, { late: string[]; today: string[]; tmr: string[] }> = {};
+  for (let from = 0; ; from += 1000) {
+    const { data: rows, error } = await sb.from("fw_rec").select("data").eq("col", "tasks").not("data", "is", null)
+      .in("data->>status", ["todo", "redo"]).gte("data->>date", old).lte("data->>date", slot ? d0 : d1)
+      .order("id").range(from, from + 999);
+    if (error) throw error;
+    for (const r of rows || []) {
+      const t = r.data as { sid?: string; date?: string; title?: string; status?: string; cr?: unknown; xm?: unknown };
+      if (!t?.sid || !t.date) continue;
+      const late = t.date < d0;
+      if (late && (t.cr || (t.xm && t.status !== "redo"))) continue; // 지난 누적 복습·이벤트 숙제는 빼요
+      const g = (by[t.sid] ||= { late: [], today: [], tmr: [] });
+      (late ? g.late : t.date === d0 ? g.today : g.tmr).push(String(t.title || "숙제"));
+    }
+    if ((rows || []).length < 1000) break;
   }
   const { data: grads } = await sb.from("fw_rec").select("id").eq("col", "S").in("id", Object.keys(by)).not("data->>grad", "is", null);
   for (const g of grads || []) delete by[g.id as string];
@@ -46,13 +56,13 @@ async function remind() {
   let sent = 0;
   await Promise.all((subs || []).map(async (r) => {
     const g = by[r.uid];
-    const title = g.today.length ? "⏰ 오늘 마감 숙제가 있어요!" : "⏰ 내일 마감 숙제가 있어요";
-    const body = [g.today.length ? "오늘까지: " + list(g.today) : "", g.tmr.length ? "내일까지: " + list(g.tmr) : ""]
+    const title = g.late.length ? `🚨 아직 안 낸 숙제가 ${g.late.length + g.today.length}개 있어요!` : g.today.length ? "⏰ 오늘 마감 숙제가 있어요!" : "⏰ 내일 마감 숙제가 있어요";
+    const body = [g.late.length ? "밀린 숙제: " + list(g.late) : "", g.today.length ? "오늘까지: " + list(g.today) : "", g.tmr.length ? "내일까지: " + list(g.tmr) : ""]
       .filter(Boolean).join(" · ") + " — 콩떡이가 기다려요 냥 🐾";
-    try { await webpush.sendNotification(r.sub, JSON.stringify({ title, body: body.slice(0, 160), url: "/app/index.html", tag: "hw-remind" })); sent++; }
+    try { await webpush.sendNotification(r.sub, JSON.stringify({ title, body: body.slice(0, 160), url: "/app/index.html", tag: "hw-remind" + slot })); sent++; }
     catch (e) { const c = (e as { statusCode?: number }).statusCode; if (c === 404 || c === 410) await sb.from("fw_push_subs").delete().eq("endpoint", r.endpoint); }
   }));
-  console.log(JSON.stringify({ op: "remind", day: d0, students: sids.length, devices: (subs || []).length, sent }));
+  console.log(JSON.stringify({ op: "remind", slot, day: d0, students: sids.length, devices: (subs || []).length, sent }));
   return { sent, students: sids.length };
 }
 // 단어 알림 — 하루 두 번(오후 4시·밤 8시). 오늘 해야 할 단어 숙제가 남은 학생 + 누적 복습을 켠 학생에게
@@ -103,7 +113,7 @@ Deno.serve(async (req) => {
     if (b.op === "key") return out({ key: v.publicKey });
     let to: string[] = [];
     let title = String(b.title || "포워드 영어학원").slice(0, 60), body = String(b.body || "").slice(0, 160);
-    if (b.op === "remind") return out(await remind());
+    if (b.op === "remind") return out(await remind(String(b.slot || "")));
     if (b.op === "voca") return out(await vocaRemind(String(b.slot || "am")));
     if (b.op === "inquiry") {
       const since = new Date(Date.now() - 3 * 60 * 1000).toISOString();

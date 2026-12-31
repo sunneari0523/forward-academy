@@ -7,7 +7,7 @@ self.addEventListener('push',e=>{
   let go=null,tag=d.tag||undefined;
   if(typeof tag==='string'&&tag.startsWith('go|')){const p=tag.split('|');go=p.slice(1,-1).join('|')||null;tag=undefined}
   const url=go?'/app/index.html#go='+encodeURIComponent(go):(d.url||'/app/index.html');
-  e.waitUntil(self.registration.showNotification(d.title||'포워드 영어학원',{body:d.body||'',icon:'/icon-192.png',badge:'/icon-192.png',tag,data:{url,go}}));
+  e.waitUntil(self.registration.showNotification(d.title||'포워드 영어학원',Object.assign({body:d.body||'',icon:'/icon-192.png',badge:'/icon-192.png',tag,data:{url,go}},d.wake?{requireInteraction:true,vibrate:[600,200,600,200,600,200,600]}:{})));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();const nd=e.notification.data||{};const url=nd.url||'/app/index.html';const go=nd.go||null;

@@ -105,6 +105,36 @@ async function vocaRemind(slot: string) {
   console.log(JSON.stringify({ op: "voca", slot, day: d0, students: sids.length, devices: (subs || []).length, sent }));
   return { sent, students: sids.length };
 }
+// 기상 알람 — 방학 플래너 학생이 정한 시각(기본 7:30)부터 10분마다, 오늘 기상 체크를 할 때까지 (6:00~7:50)
+// 시각은 서버 시계로만 정하고 10분 칸마다 한 번만 보내서, 밖에서 여러 번 불러도 더 울리지 않아요
+async function wakeAlarm() {
+  const now = new Date(Date.now() + 9 * 3600e3).toISOString(), d0 = now.slice(0, 10), slot = now.slice(11, 15) + "0";
+  if (slot < "06:00" || slot > "07:50") return { sent: 0, skip: "not alarm time" };
+  const { error: dup } = await sb.from("fw_conf").insert({ k: "wake:" + d0 + ":" + slot, v: { at: new Date().toISOString() } });
+  if (dup) return { sent: 0, skip: "already sent" };
+  const { data: ss, error } = await sb.from("fw_rec").select("id,data").eq("col", "S").not("data", "is", null).eq("data->vp->>on", "1");
+  if (error) throw error;
+  const on = (ss || []).filter((r) => !r.data.grad && r.data.vp.f <= d0 && d0 <= r.data.vp.t).map((r) => r.id as string);
+  if (!on.length) return { sent: 0, students: 0 };
+  const { data: rs, error: e2 } = await sb.from("fw_rec").select("id,data").eq("col", "SD").not("data", "is", null)
+    .in("id", on.flatMap((x) => ["vpset" + x, "vp" + x + "_" + d0]));
+  if (e2) throw e2;
+  const m = new Map((rs || []).map((r) => [r.id as string, r.data]));
+  const sids = on.filter((x) => !m.get("vp" + x + "_" + d0)?.wake && String(m.get("vpset" + x)?.al || "07:30") <= slot);
+  if (!sids.length) return { sent: 0, students: 0 };
+  const v = await keys();
+  webpush.setVapidDetails("https://forwardeng.co.kr", v.publicKey, v.privateKey);
+  const { data: subs } = await sb.from("fw_push_subs").select("endpoint,uid,sub").in("uid", sids);
+  const last = slot === "07:50", title = last ? "🚨 10분 남았어요! 8시까지 기상 체크" : "⏰ 일어날 시간이에요!";
+  const body = last ? "지금 바로 일어나서 책상 사진을 올려요" : "일어나서 책상 사진을 찍으면 알람이 멈춰요 냥 🐾";
+  let sent = 0;
+  await Promise.all((subs || []).map(async (r) => {
+    try { await webpush.sendNotification(r.sub, JSON.stringify({ title, body, wake: 1, tag: 'go|{"st":"vp"}|w' + slot }), { TTL: 540, urgency: "high" }); sent++; }
+    catch (e) { const c = (e as { statusCode?: number }).statusCode; if (c === 404 || c === 410) await sb.from("fw_push_subs").delete().eq("endpoint", r.endpoint); }
+  }));
+  console.log(JSON.stringify({ op: "wake", slot, day: d0, students: sids.length, devices: (subs || []).length, sent }));
+  return { sent, students: sids.length };
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -114,6 +144,7 @@ Deno.serve(async (req) => {
     let to: string[] = [];
     let title = String(b.title || "포워드 영어학원").slice(0, 60), body = String(b.body || "").slice(0, 160);
     if (b.op === "remind") return out(await remind(String(b.slot || "")));
+    if (b.op === "wake") return out(await wakeAlarm());
     if (b.op === "voca") return out(await vocaRemind(String(b.slot || "am")));
     if (b.op === "inquiry") {
       const since = new Date(Date.now() - 3 * 60 * 1000).toISOString();

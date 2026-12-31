@@ -719,6 +719,8 @@ html.xmas #xsanta:hover{animation-play-state:paused}
 
 .ststeps{display:flex;gap:6px;margin:0 0 12px}.ststeps b{flex:1;text-align:center;font-size:12.5px;padding:8px 6px;border-radius:10px;background:var(--bg);color:var(--muted,#8a8)}.ststeps b.on{background:var(--navy);color:#fff}
 /* 🌅 방학 플래너 */
+.vprk{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:11px 6px;border-top:1px solid var(--line)}.vprk:first-of-type{border-top:0}.vprk.me{background:var(--navy-soft);border-radius:12px;border-top-color:transparent}.vprk .r{text-align:center;font-weight:800;font-size:16px;color:var(--muted)}.vprk .r.m{font-size:23px}.vprk b{color:var(--ink);font-size:15px}.vprk .g{height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.vprk .g i{display:block;height:100%;background:var(--navy2);border-radius:4px}.vprk.me .g i{background:var(--navy)}.vprk .t{font-weight:800;color:var(--navy);white-space:nowrap}
+.vplec{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:13px;padding:13px;margin-top:12px;font-weight:700;color:var(--ink);cursor:pointer}.vplec input{width:20px;height:20px}
 .vpseg{display:flex;gap:4px;background:var(--navy-soft);border-radius:14px;padding:4px;margin-bottom:12px}.vpseg button{flex:1;padding:10px 6px;border-radius:11px;font-weight:700;font-size:14.5px;color:var(--muted)}.vpseg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(40,90,140,.14)}
 .vpstrip button small{display:block;font-size:10.5px;color:var(--muted);font-weight:700;margin-top:3px;min-height:14px;white-space:nowrap}.vpstrip button.on small{color:inherit}
 .prbanner span{white-space:nowrap}
@@ -785,7 +787,7 @@ const SEP='\u0001';
 let CLK=0; /* 서버 시각 - 이 기기 시각 (ms) */
 let SNAP={}, SINCE=null, TOKEN=null, FOLDER='', pushT=null, syncBusy=Promise.resolve(), pendingRender=false, netErr=false;
 async function rpc(fn,args){
-  let r;try{r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)})}
+  const bd=JSON.stringify(args);let r;try{r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:bd,keepalive:document.hidden&&fn==='fw_push'&&bd.length<18000})}
   catch(e){const er=new Error('인터넷 연결을 확인해 주세요');er.net=1;throw er}
   const j=await r.json().catch(()=>null);
   if(!r.ok){const m=(j&&j.message)||('서버 오류 '+r.status);const er=new Error(m==='auth'?'다시 로그인해 주세요':m);er.auth=m==='auth';throw er}
@@ -813,7 +815,7 @@ async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 async function upPhoto(du){
   const b=await (await fetch(du)).blob();
   const name=FOLDER+'/'+Date.now().toString(36)+uid()+(b.type==='image/png'?'.png':'.jpg');
-  const r=await fetch(SB_URL+'/storage/v1/object/hw/'+name,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':b.type||'image/jpeg'},body:b});
+  const r=await fetch(SB_URL+'/storage/v1/object/hw/'+name,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':b.type||'image/jpeg','cache-control':'max-age=31536000'},body:b});
   if(!r.ok)throw new Error('사진 올리기 실패');
   return SB_URL+'/storage/v1/object/public/hw/'+name;
 }
@@ -1508,7 +1510,8 @@ function sdRows(){return DB.SD||(DB.SD=[])}
 function sdOf(sid){return sdRows().filter(r=>r.sid===sid&&!r.del)}
 function sdLive(sid){return sdOf(sid).find(r=>!r.end)}
 function sdEl(r){return Math.max(0,(r.pz||Date.now())-r.start-(r.pms||0))}
-function sdM(r){return r.end?(r.mins||0):Math.min(SDMAX,sdEl(r)/60000)}
+const LECMAX=180, sdCap=r=>r.lec?LECMAX:SDMAX; /* 인강은 한 번에 최대 3시간 */
+function sdM(r){return r.end?(r.mins||0):Math.min(sdCap(r),sdEl(r)/60000)}
 function sdA(r,extra){return r.pz?'':`data-sdstart="${r.start+(r.pms||0)}"${extra||''}`}
 function sdPause(){const r=sdLive(ME.id);if(!r||r.pz)return;r.pz=Date.now();r.np=(r.np||0)+1;save();render();toast('☕ 잠깐 쉬는 중! 쉬는 시간은 빼고 기록돼요')}
 function sdResume(){const r=sdLive(ME.id);if(!r||!r.pz)return;r.pms=(r.pms||0)+(Date.now()-r.pz);r.pz=null;save();render();toast('▶ 이어서 공부! 화이팅 💪')}
@@ -1518,7 +1521,7 @@ function sdWeek(sid,ws){const ds=wkDays(ws);return sdOf(sid).filter(r=>ds.includ
 function sdClock(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return [h,m,x].map(v=>String(v).padStart(2,'0')).join(':')}
 function sdTick(){clearInterval(UI.sdT);UI.sdT=setInterval(()=>{const els=document.querySelectorAll('[data-sdstart]');if(!els.length&&!document.querySelector('[data-pzstart]')){clearInterval(UI.sdT);return}document.querySelectorAll('[data-pzstart]').forEach(e=>e.textContent=sdClock(Date.now()-(+e.dataset.pzstart)).slice(3));els.forEach(e=>{const st=+e.dataset.sdstart;e.textContent=e.dataset.fmt==='min'?fmtMin(Math.min(SDMAX,(Date.now()-st)/60000)+(+e.dataset.base||0)):sdClock(Math.min(SDMAX*60000,Date.now()-st))})},1000)}
 function sdStart(){const s=stu(ME.id);if(sdLive(s.id))return;sdRows().push({id:'sd'+uid(),sid:s.id,date:TODAY,subj:'공부',start:Date.now(),end:null});save();render();toast('⏱️ 공부 시작! 화이팅 💪')}
-function sdStop(){const r=sdLive(ME.id);if(!r)return;if(r.pz){r.pms=(r.pms||0)+(Date.now()-r.pz);r.pz=null}r.end=Date.now();const m=Math.round(sdEl(r)/60000);if(m<1){r.del=true;save();render();toast('1분이 안 돼서 기록하지 않았어요');return}r.mins=Math.min(SDMAX,m);save();render();toast(m>SDMAX?`한 번에 최대 12시간까지만 기록돼요 (${fmtMin(SDMAX)})`:`👏 ${fmtMin(r.mins)} 공부 기록했어요!`)}
+function sdStop(){const r=sdLive(ME.id);if(!r)return;if(r.pz){r.pms=(r.pms||0)+(Date.now()-r.pz);r.pz=null}r.end=Date.now();const m=Math.round(sdEl(r)/60000);if(m<1){r.del=true;save();render();toast('1분이 안 돼서 기록하지 않았어요');return}r.mins=Math.min(sdCap(r),m);save();render();toast(m>SDMAX&&!r.lec?`한 번에 최대 12시간까지만 기록돼요 (${fmtMin(SDMAX)})`:`👏 ${fmtMin(r.mins)} 공부 기록했어요!`)}
 function sdDel(id,b){if(!b.dataset.c){b.dataset.c=1;b.textContent='지울까요?';return}const r=sdRows().find(x=>x.id===id);if(r){r.del=true;save();render()}}
 function sdBars(sid){const days=[...Array(7)].map((_,i)=>addD(TODAY,i-6)),v=days.map(d=>sdDay(sid,d)),mx=Math.max(60,...v);
   return `<div class="sdbars">${days.map((d,i)=>`<div class="b"><small>${v[i]?fmtMin(v[i]).replace('시간','h').replace('분','m').replace(' ',''):''}</small><i style="height:${Math.round(v[i]/mx*100)}%;${d===TODAY?'background:var(--navy)':''}"></i><span>${d===TODAY?'오늘':WD[pd(d).getDay()]}</span></div>`).join('')}</div>`}
@@ -1787,7 +1790,7 @@ function xReport(sid){const s=stu(sid),d=xReportData(sid);
   ${ME.role!=='student'?`<label class="lb">카톡 미리보기</label><pre class="rpv">${esc(xReportMsg(sid))}</pre>`:''}
   <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">닫기</button>${ME.role!=='student'?`<button class="btn btn-navy" onclick="copyText(xReportMsg('${sid}'))">📋 카톡용으로 복사</button>`:''}</div>`)}
 /* ----- 학생 쪽지 (선생님 ↔ 학생 채팅방) ----- */
-const APP_VER='20261231171728';
+const APP_VER='20261231172902';
 function verCheck(){if(!ONLINE)return;fetch('/app/ver.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(!v||v===APP_VER)return;
   const idle=!$('#modal').classList.contains('on')&&!busyTyping()&&!(VS.view==='quiz'||VS.view==='paper');
   if(document.visibilityState!=='visible'||idle&&UI.verSeen){location.reload();return}
@@ -2021,8 +2024,8 @@ function sTasks(sid,date){return DB.tasks.filter(t=>t.sid===sid&&(t.date===date|
 function unreadS(sid){return DB.Q.filter(q=>q.sid===sid&&q.uS).length}
 function studentView(){
   const s=stu(ME.id); UI.st=UI.st||'today';
-  if(UI.st==='vp'&&!vpOn(s))UI.st='today';
-  const nav=[['today','📅','오늘'],...(vpOn(s)?[['vp','🌅','플래너']]:[]),['timer','⏱️','타이머'],['voca','✏️','단어'],['listen','🎧','듣기'],['score','📊','성적'],['note','✉️','쪽지']];
+  if(UI.st==='vp'&&!vpOn(s))UI.st='today';if(UI.st==='timer'&&vpOn(s)){UI.st='vp';UI.vpt='d';UI.vpd=null}
+  const nav=[['today','📅','오늘'],vpOn(s)?['vp','🌅','플래너']:['timer','⏱️','타이머'],['voca','✏️','단어'],['listen','🎧','듣기'],['score','📊','성적'],['note','✉️','쪽지']];
   let body='';
   if(UI.st==='today')body=vpTodayCard(s)+vacCard(s)+sToday(s);else if(UI.st==='vp')body=sVP(s);else if(UI.st==='voca')body=sVoca(s);else if(UI.st==='score')body=sScore(s);else if(UI.st==='note')body=sNoteTab(s);else if(UI.st==='timer')body=sTimer(s);else if(UI.st==='listen')body=sListen(s);else body=sQA(s);
   if(UI.st==='qa'){UI.st='note';UI.q=null}
@@ -2225,15 +2228,60 @@ function vpBySub(sid,days){const m={};sdOf(sid).filter(r=>days.includes(r.date))
 function vpTick(){clearInterval(UI.vpT);const f=()=>{const L=document.querySelectorAll('[data-vpst]');if(!L.length){clearInterval(UI.vpT);return}L.forEach(e=>e.textContent=sdClock(Date.now()-(+e.dataset.vpst)))};UI.vpT=setInterval(f,1000)}
 function vpClk(ms,live){return live&&!live.pz?`data-vpst="${Date.now()-ms}"`:''}
 function vpGo(i){const sub=vpSubs(ME.id)[i];if(!sub)return;const L=sdLive(ME.id);
-  if(L&&L.subj===sub[0]){L.pz?sdResume():sdPause();return}
-  if(L){if(L.pz){L.pms=(L.pms||0)+(Date.now()-L.pz);L.pz=null}L.end=Date.now();const m=Math.round(sdEl2(L)/60000);if(m<1)L.del=true;else L.mins=Math.min(SDMAX,m)}
-  sdRows().push({id:'sd'+uid(),sid:ME.id,date:TODAY,subj:sub[0],start:Date.now(),end:null});save();render();toast('⏱️ '+sub[0]+' 시작!')}
+  if(L&&L.subj===sub[0]){L.pz?vpResume():sdPause();return}
+  const wl='wakeLock' in navigator;
+  modal(`<h3 class="jua">⏱️ ${esc(sub[0])} 공부 시작</h3><div class="onebox" style="font-size:14.5px;line-height:1.7"><b>📵 공부 시간에는 폰을 만지지 않아요!</b><br>앱을 나가거나 화면을 끄면 타이머가 <b>바로 멈춰요</b>.<br>${wl?'화면은 저절로 안 꺼지게 해둘게요. 그대로 내려두고 공부해요.':'휴대폰 설정에서 화면 자동 꺼짐을 풀어두세요.'}</div>
+  <label class="vplec"><input type="checkbox" id="vp-lec" onchange="$('#vp-lecb').style.display=this.checked?'block':'none'"><span>🎧 인강을 봐야 해요</span></label>
+  <div id="vp-lecb" style="display:none"><label class="lb">무슨 인강인가요?</label><input class="inp" id="vp-lt" maxlength="50" placeholder="예) 수학1 개념 3강"><p class="muted" style="font-size:13px;line-height:1.7;margin-top:8px">앱을 나가도 타이머가 계속 가요 (한 번에 최대 3시간). 오늘 플랜에 자동으로 들어가고, 다 본 뒤 <b>인강 본 사진을 제출</b>해야 완료돼요.</p></div>
+  <div class="btns"><button class="btn btn-ghost" onclick="closeModal()">취소</button><button class="btn btn-navy" onclick="vpBegin(${i})">시작하기</button></div>`)}
+function vpBegin(i){const sub=vpSubs(ME.id)[i],lec=$('#vp-lec').checked,lt=$('#vp-lt').value.trim();if(lec&&!lt){toast('무슨 인강인지 적어주세요');return}
+  const L=sdLive(ME.id);if(L){if(L.pz){L.pms=(L.pms||0)+(Date.now()-L.pz);L.pz=null}L.end=Date.now();const m=Math.round(sdEl2(L)/60000);if(m<1){L.del=true;vpLecDrop(L)}else L.mins=Math.min(sdCap(L),m)}
+  const r={id:'sd'+uid(),sid:ME.id,date:TODAY,subj:sub[0],start:Date.now(),end:null};if(lec){r.lec=1;r.lt=lt;vpMk(vpNow().d).plan.push({id:uid(),s:sub[0],t:'🎧 인강 · '+lt,dn:0,lec:r.id})}
+  sdRows().push(r);vpBeat(r);save();closeModal();render();vpWL();toast(lec?'🎧 인강 시작! 다 보면 사진을 제출해요':'⏱️ '+sub[0]+' 시작! 폰은 내려두기 📵')}
+/* 인강 기록 */
+function vpLecDrop(r){if(!r.lec)return;sdRows().forEach(x=>{if(x.vp==='d'&&x.sid===r.sid&&(x.plan||[]).some(p=>p.lec===r.id))x.plan=x.plan.filter(p=>p.lec!==r.id)})}
+function vpLecOf(id){return sdRows().find(x=>x.id===id&&!x.del)}
+function vpLecPend(sid){const d=vpNow().d;return [addD(d,-1),d].flatMap(x=>((vpRow(sid,x)||{}).plan||[]).filter(p=>p.lec&&!p.dn&&(vpLecOf(p.lec)||{}).end))}
+function vpStop(){const r=sdLive(ME.id);if(!r)return;sdStop();if(r.del){if(r.lec){vpLecDrop(r);save();render()}return}if(r.lec)vpLecAsk(r)}
+function vpLecAsk(r){modal(`<h3 class="jua">🎧 인강 본 것 제출하기</h3><p style="font-size:14.5px;line-height:1.7;margin-top:6px"><b>${esc(r.lt)}</b> · ${fmtMin(r.mins||0)}<br>필기한 것이나 인강 화면을 사진으로 올려주세요. 제출해야 플랜이 완료돼요.</p><div class="btns"><button class="btn btn-ghost" onclick="closeModal()">나중에</button><button class="btn btn-navy" onclick="closeModal();vpPhoto('${r.id}')">📸 지금 제출</button></div>`)}
+/* 폰 만지면 정지: 앱을 나간 순간(또는 마지막으로 켜져 있던 순간)에서 멈춰요 */
+const vpBK=r=>'fw_beat_'+r.id;
+function vpBeat(r){store.set(vpBK(r),String(Date.now()))}
+let VPCAM=0;document.addEventListener('click',e=>{if(e.target&&e.target.type==='file')VPCAM=Date.now()},true); /* 사진 찍으러 카메라가 열린 건 3분까지 봐줘요 */
+function vpMine(){if(!ME||ME.role!=='student'||!DB)return null;const s=stu(ME.id);return vpOn(s)?sdLive(ME.id)||null:null}
+function vpAway(r,at){r.pz=Math.max(r.start,Math.min(at,Date.now()));r.out=(r.out||0)+1;UI.vpaw=r.id;save()}
+function vpGuard(){const r=vpMine();if(!r||document.hidden)return;
+  if(r.lec){if(!r.pz&&sdEl(r)>LECMAX*60000){r.end=r.start+(r.pms||0)+LECMAX*60000;r.mins=LECMAX;save();render();if(!$('#modal').classList.contains('on'))vpLecAsk(r);else toast('인강 타이머는 한 번에 3시간까지예요')}return}
+  const b=+store.get(vpBK(r))||0;if(!b)return; /* 다른 기기에서 켠 타이머는 그 기기에서만 지켜봐요 */
+  if(!r.pz&&Date.now()-b>(Date.now()-VPCAM<6*60e3?180e3:12e3))vpAway(r,b);
+  vpBeat(r);vpWL();
+  if(UI.vpaw===r.id&&r.pz){UI.vpaw=null;render();if($('#modal').classList.contains('on'))toast('📵 앱을 나가서 타이머가 멈췄어요');else modal(`<h3 class="jua">📵 타이머가 멈췄어요</h3><p style="font-size:14.5px;line-height:1.7;margin-top:6px">앱을 나가거나 화면이 꺼져서 <b>${hmOf(r.pz)}</b>에 멈췄어요.<br>공부 시간에는 폰을 내려두기로 해요!</p><div class="btns"><button class="btn btn-ghost" onclick="closeModal();vpStop()">공부 끝</button><button class="btn btn-navy" onclick="closeModal();vpResume()">▶ 이어서 공부</button></div>`)}}
+const hmOf=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function vpResume(){const r=sdLive(ME.id);if(!r)return;vpBeat(r);sdResume();vpWL()}
+function vpHide(){const r=vpMine();if(!r||!store.get(vpBK(r)))return;vpBeat(r);if(r.pz||r.lec||Date.now()-VPCAM<5000)return;vpAway(r,Date.now());clearTimeout(pushT);if(ONLINE)pushNow()}
+document.addEventListener('visibilitychange',()=>{document.hidden?vpHide():vpGuard()});window.addEventListener('pagehide',vpHide);setInterval(vpGuard,3000);
+let VPWL=null;async function vpWL(){const r=vpMine(),on=r&&!r.pz&&!r.lec&&!document.hidden;try{if(on&&!VPWL&&'wakeLock' in navigator){VPWL='…';VPWL=await navigator.wakeLock.request('screen');VPWL.addEventListener('release',()=>{VPWL=null})}else if(!on&&VPWL&&VPWL.release){const w=VPWL;VPWL=null;w.release()}}catch(e){VPWL=null}}
+/* 🏆 랭킹: 특강 학생끼리 이름과 공부 시간만 보여요 */
+let VPR={at:0,rows:null,err:''};
+function vpRankLocal(){const d=vpNow().d,ws=wkStart(d);return vpStus().filter(s=>!isTestS(s)).map(s=>{const l=sdLive(s.id);return {id:s.id,n:s.name,g:s.grade||'',d:sdDay(s.id,d),w:sdWeek(s.id,ws),l:sdWeek(s.id,addD(ws,-7)),live:l&&!l.pz?1:0}})}
+async function vpRankLoad(){if(!ONLINE||ME.role!=='student'){VPR={at:Date.now(),rows:vpRankLocal(),err:''};return}
+  if(VPR.busy||Date.now()-VPR.at<55e3)return;VPR.busy=1;const me=ME.id;try{if(Object.keys(SNAP).length)await pushNow();const j=await rpc('fw_vp_rank',{p_token:TOKEN});if(!ME||ME.id!==me){VPR={at:0,rows:null};return}VPR={at:Date.now(),rows:j.rows||[],err:''}}catch(e){VPR={at:Date.now(),rows:VPR.rows,err:'랭킹을 불러오지 못했어요'}}
+  if(UI.st==='vp'){if(busyTyping())pendingRender=true;else render()}}
+setInterval(()=>{if(ME&&ME.role==='student'&&UI.st==='vp'&&!document.hidden&&vpOn(stu(ME.id)))vpRankLoad()},60000);
+function vpRankOf(k){const L=(VPR.rows||[]).map(x=>Object.assign({},x,{v:Math.round(+x[k]||0)})).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1));L.forEach(x=>x.r=1+L.filter(y=>y.v>x.v).length);return L}
+function vpRankRows(k){const L=vpRankOf(k),mx=Math.max(1,...L.map(x=>x.v));return L.map(x=>`<div class="vprk ${ME.id===x.id?'me':''}"><span class="r ${x.v&&x.r<=3?'m':''}">${x.v?['🥇','🥈','🥉'][x.r-1]||x.r:'-'}</span><div><b>${esc(x.n)}</b> <span class="muted" style="font-size:12px">${esc(x.g)}</span>${x.live&&k!=='l'?' <span class="chip c-ok" style="font-size:11px;padding:2px 8px">공부 중</span>':''}<div class="g"><i style="width:${x.v/mx*100}%"></i></div></div><span class="t">${x.v?fmtMin(x.v):'0분'}</span></div>`).join('')}
+function vpRankView(){setTimeout(vpRankLoad,0);UI.vprk=UI.vprk||'w';if(!ONLINE&&!VPR.rows)VPR.rows=vpRankLocal();const lw=vpRankOf('l').filter(x=>x.v&&x.r===1);
+  return `<div class="chips-sel" style="margin-bottom:12px">${[['w','이번 주'],['d','오늘'],['l','지난주']].map(([k,l])=>`<button class="${UI.vprk===k?'on':''}" onclick="UI.vprk='${k}';render()">${l}</button>`).join('')}</div>
+  ${lw.length&&UI.vprk!=='l'?`<div class="attline">👑 지난주 1등 <b>${lw.map(x=>esc(x.n)).join(', ')}</b> · ${fmtMin(lw[0].v)}</div>`:''}
+  <div class="card vpc">${VPR.rows?vpRankRows(UI.vprk)||'<p class="muted">아직 기록이 없어요</p>':`<p class="muted" style="text-align:center;padding:16px 0">${VPR.err||'불러오는 중…'}</p>`}</div><p class="muted" style="font-size:12.5px;line-height:1.6;text-align:center">매주 월요일에 새로 시작해요 · 1분마다 바뀌어요</p>`}
+function vpRankLine(){setTimeout(vpRankLoad,0);const L=vpRankOf('w'),me=L.find(x=>x.id===ME.id);if(!me||L.length<2)return '';const up=L.filter(x=>x.v>me.v).pop();
+  return `<div class="attline" style="cursor:pointer;display:flex;gap:8px;align-items:center" onclick="UI.vpt='r';render();scrollTo(0,0)">🏆 <span style="flex:1">${me.v?`이번 주 <b>${me.r}등</b>${up?` · ${up.r}등까지 ${fmtMin(up.v-me.v)}`:' · 지금 1등이에요!'}`:'이번 주 랭킹에 도전해요'}</span><b>랭킹 ›</b></div>`}
 function sdEl2(r){return Math.max(0,r.end-r.start-(r.pms||0))}
 function vpTimer(s,d){const live=sdLive(s.id),subs=vpSubs(s.id),by=Object.fromEntries(vpBySub(s.id,[d])),tot=sdDay(s.id,d)*60000,r=vpRow(s.id,d),goal=r&&r.goal||0;setTimeout(vpTick,0);
   const etc=Object.keys(by).filter(n=>!subs.some(x=>x[0]===n));
-  return `<div class="card vpc" ${live&&!live.pz?'style="border:2px solid var(--navy)"':''}><div class="vptot"><small>${live?(live.pz?'☕ 쉬는 중 · ':'공부 중 · ')+esc(live.subj):'오늘 순공 시간'}</small><div ${vpClk(tot,live)}>${sdClock(tot)}</div>
+  return `<div class="card vpc" ${live&&!live.pz?'style="border:2px solid var(--navy)"':''}><div class="vptot"><small>${live?(live.pz?'☕ 쉬는 중 · ':live.lec?'🎧 인강 보는 중 · ':'📵 공부 중 · ')+esc(live.subj):'오늘 순공 시간'}</small><div ${vpClk(tot,live)}>${sdClock(tot)}</div>
     ${goal?`<div style="font-size:13px;font-weight:700;color:var(--muted);letter-spacing:0;margin-top:6px">목표 ${goal}시간 중 ${Math.min(100,Math.round(tot/36000/goal))}%</div><div class="prog" style="margin-top:6px"><i style="width:${Math.min(100,tot/36000/goal)}%"></i></div>`:''}
-    ${live?`<div style="display:flex;gap:8px;margin-top:12px;letter-spacing:0"><button class="btn btn-soft" style="flex:1" onclick="${live.pz?'sdResume()':'sdPause()'}">${live.pz?'▶ 이어서 하기':'⏸ 잠깐 쉬기'}</button><button class="btn btn-warn" style="flex:1" onclick="sdStop()">⏹ 공부 끝</button></div>`:''}</div>
+    ${live?`<div style="display:flex;gap:8px;margin-top:12px;letter-spacing:0"><button class="btn btn-soft" style="flex:1" onclick="${live.pz?'vpResume()':'sdPause()'}">${live.pz?'▶ 이어서 하기':'⏸ 잠깐 쉬기'}</button><button class="btn btn-warn" style="flex:1" onclick="vpStop()">⏹ 공부 끝</button></div>`:''}</div>
     ${subs.map(([n,c],i)=>{const on=live&&live.subj===n,ms=(by[n]||0)*60000;return `<button class="vpsub ${on?'on':''}" onclick="vpGo(${i})"><span class="pl" style="background:${c}">${on&&!live.pz?'❚❚':'▶'}</span><b>${esc(n)}</b><span class="t" ${on?vpClk(ms,live):''}>${sdClock(ms)}</span></button>`}).join('')}
     ${etc.map(n=>`<div class="vpsub"><span class="vpdot" style="background:#9AA8B5;margin:0 13px"></span><b>${esc(n)}</b><span class="t">${sdClock(by[n]*60000)}</span></div>`).join('')}
     <div style="text-align:right;border-top:1px solid var(--line);padding-top:10px"><button class="btn btn-ghost btn-sm" onclick="vpSubEdit()">과목 바꾸기</button></div></div>`}
@@ -2259,23 +2307,23 @@ function vpWakeCard(s){const n=vpNow(),r=vpRow(s.id,n.d);
   const late=n.t>VP_WAKE;
   return `<div class="card vpc" style="border:2px solid ${late?'var(--peach)':'var(--butter)'};background:${late?'var(--peach-soft)':'var(--butter-soft)'}"><b style="font-size:17px;color:var(--ink)">${late?'⏰ 8시가 지났어요':'☀️ 아침 8시까지 기상 체크'}</b><p style="font-size:14px;margin:5px 0 12px;line-height:1.6">${late?'지금 올리면 늦은 기상으로 기록돼요.':'책상에 앉아서 책상 사진을 찍어 올려요.'}</p><button class="btn btn-navy" style="width:100%" onclick="vpWakeGo()">📷 지금 찍어서 기상 체크</button></div>`}
 /* 오늘 플랜 */
-function vpPlan(){const r=vpRow(ME.id,vpNow().d);UI.vpp=(r&&r.plan||[]).map(x=>Object.assign({},x));if(!UI.vpp.length)UI.vpp=[{},{},{}];
+function vpPlan(){const r=vpRow(ME.id,vpNow().d);UI.vpp=(r&&r.plan||[]).filter(x=>!x.lec).map(x=>Object.assign({},x));if(!UI.vpp.length)UI.vpp=[{},{},{}];
   modal(`<h3 class="jua">📝 오늘 공부 플랜</h3><div id="vp-rows" style="margin-top:12px"></div><button class="btn btn-ghost btn-sm" onclick="vpRd();UI.vpp.push({});vpRows()">+ 한 줄 추가</button> ${vpPrev()?'<button class="btn btn-ghost btn-sm" onclick="vpCopy()">지난 플랜 불러오기</button>':''}
   <label class="lb">오늘 목표 순공 시간</label><select class="inp" id="vp-goal"><option value="0">정하지 않음</option>${[...Array(14)].map((_,i)=>`<option value="${i+1}" ${r&&r.goal===i+1?'selected':''}>${i+1}시간</option>`).join('')}</select>
   <div class="btns"><button class="btn btn-ghost" onclick="tryCloseModal()">취소</button><button class="btn btn-navy" onclick="vpPlanSave()">플랜 올리기</button></div>`);vpRows()}
 function vpRows(){const S=vpSubs(ME.id);$('#vp-rows').innerHTML=UI.vpp.map((x,i)=>{const o=S.map(y=>y[0]);if(x.s&&!o.includes(x.s))o.push(x.s);return `<div class="vprow"><span class="n">${i+1}</span><select class="inp" aria-label="과목">${o.map(n=>`<option ${x.s===n?'selected':''}>${esc(n)}</option>`).join('')}</select><input class="inp" maxlength="80" value="${esc(x.t||'')}" placeholder="예) 고단끝 11~12과"><button class="x" aria-label="지우기" onclick="vpRd();UI.vpp.splice(${i},1);vpRows()">✕</button></div>`}).join('')}
 function vpRd(){document.querySelectorAll('#vp-rows .vprow').forEach((e,i)=>{UI.vpp[i].s=e.querySelector('select').value;UI.vpp[i].t=e.querySelector('input').value.trim()});UI.mdirty=true}
-function vpPrev(){const d=vpNow().d;return sdRows().filter(r=>r.vp==='d'&&r.sid===ME.id&&r.date<d&&(r.plan||[]).length).sort((a,b)=>a.date<b.date?1:-1)[0]}
-function vpCopy(){vpRd();const p=vpPrev();UI.vpp=UI.vpp.filter(x=>x.t).concat(p.plan.map(x=>({s:x.s,t:x.t})));vpRows()}
+function vpPrev(){const d=vpNow().d;return sdRows().filter(r=>r.vp==='d'&&r.sid===ME.id&&r.date<d&&(r.plan||[]).some(x=>!x.lec)).sort((a,b)=>a.date<b.date?1:-1)[0]}
+function vpCopy(){vpRd();const p=vpPrev();UI.vpp=UI.vpp.filter(x=>x.t).concat(p.plan.filter(x=>!x.lec).map(x=>({s:x.s,t:x.t})));vpRows()}
 function vpPlanSave(){vpRd();const L=UI.vpp.filter(x=>x.t);if(!L.length){toast('할 공부를 한 가지 이상 적어주세요');return}const n=vpNow(),r=vpMk(n.d);
-  r.plan=L.map(x=>({id:x.id||uid(),s:x.s,t:x.t,dn:x.dn?1:0}));r.goal=+$('#vp-goal').value||0;if(!r.pat)r.pat=n.t;save();closeModal();render();toast('오늘 플랜을 올렸어요! 화이팅 💪')}
-function vpCk(id){const r=vpRow(ME.id,vpNow().d),x=r&&r.plan.find(y=>y.id===id);if(!x)return;x.dn=x.dn?0:1;save();render();if(r.plan.every(y=>y.dn))toast('🎉 오늘 플랜을 모두 끝냈어요!')}
-function vpPlanList(sid,r,edit){return (r&&r.plan||[]).map(x=>`<${edit?'button':'div'} class="vppl ${x.dn?'dn':''}" ${edit?`onclick="vpCk('${x.id}')"`:''}><span class="ck">${x.dn?'✓':''}</span><span class="vpdot" style="background:${vpCol(sid,x.s)}"></span><span class="tx">${esc(x.s)} · ${esc(x.t)}</span></${edit?'button':'div'}>`).join('')}
+  r.plan=L.map(x=>({id:x.id||uid(),s:x.s,t:x.t,dn:x.dn?1:0})).concat(r.plan.filter(x=>x.lec));r.goal=+$('#vp-goal').value||0;if(!r.pat)r.pat=n.t;save();closeModal();render();toast('오늘 플랜을 올렸어요! 화이팅 💪')}
+function vpCk(id){const r=vpRow(ME.id,vpNow().d),x=r&&r.plan.find(y=>y.id===id);if(!x)return;if(x.lec){const l=vpLecOf(x.lec);if(x.dn)toast('제출한 인강이에요 ✅');else if(l&&l.end)vpPhoto(x.lec);else toast('인강을 다 보고 공부 끝을 누르면 제출할 수 있어요');return}x.dn=x.dn?0:1;save();render();if(r.plan.every(y=>y.dn))toast('🎉 오늘 플랜을 모두 끝냈어요!')}
+function vpPlanList(sid,r,edit){return (r&&r.plan||[]).map(x=>`<${edit?'button':'div'} class="vppl ${x.dn?'dn':''}" ${edit?`onclick="vpCk('${x.id}')"`:''}><span class="ck">${x.dn?'✓':''}</span><span class="vpdot" style="background:${vpCol(sid,x.s)}"></span><span class="tx">${esc(x.s)} · ${esc(x.t)}${x.lec&&(vpLecOf(x.lec)||{}).end?' · '+fmtMin(sdM(vpLecOf(x.lec))):''}</span>${x.lec?(x.dn?'<span class="chip c-ok">제출함</span>':(vpLecOf(x.lec)||{}).end?`<span class="chip c-redo">${edit?'제출하기':'제출 전'}</span>`:'<span class="chip c-sub">보는 중</span>'):''}</${edit?'button':'div'}>`).join('')}
 /* 공부 사진 */
-function vpPhoto(){const n=((vpRow(ME.id,vpNow().d)||{}).ph||[]).length;if(n>=12){toast('사진은 하루에 12장까지 올릴 수 있어요');return}
-  pickFiles(im=>{if(!im.length)return;UI.vpi=im;const L=sdLive(ME.id);modal(`<h3 class="jua">📸 공부한 것 제출</h3><div class="uppv">${im.map(i=>`<img src="${i}">`).join('')}</div><label class="lb">과목</label><select class="inp" id="vp-ps">${vpSubs(ME.id).map(x=>`<option ${L&&L.subj===x[0]?'selected':''}>${esc(x[0])}</option>`).join('')}</select><label class="lb">무엇을 했나요? (선택)</label><input class="inp" id="vp-pm" maxlength="60" placeholder="예) 11과 단어 5번 쓰기"><div class="btns"><button class="btn btn-ghost" onclick="tryCloseModal()">취소</button><button class="btn btn-navy" onclick="vpPhotoSave()">제출하기</button></div>`)})}
-function vpPhotoSave(){const n=vpNow(),r=vpMk(n.d),s=$('#vp-ps').value,m=$('#vp-pm').value.trim();r.ph=(r.ph||[]).concat(UI.vpi.map(u=>({id:uid(),u,s,m,at:n.t}))).slice(0,12);UI.vpi=null;save();closeModal();render();toast('제출했어요! 오늘도 수고했어요 👏')}
-function vpPhDel(id,b){if(!b.dataset.c){b.dataset.c=1;b.textContent='지울까요?';return}const r=vpRow(ME.id,vpNow().d);if(r){r.ph=r.ph.filter(x=>x.id!==id);save();render()}}
+function vpPhoto(lec){const lr=lec&&vpLecOf(lec),n=((vpRow(ME.id,vpNow().d)||{}).ph||[]).length;UI.vpl=lr?lec:null;if(n>=12&&!lr){toast('사진은 하루에 12장까지 올릴 수 있어요');return}
+  pickFiles(im=>{if(!im.length)return;UI.vpi=im;const L=sdLive(ME.id);modal(`<h3 class="jua">${lr?'🎧 인강 본 것 제출':'📸 공부한 것 제출'}</h3><div class="uppv">${im.map(i=>`<img src="${i}">`).join('')}</div><label class="lb">과목</label><select class="inp" id="vp-ps">${vpSubs(ME.id).map(x=>`<option ${(lr||L||{}).subj===x[0]?'selected':''}>${esc(x[0])}</option>`).join('')}</select><label class="lb">무엇을 했나요? (선택)</label><input class="inp" id="vp-pm" maxlength="60" value="${lr?esc('인강 · '+lr.lt):''}" placeholder="예) 11과 단어 5번 쓰기"><div class="btns"><button class="btn btn-ghost" onclick="tryCloseModal()">취소</button><button class="btn btn-navy" onclick="vpPhotoSave()">제출하기</button></div>`)})}
+function vpPhotoSave(){const n=vpNow(),lec=UI.vpl,r=lec&&sdRows().find(x=>x.vp==='d'&&x.sid===ME.id&&(x.plan||[]).some(p=>p.lec===lec))||vpMk(n.d),s=$('#vp-ps').value,m=$('#vp-pm').value.trim();r.ph=(r.ph||[]).concat(UI.vpi.map(u=>Object.assign({id:uid(),u,s,m,at:n.t},lec?{lec}:{}))).slice(0,lec?20:12);if(lec)r.plan.forEach(p=>{if(p.lec===lec)p.dn=1});UI.vpl=null;UI.vpi=null;save();closeModal();render();toast('제출했어요! 오늘도 수고했어요 👏')}
+function vpPhDel(id,b){if(!b.dataset.c){b.dataset.c=1;b.textContent='지울까요?';return}const r=vpRow(ME.id,vpNow().d);if(r){r.ph=r.ph.filter(x=>x.id!==id);r.plan.forEach(p=>{if(p.lec&&p.dn&&!r.ph.some(x=>x.lec===p.lec))p.dn=0});save();render()}}
 function vpPhs(r,edit){return `<div class="vpph">${(r&&r.ph||[]).map(x=>`<figure><img data-v src="${esc(x.u)}" alt="공부 사진" loading="lazy">${edit?`<button class="x" onclick="vpPhDel('${x.id}',this)">✕</button>`:''}${esc(x.at)} ${esc(x.s)}${x.m?'<br>'+esc(x.m):''}</figure>`).join('')}</div>`}
 /* 코멘트 */
 function vpCmHTML(sid,k,d){return vpCms(sid,k,d).map(c=>`<div class="vpcm"><small>${esc((tch(c.by)||{name:'선생님'}).name)} 선생님 · ${esc((c.at||'').slice(5,16))}${ME.role!=='student'&&(c.by===ME.id||isOwner())?`<button onclick="vpCmDel('${c.id}',this)">삭제</button>`:''}</small>${esc(c.text)}</div>`).join('')}
@@ -2304,10 +2352,11 @@ function vpWkNav(ws){const cur=wkStart(vpNow().d);return `<div style="display:fl
 /* 지난주 리포트가 나왔는지 (월요일마다) */
 function vpRepNew(s){const lw=addD(wkStart(vpNow().d),-7);return rsGet('vpw')<lw&&vpWk(s,lw).D.some(x=>x.m>=1||x.wt||x.pn||x.ph)?lw:''}
 /* 학생 화면 */
-function vpTodayCard(s){if(!vpOn(s))return '';const n=vpNow(),r=vpRow(s.id,n.d),lw=vpRepNew(s),cm=vpNewCm(s.id).length;
-  const t=!(r&&r.wake)?(n.t<=VP_WAKE?'☀️ 8시까지 기상 체크를 해주세요':'⏰ 오늘 기상 체크를 아직 안 했어요'):!r.plan.length?'📝 오늘 공부 플랜을 올려주세요':cm?`💬 선생님 코멘트가 ${cm}개 있어요`:lw?'📊 지난주 리포트가 나왔어요':`🌅 플랜 ${r.plan.filter(x=>x.dn).length}/${r.plan.length} 완료`;
+function vpTodayCard(s){if(!vpOn(s))return '';const n=vpNow(),r=vpRow(s.id,n.d),lw=vpRepNew(s),cm=vpNewCm(s.id).length,lp=vpLecPend(s.id).length;
+  const t=!(r&&r.wake)?(n.t<=VP_WAKE?'☀️ 8시까지 기상 체크를 해주세요':'⏰ 오늘 기상 체크를 아직 안 했어요'):lp?'🎧 인강 본 것을 제출해 주세요':!r.plan.length?'📝 오늘 공부 플랜을 올려주세요':cm?`💬 선생님 코멘트가 ${cm}개 있어요`:lw?'📊 지난주 리포트가 나왔어요':`🌅 플랜 ${r.plan.filter(x=>x.dn).length}/${r.plan.length} 완료`;
   return `<div class="prbanner" onclick="UI.st='vp';UI.vpd=null;render();scrollTo(0,0)">${t}<span>플래너 ›</span></div>`}
-function sVP(s){const n=vpNow();UI.vpt=UI.vpt||'d';const lw=vpRepNew(s),seg=`<div class="vpseg"><button class="${UI.vpt==='d'?'on':''}" onclick="UI.vpt='d';UI.vpd=null;render()">플래너</button><button class="${UI.vpt==='w'?'on':''}" onclick="UI.vpt='w';UI.vpw=${lw?`'${lw}'`:'null'};render()">주간 리포트${lw&&UI.vpt!=='w'?' 🔴':''}</button></div>`;
+function sVP(s){const n=vpNow();UI.vpt=UI.vpt||'d';const lw=vpRepNew(s),seg=`<div class="vpseg"><button class="${UI.vpt==='d'?'on':''}" onclick="UI.vpt='d';UI.vpd=null;render()">플래너</button><button class="${UI.vpt==='w'?'on':''}" onclick="UI.vpt='w';UI.vpw=${lw?`'${lw}'`:'null'};render()">주간 리포트${lw&&UI.vpt!=='w'?' 🔴':''}</button><button class="${UI.vpt==='r'?'on':''}" onclick="UI.vpt='r';render()">🏆 랭킹</button></div>`;
+  if(UI.vpt==='r')return seg+vpRankView();
   if(UI.vpt==='w'){const ws=UI.vpw||wkStart(n.d);if(lw&&ws===lw)setTimeout(()=>rsSet('vpw',lw),0);const wc=vpCms(s.id,'w',ws);
     return seg+vpWkNav(ws)+vpReport(s,ws)+`<button class="btn btn-soft" style="width:100%;margin-top:10px" onclick="vpImg('${s.id}','${ws}',this)">🖼 이미지로 저장</button>`}
   const d=UI.vpd||n.d,today=d===n.d,r=vpRow(s.id,d),ws=wkStart(d),nw=vpNewCm(s.id),dc=vpCms(s.id,'d',d);
@@ -2321,7 +2370,8 @@ function sVP(s){const n=vpNow();UI.vpt=UI.vpt||'d';const lw=vpRepNew(s),seg=`<di
   const cm=dc.length?`<div class="card vpc"><h3>💬 선생님 코멘트</h3>${vpCmHTML(s.id,'d',d)}</div>`:'';
   if(!today){const sb=vpBySub(s.id,[d]);return seg+strip+nb+cm+`<div class="card vpc vpwake">${r&&r.wake?`<img data-v src="${esc(r.wake.ph)}" alt="기상 사진">`:''}<div><b>순공 ${fmtMin(sdDay(s.id,d))}</b><div style="margin-top:5px">${vpWakeChip(s,d)}</div>${sb.length?`<div class="muted" style="font-size:13px;margin-top:6px">${sb.map(([a,m])=>esc(a)+' '+fmtMin(m)).join(' · ')}</div>`:''}</div></div>
     <div class="card vpc"><h3>📝 플랜 ${pl.length?`<span class="muted" style="font-size:13.5px">${pl.filter(x=>x.dn).length} / ${pl.length}</span>`:''}</h3>${vpPlanList(s.id,r)||'<p class="muted">올린 플랜이 없어요</p>'}</div>${ph.length?`<div class="card vpc"><h3>📸 공부 사진</h3>${vpPhs(r)}</div>`:''}`}
-  return seg+strip+nb+vpWakeCard(s)+cm+`<div class="card vpc"><h3>📝 오늘 플랜 <span style="display:flex;align-items:center;gap:8px">${pl.length?`<span class="muted" style="font-size:13.5px">${pl.filter(x=>x.dn).length} / ${pl.length}</span><button class="btn btn-ghost btn-sm" onclick="vpPlan()">수정</button>`:''}</span></h3>${pl.length?vpPlanList(s.id,r,1):'<button class="btn btn-navy" style="width:100%" onclick="vpPlan()">오늘 플랜 올리기</button>'}</div>`
+  const lp=vpLecPend(s.id),lpc=lp.length?`<div class="prbanner" style="background:var(--peach-soft);border-color:var(--peach)" onclick="vpPhoto('${lp[0].lec}')">🎧 ${esc(lp[0].t.replace('🎧 ',''))} 제출해 주세요${lp.length>1?` (${lp.length}개)`:''}<span>제출하기 ›</span></div>`:'';
+  return seg+strip+nb+lpc+vpRankLine()+vpWakeCard(s)+cm+`<div class="card vpc"><h3>📝 오늘 플랜 <span style="display:flex;align-items:center;gap:8px">${pl.length?`<span class="muted" style="font-size:13.5px">${pl.filter(x=>x.dn).length} / ${pl.length}</span><button class="btn btn-ghost btn-sm" onclick="vpPlan()">수정</button>`:''}</span></h3>${pl.length?vpPlanList(s.id,r,1):'<button class="btn btn-navy" style="width:100%" onclick="vpPlan()">오늘 플랜 올리기</button>'}</div>`
   +vpTimer(s,n.d)+`<div class="card vpc"><h3>📸 공부 사진 <span class="muted" style="font-size:13.5px">${ph.length?ph.length+'장':''}</span></h3>${ph.length?vpPhs(r,1):''}<button class="btn btn-soft" style="width:100%;margin-top:${ph.length?10:0}px" onclick="vpPhoto()">공부한 것 제출하기</button></div>`+vpAlCard(s)}
 /* 선생님 화면 */
 function vpNeedCm(d){return vpStus().filter(s=>{const r=vpRow(s.id,d);return ((r&&(r.wake||(r.plan||[]).length||(r.ph||[]).length))||sdDay(s.id,d)>=1)&&!vpCms(s.id,'d',d).length})}
@@ -2333,12 +2383,12 @@ function tVP(){const n=vpNow(),L=vpStus();UI.vpm=UI.vpm||'d';setTimeout(vpTick,0
   if(UI.vpm==='w'){const ws=UI.vpw||wkStart(n.d),one=UI.vps&&L.find(s=>s.id===UI.vps);
     if(one)return head+seg+`<div style="max-width:560px"><button class="backlink" onclick="UI.vps=null;render()">← 전체 학생</button>${vpWkNav(ws)}${vpReport(one,ws)}${vpCmIn(one.id,'w',ws)}<button class="btn btn-soft" style="width:100%;margin-top:10px" onclick="vpImg('${one.id}','${ws}',this)">🖼 이미지로 저장</button></div>`;
     const R=L.map(s=>({s,w:vpWk(s,ws)})).sort((a,b)=>b.w.tot-a.w.tot);
-    return head+seg+`<div style="max-width:560px">${vpWkNav(ws)}</div><div class="tbwrap"><table class="tb"><tr><th>학생</th><th>순공</th><th>지난주</th><th>8시 기상</th><th>플랜 달성</th><th>사진</th><th>총평</th></tr>${R.map(({s,w})=>`<tr style="cursor:pointer" onclick="UI.vps='${s.id}';render();scrollTo(0,0)"><td style="white-space:nowrap"><button class="linkb">${esc(s.name)}</button> <span class="muted" style="font-size:12px">${esc(s.grade||'')}</span></td><td style="white-space:nowrap"><b>${fmtMin(w.tot)}</b></td><td class="muted" style="white-space:nowrap">${fmtMin(w.prev)}</td><td>${w.ok}${w.cnt?' / '+w.cnt:''}일</td><td>${w.pn?Math.round(w.pd/w.pn*100)+'%':'-'}</td><td>${w.ph}장</td><td>${vpCms(s.id,'w',ws).length?'<span class="chip c-ok">남김</span>':'<span class="chip c-todo">아직</span>'}</td></tr>`).join('')}</table></div>`}
+    return head+seg+`<div style="max-width:560px">${vpWkNav(ws)}</div><div class="tbwrap"><table class="tb"><tr><th>순위</th><th>학생</th><th>순공</th><th>지난주</th><th>8시 기상</th><th>플랜 달성</th><th>사진</th><th>총평</th></tr>${R.map(({s,w})=>`<tr style="cursor:pointer" onclick="UI.vps='${s.id}';render();scrollTo(0,0)"><td style="white-space:nowrap;font-weight:800">${(k=>w.tot>=1?(['🥇','🥈','🥉'][k-1]||'')+k+'등':'-')(1+R.filter(x=>Math.round(x.w.tot)>Math.round(w.tot)).length)}</td><td style="white-space:nowrap"><button class="linkb">${esc(s.name)}</button> <span class="muted" style="font-size:12px">${esc(s.grade||'')}</span></td><td style="white-space:nowrap"><b>${fmtMin(w.tot)}</b></td><td class="muted" style="white-space:nowrap">${fmtMin(w.prev)}</td><td>${w.ok}${w.cnt?' / '+w.cnt:''}일</td><td>${w.pn?Math.round(w.pd/w.pn*100)+'%':'-'}</td><td>${w.ph}장</td><td>${vpCms(s.id,'w',ws).length?'<span class="chip c-ok">남김</span>':'<span class="chip c-todo">아직</span>'}</td></tr>`).join('')}</table></div>`}
   const d=UI.vptd||n.d,A=L.map(s=>({s,r:vpRow(s.id,d)||{},w:vpWake(s,d),live:d===n.d&&sdLive(s.id)})),need=vpNeedCm(d).map(s=>s.id),y=addD(n.d,-1),yn=d===n.d?vpTodoN():0;
   return head+seg+`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-ghost btn-sm" onclick="UI.vptd='${addD(d,-1)}';render()">‹ 전날</button><b style="font-size:17px;color:var(--ink)">${lbl(d)}${d===n.d?' 오늘':''}</b><button class="btn btn-ghost btn-sm" ${d>=n.d?'disabled':''} onclick="UI.vptd='${addD(d,1)}';render()">다음날 ›</button>
     <span class="chip c-ok">기상 성공 ${A.filter(x=>x.w==='ok').length}</span><span class="chip c-redo">늦음·없음 ${A.filter(x=>x.w==='late'||x.w==='no').length}</span><span class="chip c-sub">플랜 올림 ${A.filter(x=>(x.r.plan||[]).length).length}</span>${d===n.d?`<span class="chip c-ok">⏱️ 공부 중 ${A.filter(x=>x.live).length}</span>`:''}<span class="chip c-todo">코멘트 전 ${need.length}</span></div>
   ${yn?`<div class="prbanner" onclick="UI.vptd='${y}';render()">💬 어제 플래너에 코멘트를 안 단 학생이 ${yn}명 있어요<span>어제 보기 ›</span></div>`:''}
-  <div class="vpgrid">${A.map(({s,r,w,live})=>{const m=sdDay(s.id,d),sb=vpBySub(s.id,[d]),pl=r.plan||[],ph=r.ph||[];return `<div class="card"><div class="hd"><b>${esc(s.name)}</b><span class="muted" style="font-size:12.5px">${esc(s.grade||'')}</span>${vpWakeChip(s,d)}${live?`<span class="chip c-ok">${live.pz?'☕ 쉬는 중':'⏱️ '+esc(live.subj)}</span>`:''}<span class="tm">${fmtMin(m)}</span></div>
+  <div class="vpgrid">${A.map(({s,r,w,live})=>{const m=sdDay(s.id,d),sb=vpBySub(s.id,[d]),pl=r.plan||[],ph=r.ph||[];return `<div class="card"><div class="hd"><b>${esc(s.name)}</b><span class="muted" style="font-size:12.5px">${esc(s.grade||'')}</span>${vpWakeChip(s,d)}${live?`<span class="chip c-ok">${live.pz?'☕ 쉬는 중':(live.lec?'🎧 인강 ':'⏱️ ')+esc(live.subj)}</span>`:''}${(()=>{const o=sdOf(s.id).filter(x=>x.date===d).reduce((a,x)=>a+(x.out||0),0);return o?`<span class="chip c-todo">📵 앱 나감 ${o}번</span>`:''})()}<span class="tm">${fmtMin(m)}</span></div>
     ${sb.length?`<div class="muted" style="font-size:13px;line-height:1.7">${sb.map(([a,x])=>`<span class="vpdot" style="background:${vpCol(s.id,a)}"></span> ${esc(a)} ${fmtMin(x)}`).join(' &nbsp; ')}</div>`:''}
     <div class="vplb">플랜 ${pl.length?`${pl.filter(x=>x.dn).length} / ${pl.length}${r.pat?` · ${r.pat}에 올림`:''}${r.goal?` · 목표 ${r.goal}시간`:''}`:'아직 안 올렸어요'}</div>${vpPlanList(s.id,r)}
     ${r.wake||ph.length?`<div class="vplb" style="margin-bottom:6px">사진</div>${vpPhs({ph:(r.wake?[{u:r.wake.ph,at:r.wake.t,s:'기상'}]:[]).concat(ph)})}`:''}
